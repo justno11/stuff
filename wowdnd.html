@@ -90,6 +90,14 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 .campaign-suggestion-card{border:1px solid var(--edge);border-radius:5px;padding:12px;margin:8px 0;background:#0002}.campaign-suggestion-card h4{font:700 15px Georgia,serif;color:#f0d499;margin:0 0 5px}.campaign-suggestion-card p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.campaign-suggestion-card .campaign-dialogue{font-style:italic}.campaign-suggestion-card ul{padding-left:18px;margin:5px 0;font-size:13px}.campaign-suggestion-card li{margin:6px 0}.campaign-preview-label{color:#f0c781;font-size:11px;display:block;font-weight:700;margin-bottom:9px}.campaign-settings{margin-top:12px;border-top:1px solid var(--edge);padding-top:5px}.campaign-settings label{margin-top:9px}.campaign-settings textarea{min-height:80px}.campaign-suggest{min-height:44px;width:100%;margin:8px 0}.campaign-demo-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:var(--deep);flex:none}.campaign-demo-controls button{min-height:44px}.campaign-demo-controls button:disabled{opacity:.5;cursor:default}
 @media(max-width:500px){#campaignTray{width:100vw;border-left:0}body.play-mode .layout{padding-bottom:76px}}@media(prefers-reduced-motion:reduce){#campaignTray{animation:none}}
 #campaignRetry[hidden],#campaignNewScene[hidden],#campaignPreviewToggle[hidden],#campaignConnectionNote[hidden]{display:none!important}#campaignNewScene{flex:none;min-height:44px;margin:5px 12px;border-color:var(--gold);color:#ffe6ae}#campaignConnectionNote{flex:none;margin:6px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.campaign-status[data-state=live]{color:#9cd3a5}.campaign-status[data-state=reconnecting],.campaign-status[data-state=error],.campaign-status[data-state=ended]{color:#e9c785}
+#campaignTray .campaign-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#campaignTray .campaign-tabs button{padding:6px 2px;font-size:clamp(11px,3.3vw,14px);min-height:44px}
+#campaignJournal[hidden],#aiDraft[hidden],#aiJournalLabel[hidden]{display:none!important}
+#campaignJournal textarea{width:100%;resize:vertical;line-height:1.45}
+#campaignJournal button,#aiDraft{min-height:44px;margin:5px 3px}
+#campaignJournal article{padding:12px;margin-top:12px;border:1px solid var(--gold);border-radius:10px;overflow-wrap:anywhere}
+#campaignJournal input[type=checkbox],#aiFields input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
+#aiFields label,#identityFields label{display:block;margin:12px 0}
 </style>
 </head>
 <body>
@@ -108,7 +116,14 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <div class="view" id="journal" hidden><div class="two"><div class="stack"><section class="panel"><h2>Class features &amp; abilities</h2><div id="features"></div><div class="tablewrap"><table><thead><tr><th>Resource</th><th>Remaining</th><th>Max</th><th>Reset</th><th></th></tr></thead><tbody id="resources"></tbody></table></div><div class="section-actions"><button class="edit-only" data-add="resources">+ Add resource</button><button id="shortRest">Short rest reset</button></div></section><section class="panel"><h2>Species traits &amp; feats</h2><div id="traits"></div></section></div><div class="stack"><section class="panel"><h2>Character history</h2><div id="history"></div></section><section class="panel"><h2>Character storage</h2><p class="subtle">Characters are stored on this device in this browser. Export a backup before clearing browser data or moving to another device.</p><div class="rowline"><button class="edit-only" id="removePortrait">Remove portrait</button><button id="deleteCharacter" class="danger edit-only">Delete character</button></div></section></div></div></div>
 <div class="view" id="factions" hidden><section class="panel"><h2>Faction reputation</h2><p class="subtle">Track renown separately with each faction. The GM awards renown for quests and other contributions; faction-specific rewards may differ.</p><div class="rowline edit-only"><label class="grow">Add a faction<select id="factionPreset"></select></label><button id="addFaction">Track faction</button><button id="customFaction">+ Custom faction</button></div><div id="reputations" style="margin-top:12px"></div><p class="subtle">3 Friendly · 10 Honored (10% discount) · 25 Revered (15%) · 50 Exalted (25%). Discounts apply with merchants of that faction as allowed by the campaign.</p><a href="https://dnd2024.wikidot.com/renown" target="_blank" rel="noopener">Renown reference and faction-specific benefits</a></section></div>
 <footer class="footer"><span id="saveStatus" role="status">Ready</span><span>Unofficial tabletop companion · editable campaign rules · 5E / 2024</span></footer>
-<details class="source-note"><summary>Rules sources &amp; credits</summary><p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Starter catalog entries are condensed and adapted; campaign-specific variations may differ.</p><p>Faction names and general renown thresholds referenced from <a href="https://dnd2024.wikidot.com/renown">Factions and Renown</a>. Unofficial companion.</p></details></main><div id="quickDock" class="play-only"><button type="button" id="abilityTrayToggle" aria-controls="abilityTray" aria-expanded="false"><span aria-hidden="true">✦</span> Abilities <span id="abilityTrayCount"></span></button><button type="button" id="campaignTrayToggle" aria-controls="campaignTray" aria-expanded="false">Campaign <span id="campaignUnread" hidden></span></button></div><aside id="abilityTray" aria-labelledby="abilityTrayTitle" hidden><div class="ability-tray-head"><h2 id="abilityTrayTitle">Quick reference</h2><button type="button" id="abilityTrayClose" aria-label="Close abilities tray">Close ×</button></div><nav class="reference-tabs" aria-label="Reference sections"><button type="button" data-reference-view="class" aria-pressed="true">Class</button><button type="button" data-reference-view="actions" aria-pressed="false">Actions</button><button type="button" data-reference-view="effects" aria-pressed="false">Effects <span id="effectsTabCount"></span></button><button type="button" data-reference-view="gear" aria-pressed="false">Gear</button></nav><div id="abilityTrayContent"><section id="gearReference" hidden><div id="paperDollView"><div class="paper-doll" id="paperDollSlots"></div><div class="paper-ac-box"><label class="inline"><input type="checkbox" id="gearArmorAuto">Use equipped armor and shield for AC</label><p id="paperACReadout" class="subtle"></p><p class="subtle" id="paperHandWarning" hidden></p></div><p class="subtle">Tap any slot to equip or remove an existing item. Equipment links to your inventory or attack entries; it does not buy, duplicate, or consume gear.</p></div><div id="paperPicker" hidden><div class="paper-picker-head"><button type="button" id="gearBack">← Back</button><h3 id="gearPickerTitle"></h3></div><div id="gearCurrent"></div><label>Find equipment<input id="gearSearch" type="search" placeholder="Search your gear"></label><label class="inline" style="margin-top:7px"><input type="checkbox" id="gearShowAll">Show all inventory and attacks</label><div id="gearCandidates"></div></div></section><section id="actionReference" hidden><div id="actionList"></div><p class="class-source">2024 rules reference · <a href="https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary">Rules glossary</a></p></section><section id="effectReference" hidden><div class="effect-add"><label>Effect<select id="effectPreset" aria-label="Choose effect"></select></label><div id="effectCustomFields" hidden><label>Name<input id="effectCustomName" placeholder="Custom effect name" maxlength="100"></label><label>Type<select id="effectCustomType"><option value="buff">Buff</option><option value="debuff">Debuff</option><option value="condition">Condition</option></select></label><label>Effect or reminder<textarea id="effectCustomNotes" rows="3" placeholder="Rules, modifiers, concentration…"></textarea></label></div><div class="effect-add-row"><label>Rounds remaining<input id="effectRounds" type="number" min="1" max="999" placeholder="Manual"></label><button type="button" id="effectAdd">Add effect</button></div></div><div class="effect-list-head"><h3>Active effects</h3><button type="button" id="effectNextRound" class="compact">Advance round</button></div><div id="effectList"></div><p class="subtle">Timers advance only when you press Advance round. Remove effects when their actual rules end them. Advantage, dice bonuses and other conditional rules remain reminders for physical rolls.</p><p class="subtle">AC, walking speed and Slow's Dexterity save penalty update automatically for supported effects. Exhaustion's roll penalty is shown separately. Do not also enter these modifiers in the base fields.</p></section></div></aside><aside id="campaignTray" aria-labelledby="campaignTrayTitle" hidden><div class="ability-tray-head"><h2 id="campaignTrayTitle">Campaign companion</h2><button type="button" id="campaignTrayClose" aria-label="Close campaign tray">Close ×</button></div><div class="campaign-statusbar"><span id="campaignStatus" class="campaign-status" role="status">Standalone · not connected</span><button type="button" id="campaignPreviewToggle" class="compact">Preview demo</button><button type="button" id="campaignRetry" class="compact" hidden>Retry</button></div><nav class="reference-tabs campaign-tabs" aria-label="Campaign sections"><button type="button" data-campaign-view="narrative" aria-pressed="true">Narrative <span id="campaignTabUnread" hidden></span></button><button type="button" data-campaign-view="companion" aria-pressed="false">Companion</button></nav><button type="button" id="campaignNewScene" hidden>Show latest scene</button><p id="campaignConnectionNote" class="subtle" hidden></p><div id="campaignTrayContent"><section id="campaignNarrative">
+<details class="source-note"><summary>Rules sources &amp; credits</summary><p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Starter catalog entries are condensed and adapted; campaign-specific variations may differ.</p><p>Faction names and general renown thresholds referenced from <a href="https://dnd2024.wikidot.com/renown">Factions and Renown</a>. Unofficial companion.</p></details></main><div id="quickDock" class="play-only"><button type="button" id="abilityTrayToggle" aria-controls="abilityTray" aria-expanded="false"><span aria-hidden="true">✦</span> Abilities <span id="abilityTrayCount"></span></button><button type="button" id="campaignTrayToggle" aria-controls="campaignTray" aria-expanded="false">Campaign <span id="campaignUnread" hidden></span></button></div><aside id="abilityTray" aria-labelledby="abilityTrayTitle" hidden><div class="ability-tray-head"><h2 id="abilityTrayTitle">Quick reference</h2><button type="button" id="abilityTrayClose" aria-label="Close abilities tray">Close ×</button></div><nav class="reference-tabs" aria-label="Reference sections"><button type="button" data-reference-view="class" aria-pressed="true">Class</button><button type="button" data-reference-view="actions" aria-pressed="false">Actions</button><button type="button" data-reference-view="effects" aria-pressed="false">Effects <span id="effectsTabCount"></span></button><button type="button" data-reference-view="gear" aria-pressed="false">Gear</button></nav><div id="abilityTrayContent"><section id="gearReference" hidden><div id="paperDollView"><div class="paper-doll" id="paperDollSlots"></div><div class="paper-ac-box"><label class="inline"><input type="checkbox" id="gearArmorAuto">Use equipped armor and shield for AC</label><p id="paperACReadout" class="subtle"></p><p class="subtle" id="paperHandWarning" hidden></p></div><p class="subtle">Tap any slot to equip or remove an existing item. Equipment links to your inventory or attack entries; it does not buy, duplicate, or consume gear.</p></div><div id="paperPicker" hidden><div class="paper-picker-head"><button type="button" id="gearBack">← Back</button><h3 id="gearPickerTitle"></h3></div><div id="gearCurrent"></div><label>Find equipment<input id="gearSearch" type="search" placeholder="Search your gear"></label><label class="inline" style="margin-top:7px"><input type="checkbox" id="gearShowAll">Show all inventory and attacks</label><div id="gearCandidates"></div></div></section><section id="actionReference" hidden><div id="actionList"></div><p class="class-source">2024 rules reference · <a href="https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary">Rules glossary</a></p></section><section id="effectReference" hidden><div class="effect-add"><label>Effect<select id="effectPreset" aria-label="Choose effect"></select></label><div id="effectCustomFields" hidden><label>Name<input id="effectCustomName" placeholder="Custom effect name" maxlength="100"></label><label>Type<select id="effectCustomType"><option value="buff">Buff</option><option value="debuff">Debuff</option><option value="condition">Condition</option></select></label><label>Effect or reminder<textarea id="effectCustomNotes" rows="3" placeholder="Rules, modifiers, concentration…"></textarea></label></div><div class="effect-add-row"><label>Rounds remaining<input id="effectRounds" type="number" min="1" max="999" placeholder="Manual"></label><button type="button" id="effectAdd">Add effect</button></div></div><div class="effect-list-head"><h3>Active effects</h3><button type="button" id="effectNextRound" class="compact">Advance round</button></div><div id="effectList"></div><p class="subtle">Timers advance only when you press Advance round. Remove effects when their actual rules end them. Advantage, dice bonuses and other conditional rules remain reminders for physical rolls.</p><p class="subtle">AC, walking speed and Slow's Dexterity save penalty update automatically for supported effects. Exhaustion's roll penalty is shown separately. Do not also enter these modifiers in the base fields.</p></section></div></aside><aside id="campaignTray" aria-labelledby="campaignTrayTitle" hidden><div class="ability-tray-head"><h2 id="campaignTrayTitle">Campaign companion</h2><button type="button" id="campaignTrayClose" aria-label="Close campaign tray">Close ×</button></div><div class="campaign-statusbar"><span id="campaignStatus" class="campaign-status" role="status">Standalone · not connected</span><button type="button" id="campaignPreviewToggle" class="compact">Preview demo</button><button type="button" id="campaignRetry" class="compact" hidden>Retry</button></div><nav class="reference-tabs campaign-tabs" aria-label="Campaign sections"><button type="button" data-campaign-view="narrative" aria-pressed="true">Narrative <span id="campaignTabUnread" hidden></span></button><button type="button" data-campaign-view="companion" aria-pressed="false">Companion</button><button type="button" data-campaign-view="journal" aria-pressed="false">Journal</button></nav><button type="button" id="campaignNewScene" hidden>Show latest scene</button><p id="campaignConnectionNote" class="subtle" hidden></p><div id="campaignTrayContent"><section id="campaignJournal" hidden>
+<h3 class="campaign-heading">My journal</h3>
+<details class="campaign-settings"><summary>My character identity</summary><div id="identityFields"></div></details>
+<label><input type="checkbox" id="journalAuto"> Save excerpts of new scenes on this device</label>
+<p class="subtle">Only published narration is logged. Edit an excerpt to tell your story. Journal entries and identity travel with your character export.</p>
+<button type="button" id="journalNote">Add reflection</button>
+<button type="button" id="journalLatest">Log latest scene</button>
+<div id="journalList"></div></section><section id="campaignNarrative">
 <div id="lanPanel" hidden style="padding:14px;border:1px solid var(--gold);border-radius:10px;margin-bottom:12px">
 <form id="lanForm" autocomplete="off">
 <h3>Join a campaign</h3>
@@ -121,17 +136,15 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <div id="lanHint" role="status" class="subtle"></div>
 </div><div id="campaignEmpty" class="campaign-empty"><h3 id="campaignEmptyTitle">Not connected</h3><p id="campaignEmptyText">Your character sheet works independently. A campaign host will be able to share player-facing narration here.</p><p id="campaignEmptyHint" class="subtle">Preview demo lets you try the interface without a server or AI provider.</p></div><div id="campaignFeed" hidden><div id="campaignLatest"></div><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><h3 class="campaign-heading">AI assistance preference</h3><div class="campaign-modes" role="group" aria-label="AI assistance preference"><button type="button" data-companion-mode="off" aria-pressed="true">Off</button><button type="button" data-companion-mode="manual" aria-pressed="false">On request</button><button type="button" data-companion-mode="auto" aria-pressed="false">Automatic</button></div><p id="campaignModeHint" class="subtle"></p><div id="aiSettings" hidden>
 <fieldset class="campaign-settings" id="aiFields" style="min-width:0;padding:12px;border:1px solid var(--gold);border-radius:10px">
-<legend>My AI connection</legend>
-<p class="subtle">Use your own Cloudflare Worker. Keep the provider API key in its secrets. Never paste it here. <a href="https://github.com/justno11/stuff/blob/main/Personal-AI.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></p>
-<label>Provider<select id="aiProvider"><option value="openai">OpenAI · GPT-4.1 mini</option><option value="xai">xAI · Grok 4.6</option></select></label>
-<label>Personal Worker URL<input id="aiUrl" type="url" placeholder="https://name.account.workers.dev" autocomplete="off" style="width:100%;min-height:44px"></label>
-<label>Pairing code<input id="aiPair" type="password" placeholder="pair_…" autocomplete="off" style="width:100%;min-height:44px"></label>
-<button type="button" id="aiGenerate">Generate pairing code</button>
-<p class="subtle">First setup only. Copy the selected code into PAIR_SECRET in your Worker and save it in your password manager.</p>
-<label><input id="aiRole" type="checkbox" style="width:auto"> Include personality and companion notes</label>
-<details id="aiReview"><summary>Review latest request</summary><pre id="aiPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto"></pre></details>
-<label><input id="aiConsent" type="checkbox" style="width:auto"> I agree to send narration, character name, species, class, subclass, level, HP, focus and selected extras to my Worker and provider. API charges apply.</label>
-</fieldset></div><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue first</option><option value="rules">Actions and rules reminders</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Personal AI can receive focus and optional notes.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
+<legend>Shared with the host AI</legend>
+<p id="aiHost"></p>
+<p class="subtle">Your host receives this over unencrypted home Wi-Fi. Share only what you are comfortable showing the host and provider.</p>
+<label><input id="aiRole" type="checkbox"> Include identity, personality and roleplaying notes</label>
+<label><input id="aiHistory" type="checkbox"> Include my last three confirmed or personal journal entries (up to 500 characters each)</label>
+<label id="aiJournalLabel"><input id="aiJournal" type="checkbox"> Draft my journal from published events and my name. Automatic mode drafts each new live scene.</label>
+<details id="aiReview"><summary>Review latest request</summary><pre id="aiPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto"></pre></details>
+<label><input id="aiConsent" type="checkbox"> Share the latest scene, name, species, class, subclass, level, HP, ability scores, focus and checked extras for this session.</label>
+</fieldset></div><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue first</option><option value="rules">Actions and rules reminders</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -631,7 +644,7 @@ let lanConnection=null;
 let campaignHosted=!!campaignBridge||(typeof location!=='undefined'&&location.protocol==='http:'&&location.pathname==='/sheet');
 const campaignHost={state:campaignHosted?'connecting':'standalone',session:null,cursor:0,timer:null,controller:null,running:false,started:false,stopped:false,checkSession:true,lastSessionCheck:0,retryAfter:0,rateLimited:false,promptUsed:false,message:''};
 let campaignDisplayedId=0;
-function resetCampaignFeed(){if(personal.service)stopPersonal();campaignEntries=[];campaignReadThrough=0;campaignSuggestion=null;campaignFeedVersion=null;campaignDisplayedId=0;campaignHost.cursor=0}
+function resetCampaignFeed(){campaignHost.loggingReady=false;if(personal.service)stopPersonal();campaignEntries=[];campaignReadThrough=0;campaignSuggestion=null;campaignFeedVersion=null;campaignDisplayedId=0;campaignHost.cursor=0}
 function campaignProtocolError(message){const e=new Error(message);e.protocol=true;return e}
 function campaignValidEvent(e){return e&&Number.isSafeInteger(e.id)&&e.id>0&&typeof e.scene==='string'&&typeof e.text==='string'&&(e.scene.length<=120||Array.from(e.scene).length<=120)&&(e.text.length<=12000||Array.from(e.text).length<=12000)}
 function mergeCampaignEvents(batch){const seen=new Set(campaignEntries.map(e=>e.id));let changed=false;for(const e of batch){if(!campaignValidEvent(e)||seen.has(e.id))continue;seen.add(e.id);campaignEntries.push({id:e.id,scene:e.scene,text:e.text,published_at:typeof e.published_at==='string'?e.published_at:''});changed=true}if(changed)campaignEntries.sort((a,b)=>a.id-b.id);return changed}
@@ -649,7 +662,14 @@ function campaignSetState(state,message=''){campaignHost.state=state;campaignHos
 async function campaignPoll(){const liveBefore=!campaignHost.catchingUp&&campaignHost.state==='live'&&!campaignHost.checkSession&&Date.now()-(campaignHost.lastPoll||0)<10000,priorCursor=campaignHost.cursor;if(!campaignHosted||campaignHost.running||campaignHost.stopped)return;if(Date.now()<campaignHost.retryAfter){campaignSchedule(campaignHost.retryAfter-Date.now());return}campaignHost.running=true;let delay=1800;
  try{if(campaignHost.checkSession||!campaignHost.session||Date.now()-campaignHost.lastSessionCheck>=60000){campaignHost.checkSession=false;const session=await campaignRequest('session');acceptCampaignSession(session)}
   const page=await campaignRequest('narrative?after='+campaignHost.cursor+'&limit=50');const more=acceptCampaignPage(page);campaignHost.retryAfter=0;campaignHost.rateLimited=false;campaignHost.promptUsed=false;campaignHost.catchingUp=more;campaignHost.lastPoll=Date.now();campaignSetState('live');
-  if(!more&&liveBefore&&page.entries.length===1&&campaignHost.cursor>priorCursor&&personal.mode==='auto'&&!document.hidden)void personalSuggest();
+  if(campaignHost.loggedSession===campaignHost.session.session_id&&campaignHost.loggingReady&&c.logScenes!==false){
+    for(const e of page.entries)if(e.id>priorCursor)logScene(e);
+  }
+  if(!more){campaignHost.loggedSession=campaignHost.session.session_id;campaignHost.loggingReady=true}
+  if(!more&&liveBefore&&page.entries.length===1&&campaignHost.cursor>priorCursor&&personal.mode==='auto'&&!document.hidden){
+    void personalSuggest('suggest',true);
+    if($('aiJournal').checked)void personalSuggest('journal',true);
+  }
   delay=more?350:1800;
  }catch(e){campaignHost.checkSession=true;const status=e.status;
   if(status===401&&lanConnection){showLanJoin('Session ended. Ask for a new code.');return}
@@ -667,7 +687,7 @@ function latestCampaignEvent(){return campaignEntries.at(-1)||null}
 function campaignNarrativeVisible(){return mode==='play'&&!$('campaignTray').hidden&&campaignView==='narrative'&&document.visibilityState!=='hidden'}
 function campaignUnreadCount(){return campaignEntries.filter(e=>e.id>campaignReadThrough).length}
 function markCampaignRead(){const latest=latestCampaignEvent();if(latest&&campaignNarrativeVisible()&&(!campaignHosted||(!campaignReadingHistory()&&campaignDisplayedId===latest.id)))campaignReadThrough=Math.max(campaignReadThrough,latest.id)}
-function setCampaignView(view){campaignView=view==='companion'?'companion':'narrative';if(!campaignHosted)$('campaignTrayContent').scrollTop=0;refreshCampaignUI();markCampaignRead();refreshCampaignFeedUI()}
+function setCampaignView(view){campaignView=['journal','companion'].includes(view)?view:'narrative';$('campaignTrayContent').scrollTop=0;refreshCampaignUI();markCampaignRead();refreshCampaignFeedUI()}
 function setCampaignTray(open,returnFocus=false){const show=Boolean(open)&&mode==='play';if(show)setAbilityTray(false);$('campaignTray').hidden=!show;$('campaignTrayToggle').setAttribute('aria-expanded',String(show));refreshCampaignUI();if(show&&campaignView==='narrative'){markCampaignRead();refreshCampaignFeedUI()}if(show)$('campaignTrayClose').focus();else if(returnFocus&&mode==='play')$('campaignTrayToggle').focus()}
 function sampleSuggestion(){const e=latestCampaignEvent(),p=companionPreferences();if(!campaignPreview||!e||p.mode==='off')return;const f=campaignSamples.find(s=>s.id===e.id);if(!f)return;campaignSuggestion={eventId:e.id,characterId:c.id,focus:p.focus,dialogue:f.dialogue,actions:f.actions,reminder:f.reminder};refreshCampaignUI()}
 function setCompanionMode(next){if(campaignHosted)return personalMode(next);if(!['off','manual','auto'].includes(next))return;const p=companionPreferences();c.companionPrefs={...p,mode:next};campaignSuggestion=null;if(next==='auto'&&campaignPreview)sampleSuggestion();refreshCampaignUI();save()}
@@ -685,7 +705,10 @@ function refreshCampaignFeedUI(){
  $('campaignPreviewToggle').hidden=campaignHosted;$('campaignPreviewToggle').disabled=campaignHosted;campaignText('campaignPreviewToggle',campaignPreview?'Exit demo':'Preview demo');
  $('campaignRetry').hidden=!campaignHosted||!['reconnecting','ended','error'].includes(state);$('campaignRetry').disabled=campaignHost.running||campaignHost.rateLimited&&Date.now()<campaignHost.retryAfter;
  $('campaignDemoControls').hidden=!campaignPreview;campaignText('campaignDemoStep','Sample '+campaignSampleIndex+' of '+campaignSamples.length);$('campaignNextScene').disabled=campaignSampleIndex>=campaignSamples.length;
- $('campaignNarrative').hidden=!viewNarrative;$('campaignCompanion').hidden=viewNarrative;document.querySelectorAll('[data-campaign-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.campaignView===campaignView)));
+ $('campaignNarrative').hidden=!viewNarrative;$('campaignCompanion').hidden=campaignView!=='companion';$('campaignJournal').hidden=campaignView!=='journal';
+ showJournal();$('journalLatest').disabled=!latest||!campaignHost.session||campaignPreview;
+ if(!campaignHosted){$('aiDraft').hidden=true;document.querySelectorAll('[data-companion-mode]').forEach(b=>b.disabled=false)}
+ document.querySelectorAll('[data-campaign-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.campaignView===campaignView)));
  $('campaignEmpty').hidden=Boolean(showLatest);$('campaignFeed').hidden=!showLatest;
  const note=campaignHosted?campaignHost.message:'';$('campaignConnectionNote').hidden=!note;campaignText('campaignConnectionNote',note);
  campaignText('campaignEmptyTitle',campaignHosted?(state==='live'?'Waiting for the first scene':state==='ended'?'Session ended':state==='error'?'Connection unavailable':state==='reconnecting'?'Reconnecting':'Connecting'):'Not connected');
@@ -732,82 +755,168 @@ $('campaignTrayContent').addEventListener('scroll',()=>{if(campaignHosted&&campa
 if(campaignHosted||typeof location!=='undefined'&&location.origin==='https://justno11.github.io'){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshCampaignFeedUI();retryCampaign()}});if(typeof window!=='undefined')window.addEventListener('online',()=>retryCampaign())}
 
 $('campaignNextScene').addEventListener('click',nextSampleScene);
-const personal={mode:'off',owner:null,service:null,request:null,notice:'',answer:'',event:0,count:0,last:0};
+const personal={mode:'off',owner:null,service:null,notice:'',answer:'',event:0,pending:new Map()};
+const identityFields=['How I speak','What motivates me','What I fear','What I will never do','My companions','How to help me roleplay'];
+let journalOwner=null;
+function journal(){
+ if(!Array.isArray(c.campaignJournal))c.campaignJournal=[];
+ return c.campaignJournal;
+}
+function identityText(){
+ return identityFields.map((label,i)=>[label,String(c.roleIdentity?.[i]||'').slice(0,350)]).filter(v=>v[1]).map(v=>v.join(': ')).join('\n');
+}
+function journalCard(entry){
+ const card=document.createElement('article');
+ card.entry=entry;card.className='campaign-settings';
+ const title=document.createElement('h4');title.textContent=entry.scene;
+ const date=document.createElement('p');date.className='subtle';date.textContent=entry.date+' · '+entry.source;
+ const body=document.createElement('textarea');
+ body.rows=5;body.maxLength=4000;body.value=entry.text;
+ body.setAttribute('aria-label','Journal entry for '+entry.scene);
+ body.oninput=()=>{entry.text=body.value;entry.source='Personal entry';date.textContent=entry.date+' · '+entry.source;save()};
+ const del=document.createElement('button');del.type='button';del.textContent='Remove';
+ del.onclick=()=>{if(confirm('Remove this journal entry?')){c.campaignJournal=journal().filter(x=>x!==entry);card.remove();save()}};
+ card.append(title,date,body,del);
+ if(entry.source==='AI draft · verify before using'){
+   const approve=document.createElement('button');approve.type='button';approve.textContent='Confirm entry';
+   approve.onclick=()=>{entry.source='Confirmed';date.textContent=entry.date+' · Confirmed';approve.remove();save()};
+   card.append(approve);
+ }
+ return card;
+}
+function showJournal(){
+ if(journalOwner===c)return;
+ journalOwner=c;
+ stopPersonal();
+ $('journalAuto').checked=c.logScenes!==false;
+ $('journalList').replaceChildren(...journal().filter(e=>e&&typeof e.text==='string').map(journalCard));
+ $('identityFields').replaceChildren();
+ identityFields.forEach((label,i)=>{
+   const l=document.createElement('label'),t=document.createElement('textarea');
+   l.textContent=label;t.rows=2;t.maxLength=350;t.value=String(c.roleIdentity?.[i]||'');
+   t.oninput=()=>{c.roleIdentity={...c.roleIdentity,[i]:t.value};save()};
+   l.append(t);$('identityFields').append(l);
+ });
+}
+function logScene(e,manual=false){
+ const s=campaignHost.session;
+ if(e&&(!s||campaignPreview))return;
+ const key=e?JSON.stringify([s.campaign_id,e.id,e.published_at]):id();
+ const old=journal().find(x=>x?.key===key);
+ if(old){
+   if(manual)[...$('journalList').children].find(el=>el.entry===old)?.querySelector('textarea')?.focus();
+   return old;
+ }
+ const date=new Date(e?.published_at||Date.now()).toLocaleString();
+ const group=s?.started?'Session '+new Date(s.started*1000).toLocaleString():e?'Campaign':'Personal notes';
+ const text=e?e.text.trim():'';
+ const entry={key,date,scene:group+' · '+(e?e.scene:'Reflection'),source:e?'Published excerpt':'Personal entry',
+    text:text.length>500?text.slice(0,497)+'…':text};
+ journal().unshift(entry);
+ const card=journalCard(entry);
+ if($('journalList').contains(document.activeElement))$('journalList').append(card);
+ else $('journalList').prepend(card);
+ save();
+ if(manual)card.querySelector('textarea').focus();
+ return entry;
+}
+$('journalAuto').onchange=()=>{c.logScenes=$('journalAuto').checked;save()};
+$('journalNote').onclick=()=>logScene(null,true);
+$('journalLatest').onclick=()=>{const e=latestCampaignEvent();if(e)logScene(e,true)};
 function stopPersonal(){
- personal.request?.abort();
- Object.assign(personal,{mode:'off',owner:null,service:null,request:null,notice:'',answer:'',event:0});
- $('aiPair').value='';$('aiConsent').checked=false;
+ for(const ctrl of personal.pending.values())ctrl.abort();
+ personal.pending.clear();
+ Object.assign(personal,{mode:'off',owner:null,service:null,notice:'',answer:'',event:0});
+ for(const id of ['aiConsent','aiRole','aiHistory','aiJournal'])$(id).checked=false;
  $('aiPreview').textContent='';
 }
-function personalPayload(){
- const e=latestCampaignEvent(),p=companionPreferences();
- if(!e)return null;
- const short=v=>String(v??'').slice(0,160);
- const character={};
- for(const k of ['name','species','className','subclass','level','hp','maxHP'])character[k]=short(c[k]);
- if($('aiRole').checked){character.personality=String(c.personality||'').slice(0,800);character.notes=p.notes}
- return {provider:$('aiProvider').value,focus:p.focus,scene:{title:e.scene,text:e.text},character};
+function characterContext(){
+ const p=companionPreferences(),data={focus:p.focus};
+ for(const k of ['name','species','className','subclass','level','hp','maxHP'])data[k]=String(c[k]??'').slice(0,k==='level'||k==='hp'||k==='maxHP'?12:120);
+ data.abilities=['str','dex','con','int','wis','cha'].map(k=>k.toUpperCase()+' '+String(c.scores?.[k]??'').slice(0,4)).join(', ');
+ if($('aiRole').checked)Object.assign(data,{identity:identityText().slice(0,2400),personality:String(c.personality||'').slice(0,800),notes:p.notes});
+ if($('aiHistory').checked)data.history=journal().filter(e=>['Confirmed','Personal entry'].includes(e?.source)).slice(0,3).map(e=>String(e.text).slice(0,500)).join('\n');
+ return data;
 }
-function personalReady(){return campaignHosted&&campaignHost.state==='live'&&campaignHost.session&&location.origin==='https://justno11.github.io'}
 function personalUI(){
- const ready=!!personalReady(),p=personal;
- if(p.owner&&(p.owner!==c||!campaignHost.session))stopPersonal();
- if(p.event&&p.event!==latestCampaignEvent()?.id){p.request?.abort();p.request=null;p.answer='';p.notice='';p.event=0}
- $('aiSettings').hidden=!ready;
+ const p=personal,s=campaignHost.session,ai=s?.ai,e=latestCampaignEvent();
+ const enabled=!!s?.capabilities?.companion&&!!ai&&!campaignBridge;
+ const ready=enabled&&campaignHost.state==='live';
+ if(p.owner&&(p.owner!==c||!s||p.service!==s.session_id||!enabled))stopPersonal();
+ if(p.event&&e?.id!==p.event){
+   for(const ctrl of p.pending.values())ctrl.abort();
+   p.pending.clear();p.event=0;p.notice='';p.answer='';
+ }
+ $('aiSettings').hidden=!enabled;
  $('aiFields').disabled=!!p.service;
- $('aiPreview').textContent=ready&&$('aiReview').open?JSON.stringify(personalPayload(),null,2):'';
+ $('aiJournalLabel').hidden=!ai?.journal;
+ $('aiHost').textContent=enabled?ai.provider+' · '+ai.model+' · '+(ai.provider==='OpenAI'?'Sent to OpenAI. Host pays for usage.':'Processed by the host’s local server.'):'';
+ if($('aiReview').open){
+   const text=JSON.stringify({latestScene:e?.text,character:characterContext()},null,2);
+   if($('aiPreview').textContent!==text)$('aiPreview').textContent=text;
+ }
  document.querySelectorAll('[data-companion-mode]').forEach(b=>{
-   b.disabled=b.dataset.companionMode!=='off'&&(!ready||!!p.service&&p.mode!==b.dataset.companionMode);
-   b.setAttribute('aria-pressed',String(b.dataset.companionMode===p.mode));
+   const m=b.dataset.companionMode;
+   b.disabled=m!=='off'&&(!ready||m==='auto'&&!ai.auto);
+   b.setAttribute('aria-pressed',String(m===p.mode));
  });
- $('campaignSuggest').hidden=!ready||p.mode!=='manual'||!latestCampaignEvent();
- $('campaignSuggest').disabled=!!p.request||p.count>=20;
- campaignText('campaignSuggest','Suggest for latest scene');
- campaignText('campaignModeHint',p.notice||(!ready?'Join from GitHub Pages to use your own AI.':p.mode==='off'?'Set up your personal connection below, then choose a mode.':(p.mode==='auto'?'Waiting for new narration. ':'Ready. ')+p.count+'/20 requests used. Choose Off to disconnect.'));
+ $('campaignSuggest').hidden=!ready||p.mode==='off'||!e;
+ $('campaignSuggest').disabled=p.pending.has('suggest')||!!p.answer;
+ campaignText('campaignSuggest',p.answer?'Suggestion received':'Suggest for latest scene');
+ $('aiDraft').hidden=!ready||!ai?.journal||!$('aiJournal').checked||!p.service||!e;
+ $('aiDraft').disabled=p.pending.has('journal');
+ const fallback=campaignBridge?'Join with an invite code for host AI.':!enabled?'Host AI is off or unavailable. Your journal still works.':p.mode==='off'?'Review sharing below, then select On request or Automatic.':'Choose Off to stop sharing and clear suggestions.';
+ campaignText('campaignModeHint',p.pending.size?'Working on your scene…':p.notice||fallback);
  const box=$('campaignSuggestion');
  box.style.whiteSpace='pre-wrap';box.style.overflowWrap='anywhere';
  if(box.textContent!==p.answer)box.textContent=p.answer;
  box.campaignMarkup=null;
 }
 function personalMode(next){
- const p=personal;
  if(next==='off'){stopPersonal();personalUI();return}
- if(!personalReady()||p.service||!['manual','auto'].includes(next))return;
- const url=$('aiUrl').value.trim().replace(/\/$/,'');
- const key=$('aiPair').value.trim();
- if(!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(url)||!/^pair_[a-f0-9]{48}$/.test(key)||!$('aiConsent').checked){
-   p.notice='Check your Worker address, pairing code and consent below.';personalUI();return;
- }
- if(next==='auto'&&!confirm('Automatically send new scenes and the selected character fields to your Worker and provider? Each call can cost money. Up to 20 requests total in this tab until reload.'))return;
- p.owner=c;p.service={url,key};p.mode=next;p.notice='';$('aiPair').value='';personalUI();
+ const s=campaignHost.session;
+ if(!s?.capabilities?.companion||campaignBridge||!['manual','auto'].includes(next))return;
+ if(!$('aiConsent').checked){personal.notice='Check the sharing agreement below first.';personalUI();return}
+ if(next==='auto'&&(!s.ai.auto||!confirm('Send the selected context for each new live scene? Journal drafts add a second request when selected.')))return;
+ Object.assign(personal,{mode:next,owner:c,service:s.session_id,notice:''});personalUI();
 }
-async function personalSuggest(){
- const p=personal,e=latestCampaignEvent();
- if(!personalReady()||p.owner!==c||!p.service||!e||p.request||p.mode==='off')return;
- if(p.count>=20||Date.now()-p.last<5000){p.notice=p.count>=20?'Request limit reached.':'Please wait five seconds between requests.';personalUI();return}
- const ctrl=p.request=new AbortController(),timer=setTimeout(()=>ctrl.abort(),40000);
- p.last=Date.now();p.count++;p.event=e.id;p.answer='';p.notice='Thinking…';personalUI();
+async function personalSuggest(kind='suggest',automatic=false){
+ const p=personal,e=latestCampaignEvent(),s=campaignHost.session;
+ if(!e||p.owner!==c||!s||p.mode==='off'||p.pending.has(kind)||campaignHost.state!=='live')return;
+ const draft=kind==='journal';
+ if(draft&&(!$('aiJournal').checked||!s.ai.journal))return;
+ const entry=draft?logScene(e):null;
+ if(draft&&entry?.source!=='Published excerpt'){p.notice='Journal entry already edited or drafted.';personalUI();return}
+ const ctrl=new AbortController();p.pending.set(kind,ctrl);p.event=e.id;p.notice='';personalUI();
+ const timer=setTimeout(()=>ctrl.abort(),55000);
+ const data={event:e.id,session:s.session_id,provider:s.ai.provider,kind,automatic,consent:true,character:draft?{name:characterContext().name}:characterContext()};
  try{
-   const r=await fetch(p.service.url+'/suggest',{method:'POST',signal:ctrl.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-     headers:{'Content-Type':'application/json',Authorization:'Bearer '+p.service.key},body:JSON.stringify(personalPayload())});
-   if(!r.ok)throw Object.assign(new Error(),{status:r.status});
-   const {text}=await r.json();
-   if(typeof text!=='string'||!text.trim()||text.length>3000)throw new Error();
-   if(p.request===ctrl&&p.owner===c&&latestCampaignEvent()?.id===e.id){p.answer=text;p.notice=''}
+   const r=await fetch((lanConnection?.base||'/api/v1/')+'companion',{method:'POST',credentials:lanConnection?'omit':'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(lanConnection?{Authorization:'Bearer '+lanConnection.token}:{})},body:JSON.stringify(data)});
+   const result=await r.json();
+   if(!r.ok)throw new Error(result.error||'Host unavailable');
+   if(p.pending.get(kind)!==ctrl||p.owner!==c||latestCampaignEvent()?.id!==result.event||result.kind!==kind||typeof result.text!=='string')return;
+   if(draft){
+     if(entry.source!=='Published excerpt'||!journal().includes(entry))return;
+     entry.text=result.text;entry.source='AI draft · verify before using';save();
+     const cards=[...$('journalList').children];
+     const card=cards.find(el=>el.entry===entry);
+     if(card)card.replaceWith(journalCard(entry));
+     p.notice='Draft saved in Journal. Review it before confirming.';
+   }else p.answer=result.text;
  }catch(err){
-   if(p.request===ctrl){
-     const message=({401:'Check your pairing code.',409:'Provider differs from Worker settings.',424:'Check your provider key.',429:'Rate limit reached.',503:'Check Worker settings.'})[err.status]||'No response. Check Worker URL, provider access and balance.';
-     if(p.mode==='auto')stopPersonal();
-     p.notice=message+' No automatic retry.';
+   if(p.pending.get(kind)===ctrl){
+     p.notice=String(err.message).slice(0,160)+' No automatic retry.';
+     if(p.mode==='auto'){p.mode='manual';p.notice+=' Automatic paused.'}
    }
- }finally{clearTimeout(timer);if(p.request===ctrl)p.request=null;if(campaignHosted)personalUI()}
+ }finally{
+   clearTimeout(timer);
+   if(p.pending.get(kind)===ctrl)p.pending.delete(kind);
+   if(campaignHosted)personalUI();
+ }
 }
 $('aiReview').ontoggle=()=>{if(campaignHosted)personalUI()};
-$('aiRole').onchange=$('aiProvider').onchange=()=>personalUI();
-$('aiGenerate').onclick=()=>{
- $('aiPair').value='pair_'+Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
- $('aiPair').focus();$('aiPair').select();
-};
+$('aiRole').onchange=$('aiHistory').onchange=()=>personalUI();
+$('aiDraft').onclick=()=>personalSuggest('journal');
 
 $('campaignSuggest').addEventListener('click',()=>campaignHosted?personalSuggest():sampleSuggestion());
 $('companionFocus').addEventListener('change',()=>{const p=companionPreferences(),focus=$('companionFocus').value;c.companionPrefs={...p,focus:['balanced','dialogue','rules'].includes(focus)?focus:'balanced'};campaignSuggestion=null;if(p.mode==='auto'&&campaignPreview)sampleSuggestion();refreshCampaignUI();save()});

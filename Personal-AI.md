@@ -1,28 +1,26 @@
-# Personal AI for the Azeroth character sheet
+# Character journal and host-managed assistance
 
-This optional feature uses your own OpenAI or xAI API account. You pay the provider for requests. You can keep playing with assistance off. Your GM does not need your key.
+Use the current Windows host with the updated character sheet. ChatGPT still publishes approved scenes through the existing tunnel. The AI settings here control player assistance only.
 
-## One-time setup
+## Host
 
-1. Join the campaign from the [GitHub character sheet](https://justno11.github.io/stuff/wowdnd.html). In Play open Campaign → Companion. Leave assistance Off during setup.
-2. Choose OpenAI or xAI. Use a dedicated provider key from [OpenAI](https://platform.openai.com/api-keys) or [xAI](https://console.x.ai/). Check billing and model access before enabling. Keep the API key out of the sheet, repository and messages.
-3. Open [Cloudflare Workers](https://dash.cloudflare.com/) in your own account. Create a Worker using the Hello World starter. Open Edit code, replace its contents with the complete [personal-companion.mjs](https://raw.githubusercontent.com/justno11/stuff/main/personal-companion.mjs) file and deploy. Use your own Worker only. You do not need a custom domain.
-4. In the sheet, click **Generate pairing code** once. Copy the selected value and save it privately in a password manager. It begins with pair_ and authorizes paid requests. Anyone who obtains it can use your Worker. Do not share it with other players.
-5. In your Worker, open Settings → Variables and Secrets. Add these three values and deploy the changes. See [Cloudflare’s secrets guide](https://developers.cloudflare.com/workers/configuration/secrets/).
+1. Between sessions open **Companion AI**. Leave it Off to use the journal without any AI charges.
+2. Choose **OpenAI**, **LM Studio**, **Ollama** or **Custom local**. For OpenAI use a separate inference API key with model access. The app saves it using Windows DPAPI. Forget key removes the saved inference credential. Your tunnel key is managed separately.
+3. Local servers must run on the host PC and provide an OpenAI-compatible /v1/chat/completions endpoint on 127.0.0.1. Start LM Studio's local server (normally port 1234), Ollama (11434), or a compatible unauthenticated loopback server. Load a chat model. Local requests do not include your OpenAI key.
+4. **Test connection** reads /v1/models without generating text. Choose a chat model or type its exact ID. The list can include models incompatible with chat completions. A successful list does not verify generation.
+5. Set an output token limit and the shared maximum requests per session. Start conservatively with 400 tokens and 10 requests. Enable automatic assistance and AI journal drafts separately if wanted. Save and start the session. No external inference is requested just by starting.
+6. Share individual invite codes. The main screen counts attempts, including provider errors. One successful suggestion and one draft are allowed per player session per latest scene. Rejoining issues a new player session. A restart resets the shared budget. The request count is not a dollar limit. Input length, model, output and provider billing determine cost.
 
-| Name | Type | Value |
-|---|---|---|
-| PROVIDER | Text | openai or xai, lowercase |
-| PROVIDER_KEY | Secret | Your provider API key |
-| PAIR_SECRET | Secret | Your private pairing code |
+## Player
 
-6. Copy the Worker's production HTTPS address, such as https://my-companion.my-account.workers.dev, into the sheet. Leave off any path. The pairing code field should still be filled. On later visits paste your saved pairing code. Generating another code requires updating PAIR_SECRET too.
-7. Review latest request, check consent, then choose **On request**. Click **Suggest for latest scene** for one billable request. The profile is limited to name, species, class, subclass, level and HP. Focus is included. Personality and companion notes require the extra checkbox. Only the latest player-visible scene is sent. The request passes through your Worker to the selected provider. Cloudflare and the provider process that data. No portraits, full sheet, host login or other players’ suggestions are sent.
-8. For **Automatic**, switch Off first, re-enter the pairing code and consent, then choose Automatic and confirm. This sends new individual scenes while connected with the tab visible. It skips backlog, reconnect catch-up and bursts. For a skipped scene use On request. Requests are spaced at least five seconds apart. The sheet caps attempts at 20 per page load, including errors. These are convenience limits, not a guaranteed spending cap. Worker throttling is per running instance. Set provider limits where available.
+- Join from the GitHub sheet with an invite code or use the host’s local sheet. The legacy two-tab reader bridge supports narration only.
+- **Play → Campaign → Journal** stores short excerpts of newly received narration by default. Initial history is skipped. You can turn logging off, log the latest scene, add reflections, edit entries, remove them and fill out your character identity. Entries show session start and scene. No player decision is inferred from an AI suggestion.
+- **Companion** shows the host provider. Review the proposed request, select optional identity or history, and check consent. Choose **On request** and press **Suggest for latest scene**, or select **Automatic** if enabled. Automatic mode works for new individual scenes while the tab is visible. It skips replay, bursts and reconnect catch-up. Provider errors switch automatic mode back to manual.
+- **Draft latest journal entry** uses only your character name and the latest published scene. With automatic mode and drafts checked, a scene can cost two requests. Drafts replace unedited excerpts. Review them for accuracy before confirming. Only confirmed or player-edited entries are eligible for optional history sharing. A draft is never treated as confirmed just because a model wrote it.
+- **Off** stops future requests and clears temporary suggestions. Already submitted requests can still be billed. Changing characters or rejoining requires consent again. Export your character periodically. Journal, identity and roleplaying notes are stored in the character record in this browser and included with its JSON export. Save backups before changing browser, device or origin.
 
-## Privacy and troubleshooting
+## Privacy and migration
 
-- Off clears the temporary connection and displayed answer. Previously submitted requests can still be billed. A reload, session change or character switch requires reconnecting personal AI. The sheet does not store the pairing code in character data. Your browser or password manager may offer to save it.
-- Keep the pairing code private like a password. Replace PAIR_SECRET to revoke access. Rotate the provider key if exposed. Delete the Worker when no longer needed. Avoid request logging and never put credentials in source code.
-- If an answer fails, check the production address, provider selection, key, credits, model availability and pairing secret. There is no automatic paid retry. A failed automatic call turns assistance off. Narration continues independently.
-- The model receives no tools. Treat its suggestions as ideas. The GM adjudicates, players choose, and dice stay physical.
+The campaign host can see submitted information and processes it over unencrypted trusted LAN HTTP. Replies go only to the requesting session. The app does not store AI prompts or replies in the shared campaign database. The selected provider processes any data sent to it under its own privacy terms. Keep private secrets out of character fields. The host supplies only the latest published scene from its database. The AI has no tools or publication privileges.
+
+Players need no Worker, pairing code or API key. Anyone who previously deployed a personal Worker can retire it separately. Updating the sheet does not delete third-party resources or revoke old keys.
