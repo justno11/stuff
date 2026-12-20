@@ -103,14 +103,25 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 .wear-controls small{display:block;color:var(--gold);margin-top:3px}
 .wear-controls select{max-width:155px}
 #inventoryAC{display:block;color:var(--gold);margin-bottom:8px}
-#sceneReplies[hidden],#replyRequest[hidden],#replyJump[hidden]{display:none!important}
+#sceneReplies[hidden],#replyRequest[hidden]{display:none!important}
 #sceneReplies{border:1px solid var(--gold);border-radius:12px;margin:14px 0;padding:12px;background:rgba(6,15,27,.4)}
 .reply-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--gold)}
-#sceneReplies button,#replyJump{min-height:44px}
+#sceneReplies button{min-height:44px}
 #replyBody article{padding:12px 0;border-top:1px solid #94805661;overflow-wrap:anywhere}
 #replyBody p{margin:4px 0;line-height:1.5}
 #replyBody .spoken{font:18px/1.45 Georgia,serif;color:#ffe8b3}
 @media(prefers-reduced-motion:no-preference){#replyBody article{animation:replyIn .24s ease-out both}@keyframes replyIn{from{opacity:0;transform:translateY(4px)}}}
+#campaignTray .campaign-tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+#campaignTray .campaign-tabs [data-campaign-view=companion]{display:grid;place-items:center;width:44px;min-width:0;padding:0}
+#campaignTray .campaign-modes button:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(1)}
+#campaignTray #extraSharing[hidden],#campaignTray #aiSettings[hidden]{display:none!important}
+#aiFields{border:0;padding:0;min-width:0}
+#aiSettings{margin:12px 0 16px;padding:12px;border:1px solid #887046;border-radius:10px}
+#aiSettings .shareLine{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#aiConsent{width:20px;height:20px;flex:none}
+#aiHost{margin:0}
+#campaignCompanion summary{cursor:pointer;padding:10px 0}
+#campaignCompanion .campaign-modes button{min-height:44px}
 </style>
 </head>
 <body>
@@ -133,7 +144,7 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <div class="view" id="journal" hidden><div class="two"><div class="stack"><section class="panel"><h2>Class features &amp; abilities</h2><div id="features"></div><div class="tablewrap"><table><thead><tr><th>Resource</th><th>Remaining</th><th>Max</th><th>Reset</th><th></th></tr></thead><tbody id="resources"></tbody></table></div><div class="section-actions"><button class="edit-only" data-add="resources">+ Add resource</button><button id="shortRest">Short rest reset</button></div></section><section class="panel"><h2>Species traits &amp; feats</h2><div id="traits"></div></section></div><div class="stack"><section class="panel"><h2>Character history</h2><div id="history"></div></section><section class="panel"><h2>Character storage</h2><p class="subtle">Characters are stored on this device in this browser. Export a backup before clearing browser data or moving to another device.</p><div class="rowline"><button class="edit-only" id="removePortrait">Remove portrait</button><button id="deleteCharacter" class="danger edit-only">Delete character</button></div></section></div></div></div>
 <div class="view" id="factions" hidden><section class="panel"><h2>Faction reputation</h2><p class="subtle">Track renown separately with each faction. The GM awards renown for quests and other contributions; faction-specific rewards may differ.</p><div class="rowline edit-only"><label class="grow">Add a faction<select id="factionPreset"></select></label><button id="addFaction">Track faction</button><button id="customFaction">+ Custom faction</button></div><div id="reputations" style="margin-top:12px"></div><p class="subtle">3 Friendly · 10 Honored (10% discount) · 25 Revered (15%) · 50 Exalted (25%). Discounts apply with merchants of that faction as allowed by the campaign.</p><a href="https://dnd2024.wikidot.com/renown" target="_blank" rel="noopener">Renown reference and faction-specific benefits</a></section></div>
 <footer class="footer"><span id="saveStatus" role="status">Ready</span><span>Unofficial tabletop companion · editable campaign rules · 5E / 2024</span></footer>
-<details class="source-note"><summary>Rules sources &amp; credits</summary><p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Starter catalog entries are condensed and adapted; campaign-specific variations may differ.</p><p>Faction names and general renown thresholds referenced from <a href="https://dnd2024.wikidot.com/renown">Factions and Renown</a>. Unofficial companion.</p></details></main><div id="quickDock" class="play-only"><button type="button" id="abilityTrayToggle" aria-controls="abilityTray" aria-expanded="false"><span aria-hidden="true">✦</span> Abilities <span id="abilityTrayCount"></span></button><button type="button" id="campaignTrayToggle" aria-controls="campaignTray" aria-expanded="false">Campaign <span id="campaignUnread" hidden></span></button></div><aside id="abilityTray" aria-labelledby="abilityTrayTitle" hidden><div class="ability-tray-head"><h2 id="abilityTrayTitle">Quick reference</h2><button type="button" id="abilityTrayClose" aria-label="Close abilities tray">Close ×</button></div><nav class="reference-tabs" aria-label="Reference sections"><button type="button" data-reference-view="class" aria-pressed="true">Class</button><button type="button" data-reference-view="actions" aria-pressed="false">Actions</button><button type="button" data-reference-view="effects" aria-pressed="false">Effects <span id="effectsTabCount"></span></button><button type="button" data-reference-view="gear" aria-pressed="false">Gear</button></nav><div id="abilityTrayContent"><section id="gearReference" hidden><div id="paperDollView"><div class="paper-doll" id="paperDollSlots"></div><div class="paper-ac-box"><label class="inline"><input type="checkbox" id="gearArmorAuto">Use equipped armor and shield for AC</label><p id="paperACReadout" class="subtle"></p><p class="subtle" id="paperHandWarning" hidden></p></div><p class="subtle">Tap any slot to equip or remove an existing item. Equipment links to your inventory or attack entries; it does not buy, duplicate, or consume gear.</p></div><div id="paperPicker" hidden><div class="paper-picker-head"><button type="button" id="gearBack">← Back</button><h3 id="gearPickerTitle"></h3></div><div id="gearCurrent"></div><label>Find equipment<input id="gearSearch" type="search" placeholder="Search your gear"></label><label class="inline" style="margin-top:7px"><input type="checkbox" id="gearShowAll">Show all inventory and attacks</label><div id="gearCandidates"></div></div></section><section id="actionReference" hidden><div id="actionList"></div><p class="class-source">2024 rules reference · <a href="https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary">Rules glossary</a></p></section><section id="effectReference" hidden><div class="effect-add"><label>Effect<select id="effectPreset" aria-label="Choose effect"></select></label><div id="effectCustomFields" hidden><label>Name<input id="effectCustomName" placeholder="Custom effect name" maxlength="100"></label><label>Type<select id="effectCustomType"><option value="buff">Buff</option><option value="debuff">Debuff</option><option value="condition">Condition</option></select></label><label>Effect or reminder<textarea id="effectCustomNotes" rows="3" placeholder="Rules, modifiers, concentration…"></textarea></label></div><div class="effect-add-row"><label>Rounds remaining<input id="effectRounds" type="number" min="1" max="999" placeholder="Manual"></label><button type="button" id="effectAdd">Add effect</button></div></div><div class="effect-list-head"><h3>Active effects</h3><button type="button" id="effectNextRound" class="compact">Advance round</button></div><div id="effectList"></div><p class="subtle">Timers advance only when you press Advance round. Remove effects when their actual rules end them. Advantage, dice bonuses and other conditional rules remain reminders for physical rolls.</p><p class="subtle">AC, walking speed and Slow's Dexterity save penalty update automatically for supported effects. Exhaustion's roll penalty is shown separately. Do not also enter these modifiers in the base fields.</p></section></div></aside><aside id="campaignTray" aria-labelledby="campaignTrayTitle" hidden><div class="ability-tray-head"><h2 id="campaignTrayTitle">Campaign companion</h2><button type="button" id="campaignTrayClose" aria-label="Close campaign tray">Close ×</button></div><div class="campaign-statusbar"><span id="campaignStatus" class="campaign-status" role="status">Standalone · not connected</span><button type="button" id="campaignPreviewToggle" class="compact">Preview demo</button><button type="button" id="campaignRetry" class="compact" hidden>Retry</button></div><nav class="reference-tabs campaign-tabs" aria-label="Campaign sections"><button type="button" data-campaign-view="narrative" aria-pressed="true">Narrative <span id="campaignTabUnread" hidden></span></button><button type="button" data-campaign-view="companion" aria-pressed="false">Companion</button><button type="button" data-campaign-view="journal" aria-pressed="false">Journal</button></nav><button type="button" id="campaignNewScene" hidden>Show latest scene</button><p id="campaignConnectionNote" class="subtle" hidden></p><div id="campaignTrayContent"><section id="campaignJournal" hidden>
+<details class="source-note"><summary>Rules sources &amp; credits</summary><p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>. Starter catalog entries are condensed and adapted; campaign-specific variations may differ.</p><p>Faction names and general renown thresholds referenced from <a href="https://dnd2024.wikidot.com/renown">Factions and Renown</a>. Unofficial companion.</p></details></main><div id="quickDock" class="play-only"><button type="button" id="abilityTrayToggle" aria-controls="abilityTray" aria-expanded="false"><span aria-hidden="true">✦</span> Abilities <span id="abilityTrayCount"></span></button><button type="button" id="campaignTrayToggle" aria-controls="campaignTray" aria-expanded="false">Campaign <span id="campaignUnread" hidden></span></button></div><aside id="abilityTray" aria-labelledby="abilityTrayTitle" hidden><div class="ability-tray-head"><h2 id="abilityTrayTitle">Quick reference</h2><button type="button" id="abilityTrayClose" aria-label="Close abilities tray">Close ×</button></div><nav class="reference-tabs" aria-label="Reference sections"><button type="button" data-reference-view="class" aria-pressed="true">Class</button><button type="button" data-reference-view="actions" aria-pressed="false">Actions</button><button type="button" data-reference-view="effects" aria-pressed="false">Effects <span id="effectsTabCount"></span></button><button type="button" data-reference-view="gear" aria-pressed="false">Gear</button></nav><div id="abilityTrayContent"><section id="gearReference" hidden><div id="paperDollView"><div class="paper-doll" id="paperDollSlots"></div><div class="paper-ac-box"><label class="inline"><input type="checkbox" id="gearArmorAuto">Use equipped armor and shield for AC</label><p id="paperACReadout" class="subtle"></p><p class="subtle" id="paperHandWarning" hidden></p></div><p class="subtle">Tap any slot to equip or remove an existing item. Equipment links to your inventory or attack entries; it does not buy, duplicate, or consume gear.</p></div><div id="paperPicker" hidden><div class="paper-picker-head"><button type="button" id="gearBack">← Back</button><h3 id="gearPickerTitle"></h3></div><div id="gearCurrent"></div><label>Find equipment<input id="gearSearch" type="search" placeholder="Search your gear"></label><label class="inline" style="margin-top:7px"><input type="checkbox" id="gearShowAll">Show all inventory and attacks</label><div id="gearCandidates"></div></div></section><section id="actionReference" hidden><div id="actionList"></div><p class="class-source">2024 rules reference · <a href="https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary">Rules glossary</a></p></section><section id="effectReference" hidden><div class="effect-add"><label>Effect<select id="effectPreset" aria-label="Choose effect"></select></label><div id="effectCustomFields" hidden><label>Name<input id="effectCustomName" placeholder="Custom effect name" maxlength="100"></label><label>Type<select id="effectCustomType"><option value="buff">Buff</option><option value="debuff">Debuff</option><option value="condition">Condition</option></select></label><label>Effect or reminder<textarea id="effectCustomNotes" rows="3" placeholder="Rules, modifiers, concentration…"></textarea></label></div><div class="effect-add-row"><label>Rounds remaining<input id="effectRounds" type="number" min="1" max="999" placeholder="Manual"></label><button type="button" id="effectAdd">Add effect</button></div></div><div class="effect-list-head"><h3>Active effects</h3><button type="button" id="effectNextRound" class="compact">Advance round</button></div><div id="effectList"></div><p class="subtle">Timers advance only when you press Advance round. Remove effects when their actual rules end them. Advantage, dice bonuses and other conditional rules remain reminders for physical rolls.</p><p class="subtle">AC, walking speed and Slow's Dexterity save penalty update automatically for supported effects. Exhaustion's roll penalty is shown separately. Do not also enter these modifiers in the base fields.</p></section></div></aside><aside id="campaignTray" aria-labelledby="campaignTrayTitle" hidden><div class="ability-tray-head"><h2 id="campaignTrayTitle">Campaign companion</h2><button type="button" id="campaignTrayClose" aria-label="Close campaign tray">Close ×</button></div><div class="campaign-statusbar"><span id="campaignStatus" class="campaign-status" role="status">Standalone · not connected</span><button type="button" id="campaignPreviewToggle" class="compact">Preview demo</button><button type="button" id="campaignRetry" class="compact" hidden>Retry</button></div><nav class="reference-tabs campaign-tabs" aria-label="Campaign sections"><button type="button" data-campaign-view="narrative" aria-pressed="true">Narrative <span id="campaignTabUnread" hidden></span></button><button type="button" data-campaign-view="journal" aria-pressed="false">Journal</button><button type="button" data-campaign-view="companion" aria-label="Companion settings" title="Companion settings" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4l.6 2.6 1.9.8 2.3-1.3 2.9 3-1.4 2.3.8 1.8 2 .5v3l-2.4.5-.9 1.8 1.1 2-2.8 2.6-2.1-1.3-1.9.7-.6 2h-3l-.6-2-2-.8-2 1.2-2.8-2.8 1.2-2.1-.8-1.9-2.4-.6v-3.5l2.4-.6.8-2-1.1-2 2.9-2.7 2 1.3 1.6-.6Z" transform="translate(1 1) scale(.91)"/><circle cx="12" cy="12" r="3.5"/></svg></button></nav><button type="button" id="campaignNewScene" hidden>Show latest scene</button><p id="campaignConnectionNote" class="subtle" hidden></p><div id="campaignTrayContent"><section id="campaignJournal" hidden>
 <h3 class="campaign-heading">My journal</h3>
 <details class="campaign-settings"><summary>My character identity</summary><div id="identityFields"></div></details>
 <label><input type="checkbox" id="journalAuto"> Save excerpts of new scenes on this device</label>
@@ -153,23 +164,21 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <div id="lanHint" role="status" class="subtle"></div>
 </div><div id="campaignEmpty" class="campaign-empty"><h3 id="campaignEmptyTitle">Not connected</h3><p id="campaignEmptyText">Your character sheet works independently. A campaign host will be able to share player-facing narration here.</p><p id="campaignEmptyHint" class="subtle">Preview demo lets you try the interface without a server or AI provider.</p></div><div id="campaignFeed" hidden><div id="campaignLatest"></div>
 <section id="sceneReplies" hidden>
-<div class="reply-head"><strong id="replyTitle"></strong><button type="button" data-campaign-view="companion">Settings</button></div>
+<div class="reply-head"><strong id="replyTitle"></strong></div>
 <p role="status" id="replyStatus" class="subtle"></p>
 <div id="replyBody" aria-live="polite"></div>
 <button type="button" id="replyRequest" class="campaign-suggest">Suggest dialogue</button>
-</section><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><h3 class="campaign-heading">AI assistance preference</h3><div class="campaign-modes" role="group" aria-label="AI assistance preference"><button type="button" data-companion-mode="off" aria-pressed="true">Off</button><button type="button" data-companion-mode="manual" aria-pressed="false">On request</button><button type="button" data-companion-mode="auto" aria-pressed="false">Automatic</button></div><p id="campaignModeHint" class="subtle"></p><button id="replyJump" type="button" hidden>Go to dialogue in Narrative</button>
-<label class="campaign-settings">Dialogue options per scene<select id="replyCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-<div id="aiSettings" hidden>
-<fieldset class="campaign-settings" id="aiFields" style="min-width:0;padding:12px;border:1px solid var(--gold);border-radius:10px">
-<legend>Shared with the host AI</legend>
-<p id="aiHost"></p>
-<p class="subtle">Your host receives this over unencrypted home Wi-Fi. Share only what you are comfortable showing the host and provider.</p>
-<label><input id="aiRole" type="checkbox"> Include identity, personality and roleplaying notes</label>
+</section><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><div id="aiSettings" hidden>
+<p class="subtle" id="aiHost"></p>
+<label class="shareLine"><input id="aiConsent" type="checkbox"><strong>Allow AI suggestions for this session</strong></label>
+<p class="subtle">Share the latest scene, name, species, class, subclass, level, HP, ability scores and focus with the host and selected AI over unencrypted home Wi-Fi.</p>
+<details id="aiReview"><summary>Review what will be shared</summary><pre id="aiPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto"></pre></details>
+</div><h3 class="campaign-heading">When to suggest dialogue</h3><div class="campaign-modes" role="group" aria-label="AI assistance preference"><button type="button" data-companion-mode="off" aria-pressed="true">Off</button><button type="button" data-companion-mode="manual" aria-pressed="false">On request</button><button type="button" data-companion-mode="auto" aria-pressed="false">Automatic</button></div><p id="campaignModeHint" class="subtle"></p><label class="campaign-settings">Dialogue options per scene<select id="replyCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+<details id="extraSharing" class="campaign-settings" hidden><summary>Optional sharing &amp; journal drafts</summary>
+<fieldset id="aiFields"><legend class="subtle">Only checked extras will be shared.</legend><label><input id="aiRole" type="checkbox"> Include identity, personality and roleplaying notes</label>
 <label><input id="aiHistory" type="checkbox"> Include my last three confirmed or personal journal entries (up to 500 characters each)</label>
 <label id="aiJournalLabel"><input id="aiJournal" type="checkbox"> Draft my journal from published events and my name. Automatic mode drafts each new live scene.</label>
-<details id="aiReview"><summary>Review latest request</summary><pre id="aiPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto"></pre></details>
-<label><input id="aiConsent" type="checkbox"> Share the latest scene, name, species, class, subclass, level, HP, ability scores, focus and checked extras for this session.</label>
-</fieldset></div><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue only</option><option value="rules">Cautious and practical</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
+</fieldset></details><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue only</option><option value="rules">Cautious and practical</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -799,7 +808,7 @@ function refreshCampaignFeedUI(){
  $('campaignDemoControls').hidden=!campaignPreview;campaignText('campaignDemoStep','Sample '+campaignSampleIndex+' of '+campaignSamples.length);$('campaignNextScene').disabled=campaignSampleIndex>=campaignSamples.length;
  $('campaignNarrative').hidden=!viewNarrative;$('campaignCompanion').hidden=campaignView!=='companion';$('campaignJournal').hidden=campaignView!=='journal';
  $('replyCount').value=[1,2,3].includes(c.replyCount)?String(c.replyCount):'2';showJournal();$('journalLatest').disabled=!latest||!campaignHost.session||campaignPreview;
- if(!campaignHosted){$('sceneReplies').hidden=true;$('replyBody').replaceChildren();$('replyJump').hidden=true;$('aiDraft').hidden=true;document.querySelectorAll('[data-companion-mode]').forEach(b=>b.disabled=false)}
+ if(!campaignHosted){$('sceneReplies').hidden=true;$('replyBody').replaceChildren();$('extraSharing').hidden=true;$('aiDraft').hidden=true;document.querySelectorAll('[data-companion-mode]').forEach(b=>b.disabled=false)}
  document.querySelectorAll('[data-campaign-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.campaignView===campaignView)));
  $('campaignEmpty').hidden=Boolean(showLatest);$('campaignFeed').hidden=!showLatest;
  const note=campaignHosted?campaignHost.message:'';$('campaignConnectionNote').hidden=!note;campaignText('campaignConnectionNote',note);
@@ -932,11 +941,6 @@ function characterContext(){
 }
 $('replyCount').onchange=()=>{c.replyCount=Number($('replyCount').value);save()};
 $('replyRequest').onclick=()=>personalSuggest();
-$('replyJump').onclick=()=>{
- setCampaignView('narrative');
- $('campaignHistory').open=false;$('campaignTrayContent').scrollTop=0;refreshCampaignFeedUI();
- $('sceneReplies').scrollIntoView({block:'nearest'});
-};
 function personalUI(){
  const p=personal,s=campaignHost.session,ai=s?.ai,e=latestCampaignEvent();
  const enabled=!!s?.capabilities?.companion&&!!ai&&!campaignBridge;
@@ -947,7 +951,8 @@ function personalUI(){
    p.pending.clear();p.event=0;p.notice='';p.answer='';
  }
  $('aiSettings').hidden=!enabled;
- $('aiFields').disabled=!!p.service;
+ $('extraSharing').hidden=!enabled;
+ $('aiFields').disabled=!$('aiConsent').checked;
  $('aiJournalLabel').hidden=!ai?.journal;
  $('aiHost').textContent=enabled?ai.provider+' · '+ai.model+' · '+(ai.provider==='OpenAI'?'Sent to OpenAI. Host pays for usage.':'Processed by the host’s local server.'):'';
  if($('aiReview').open){
@@ -956,16 +961,16 @@ function personalUI(){
  }
  document.querySelectorAll('[data-companion-mode]').forEach(b=>{
    const m=b.dataset.companionMode;
-   b.disabled=m!=='off'&&(!ready||m==='auto'&&!ai.auto);
+   b.disabled=m!=='off'&&(!ready||!$('aiConsent').checked||m==='auto'&&!ai.auto);
    b.setAttribute('aria-pressed',String(m===p.mode));
  });
  $('campaignSuggest').hidden=true;
  const shown=!!(e&&campaignDisplayedId===e.id&&enabled);
  $('sceneReplies').hidden=!shown;
- $('replyJump').hidden=!shown||p.mode==='off';
+
  campaignText('replyTitle','Dialogue for '+(c.name||'your character'));
  $('replyRequest').hidden=!ready||p.mode==='off'||p.pending.has('suggest')||!!p.answer;
- campaignText('replyStatus',p.mode==='off'?'Enable suggestions in Companion settings.':p.pending.has('suggest')?'Writing dialogue for this scene…':p.answer?'Only you see these options.':p.notice||'Choose what fits your character.');
+ campaignText('replyStatus',p.mode==='off'?'Open the gear icon above to enable suggestions.':p.pending.has('suggest')?'Writing dialogue for this scene…':p.answer?'Only you see these options.':p.notice||'Choose what fits your character.');
  const body=$('replyBody');
  if(body.rendered!==p.answer||(!body.childElementCount&&p.answer)){
    body.replaceChildren();body.rendered=p.answer;
@@ -978,7 +983,7 @@ function personalUI(){
  }
  $('aiDraft').hidden=!ready||!ai?.journal||!$('aiJournal').checked||!p.service||!e;
  $('aiDraft').disabled=p.pending.has('journal');
- const fallback=campaignBridge?'Join with an invite code for host AI.':!enabled?'Host AI is off or unavailable. Your journal still works.':p.mode==='off'?'Review sharing below, then select On request or Automatic.':'Choose Off to stop sharing and clear suggestions.';
+ const fallback=campaignBridge?'Join with an invite code for host AI.':!enabled?'Host AI is off or unavailable. Your journal still works.':!$('aiConsent').checked?'Allow sharing above to unlock suggestions.':p.mode==='off'?(ai.auto?'Choose when to receive dialogue suggestions.':'Choose On request. The host has disabled Automatic.'):p.mode==='manual'?'In Narrative, select Suggest dialogue below the latest scene.':'Suggestions appear below each new scene in Narrative.';
  campaignText('campaignModeHint',p.pending.size?'Working on your scene…':p.notice||fallback);
  const box=$('campaignSuggestion');
  box.style.whiteSpace='pre-wrap';box.style.overflowWrap='anywhere';
@@ -989,7 +994,7 @@ function personalMode(next){
  if(next==='off'){stopPersonal();personalUI();return}
  const s=campaignHost.session;
  if(!s?.capabilities?.companion||campaignBridge||!['manual','auto'].includes(next))return;
- if(!$('aiConsent').checked){personal.notice='Check the sharing agreement below first.';personalUI();return}
+ if(!$('aiConsent').checked){personal.notice='Allow sharing above first.';personalUI();return}
  if(next==='auto'&&(!s.ai.auto||!confirm('Send the selected context for each new live scene? Journal drafts add a second request when selected.')))return;
  Object.assign(personal,{mode:next,owner:c,service:s.session_id,notice:''});personalUI();
 }
@@ -1032,7 +1037,11 @@ async function personalSuggest(kind='suggest',automatic=false){
  }
 }
 $('aiReview').ontoggle=()=>{if(campaignHosted)personalUI()};
-$('aiRole').onchange=$('aiHistory').onchange=()=>personalUI();
+$('aiConsent').onchange=()=>{
+ if(!$('aiConsent').checked)stopPersonal();
+ personal.notice='';personalUI();
+};
+$('aiRole').onchange=$('aiHistory').onchange=$('aiJournal').onchange=()=>personalUI();
 $('aiDraft').onclick=()=>personalSuggest('journal');
 
 $('campaignSuggest').addEventListener('click',()=>campaignHosted?personalSuggest():sampleSuggestion());
