@@ -25,6 +25,23 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 .formula input{text-align:center}
 .formula button{padding:5px 1px;font-size:13px}
 @media(max-width:520px){#panel article.skills{grid-template-columns:1fr 1fr}#panel article.skills label:first-child{grid-column:1/-1}.formula{gap:3px}.formula strong,.formula output{font-size:12px}.formula label{font-size:10px}}
+
+#drawer:has(.doll){width:min(760px,100vw)}
+.doll{display:grid;grid-template-columns:1fr 32% 1fr;grid-template-rows:repeat(3,1fr);align-items:center;gap:10px;position:relative;background:radial-gradient(ellipse at center,#293341,transparent 68%),repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 26px);border:1px solid #343944;border-radius:10px;padding:10px}
+.doll svg{grid-column:2;grid-row:1/4;width:100%;max-height:380px}
+.doll g{fill:#313d4d;stroke:#91a1b5;stroke-width:1.6;stroke-linejoin:round;cursor:pointer;transition:fill .16s}
+.doll g.worn{fill:#86582d;stroke:#ffc26c}
+.doll g:hover,.doll g.active{stroke:#fff2cd;fill:#bc7531}
+.doll label{position:relative;background:#191d25;border:1px solid #414958;border-radius:7px;padding:8px;color:#c4cfde;font-weight:600}
+.doll label:after{content:'';position:absolute;width:12%;height:1px;top:50%;background:#637387;left:100%}
+.doll label:nth-of-type(even):after{left:auto;right:100%}
+.doll label.worn{color:#ffc26c;border-color:#966b3a}
+.doll label:focus-within{outline:2px solid #ffc26c}
+#panel .doll textarea{margin-top:6px;min-height:44px;resize:none;font-weight:400;line-height:18px;padding:5px;overflow-wrap:anywhere}
+.dollTitle{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+.dollTitle h2{margin:0}
+.dollTitle output{font-size:13px}
+@media(max-width:540px){.doll{padding:4px;gap:5px;grid-template-columns:1fr 26% 1fr}.doll label{font-size:11px;padding:4px}#panel .doll textarea{font-size:13px;padding:3px!important}.dollTitle h2{font-size:13px}}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -68,6 +85,39 @@ function fields(parent,spec,obj){
  for(let d of [-n,n])button(r,(d>0?'+':'')+d,e=>{e.preventDefault();i.value=Math.max(0,Math.min(n===10?100:Infinity,(+i.value||0)+d));i.oninput()})
  }
  }}
+function paperDoll(s){
+ s.innerHTML='<div class="dollTitle"><h2>Equipment · tattoos & patches</h2><output></output></div>'
+ const board=document.createElement('div');board.className='doll';s.append(board)
+ board.innerHTML=`<svg viewBox="0 0 180 350" aria-label="Equipment locations" xmlns="http://www.w3.org/2000/svg">
+ <ellipse cx="90" cy="334" rx="59" ry="7" fill="#080b10"/>
+ <path fill="#101720" stroke="#68788a" d="M78 39h24v19l37 15 20 83-14 9-24-58-6 46 4 42-6 112H95l-5-109-6 109H63L59 187l5-38-6-40-23 53-14-6 17-82 40-17Z"/>
+ <g><path d="M68 26Q68 5 90 5T112 26L108 47 97 57H83L72 47Z"/><path fill="#111720" d="M71 26l19 5 19-5-4 10-12 3-3 12-3-12-12-3Z"/><path fill="none" d="M90 6v18M70 20l20 5 20-5"/></g>
+ <g><path d="M76 54l14 9 14-9 25 12-9 43-6 36H66l-6-36-9-43Z"/><path fill="none" d="M55 75l35 13 35-13M60 99l30 12 30-12M90 88v23M64 117l26 9 26-9M66 132l24 8 24-8"/><path d="M63 143h54v13H63zM82 141h16v17H82z"/></g>
+ <g><path id="arm" d="M57 59L37 65 27 87l26 6 10-15ZM32 92l20 5-6 19-20-6ZM25 115l21 6-10 33-19-6Z"/><use href="#arm" transform="translate(180 0) scale(-1 1)"/></g>
+ <g><path id="hand" d="M17 152l19 6 2 18-6 1-2-8-4 17-12-4-2-12Z"/><use href="#hand" transform="translate(180 0) scale(-1 1)"/></g>
+ <g><path d="M63 159h54l7 28-4 44-25 1-5-43-5 43-25-1-4-44Z"/><path fill="none" d="M58 179l32 10 32-10M59 209l25 7M121 209l-25 7"/><path id="shin" d="M59 235l13-6 13 7-3 16-19 1ZM62 258l21-1-3 41H64Z"/><use href="#shin" transform="translate(180 0) scale(-1 1)"/></g>
+ <g><path id="boot" d="M62 301h20l1 25-5 5H45v-9l15-10ZM46 324h36"/><use href="#boot" transform="translate(180 0) scale(-1 1)"/></g>
+ </svg>`
+ const slots=['Head','Torso','Arms','Hands / holding','Legs','Feet']
+ fields(board,slots.map(k=>'*'+k).join('|'),c)
+ const parts=board.querySelectorAll('g')
+ function update(){
+  let n=0
+  board.querySelectorAll('textarea').forEach((t,i)=>{
+   let set=!!t.value.trim();if(set)n++
+   parts[i].classList.toggle('worn',set);t.parentElement.classList.toggle('worn',set)
+  })
+  s.querySelector('output').value=n+' / 6 filled'
+ }
+ board.querySelectorAll('textarea').forEach((t,i)=>{
+  t.parentElement.classList.remove('wide');t.rows=2;t.placeholder='Empty';t.readOnly=playing
+  t.onfocus=()=>parts[i].classList.add('active')
+  t.onblur=()=>parts[i].classList.remove('active')
+  parts[i].onclick=()=>t.focus()
+  t.addEventListener('input',update)
+ })
+ update()
+}
 function refresh(){
  document.querySelectorAll('#track button').forEach((b,i)=>b.classList.toggle('off',(i+1)*10>Number(c['Health %']??100)))
  if($('drTotal')){
@@ -105,7 +155,7 @@ function draw(all=false){
  if(name==='Conditions')s.className='wide'
  if(target===$('panel')&&(groups.length===1||name.startsWith('Gear ·'))){
  s.querySelector('h2').remove();s.classList.add('solo')
- if(name.startsWith('Gear ·'))s.insertAdjacentHTML('afterbegin','<h2>Slots, tattoos & patches</h2>')
+ if(name.startsWith('Gear ·')){paperDoll(s);continue}
  }
  if(name==='Defense'){
  for(let evade of [true,false]){
