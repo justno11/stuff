@@ -1,19 +1,23 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dungeon Crawler Carl · Crawler Record</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;color:#eeeae2;background:linear-gradient(145deg,#232228,transparent 550px),#101115;font:15px system-ui;color-scheme:dark}header,nav,.row,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}a,h2,output{color:#ffb554}h1,h2{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1px;margin:4px 0 14px}h1{font-size:clamp(25px,4vw,48px)}h2{font-size:18px}button,select,input,textarea{background:#272931;color:inherit;border:1px solid #454650;border-radius:6px;padding:10px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover,.on{background:#ffb554;color:#171511;border-color:transparent}input,textarea{width:100%;margin-top:5px;background:#13151a}textarea{min-height:85px;resize:vertical}label,small{display:block;color:#bcbec9;font:13px system-ui}input,textarea{color:white;font-size:16px}section,article{padding:17px;background:#1d1f26;border:1px solid #363841;border-radius:10px;margin:12px 0}.grid,main{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}main{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}main section{margin:0}.wide,article{grid-column:1/-1}article{background:#16181e;margin:0}.hero{display:grid;grid-template-columns:105px 1fr;gap:18px;border-left:4px solid #ffb554}.hero button{background:center/cover #30323b;min-height:105px;color:white}nav{margin:18px 0}footer{position:sticky;bottom:0;background:#121319fa;padding:12px 0;border-top:1px solid #454650;margin-top:15px}footer input{width:110px;margin:0}output{font:bold 17px monospace}.play .edit{display:none}.play :read-only:is(input,textarea){border-color:transparent;background:transparent;padding:4px 0;font-weight:bold}progress{width:100%;accent-color:#fc6858;height:20px}#status{color:#87dbc7}select{max-width:180px}.row{margin:7px 0}@media(max-width:720px){body{padding:10px}main{display:block}main section{margin-bottom:12px}.hero{display:block}.hero button{width:105px;margin-bottom:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}footer{font-size:13px}}@media print{header .row,nav,footer,button,a{display:none}section,article{break-inside:avoid}body{background:white;color:black}input,textarea,label,h2{color:black;background:white}}
-</style>
+body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align-items:center;gap:16px}h1{font-size:19px;margin:0}button,input,textarea,select,footer input{padding:5px 8px;font-size:14px}header .row,nav,footer{margin:3px 0;gap:5px}section,article{margin:0;padding:9px}h2{font-size:15px;margin:0 0 5px}label{font-size:12px;min-width:0}input,textarea{margin-top:2px;min-width:0}textarea{min-height:44px;height:48px}.hero{grid-template-columns:54px 1fr;gap:9px;margin:5px 0;padding:5px}.hero button{min-height:50px;font-size:10px;padding:0}#bio{grid-template-columns:1.6fr repeat(4,1fr) .6fr .6fr .7fr}main,.grid{gap:7px}main{grid-template-columns:255px minmax(0,1fr);margin:7px 0}aside,.battle,#panel{display:grid;gap:7px;min-width:0}aside .grid{grid-template-columns:1fr 1fr .65fr}aside button{float:right;margin-top:-2px;color:#ffbe68;padding:2px 9px}aside input{text-align:center;font-size:17px}.battle{grid-template-columns:1fr 1fr}.battle .grid{grid-template-columns:repeat(3,1fr)}.battle .row{margin:2px 0}.battle .row button{padding:3px 6px}.battle output{display:block;margin:6px 0}.battle article.grid{display:grid;grid-template-columns:1.4fr .55fr .65fr .85fr .8fr 2fr auto auto auto;align-items:end;padding:6px}.battle article .wide{grid-column:auto}.battle textarea{height:32px;min-height:32px}.battle article button{padding:6px}.battle section:last-child{display:grid;gap:5px}.battle section:last-child>button{justify-self:start}#panel article{margin-bottom:5px}dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(600px,100vw);max-width:100%;height:100dvh;max-height:100dvh;border:none;border-left:2px solid #ffb554;background:#111318;color:inherit;padding:12px}dialog[open]{animation:slide .18s ease-out}dialog::backdrop{background:#0006}@keyframes slide{from{transform:translateX(100%)}}dialog header{position:sticky;top:-12px;background:#111318;padding:10px 0;z-index:1}footer{padding:6px 0}#track{display:flex;gap:3px;margin-bottom:5px}#track button{flex:1;padding:5px 0;border:0;font-weight:bold;color:#111}#track button.off{opacity:.35}.play :read-only:is(input,textarea){padding:5px;background:#171920}
+@media(max-width:1080px){main{grid-template-columns:220px minmax(0,1fr)}.battle article.grid{grid-template-columns:repeat(5,1fr)}.battle article .wide{grid-column:span 2}#bio{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:800px){body{padding:6px}main{display:block}main section{margin:0}aside{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:6px}.battle{grid-template-columns:1fr}.hero{display:grid}.hero button{width:54px;margin:0}#bio{grid-template-columns:repeat(3,1fr)}.battle article.grid{grid-template-columns:repeat(3,1fr)}.battle article .wide{grid-column:1/-1}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap}}
+@media print{main,.battle{display:block}main section{margin-bottom:6px}#track{display:none}aside{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:801px){.battle section:nth-child(3) .grid{grid-template-columns:repeat(4,1fr)}.battle section:nth-child(3) .wide{grid-column:auto}.battle section{padding:6px}.battle .row{flex-wrap:nowrap}.battle .row button{padding:3px}.battle section:first-child input{padding:3px}aside section{padding:7px}#track button{font-size:11px}}@media(min-width:801px) and (max-width:1080px){#bio{grid-template-columns:repeat(8,1fr)}.battle article.grid{grid-template-columns:1fr .5fr .7fr .85fr .65fr 1fr auto auto auto}.battle article .wide{grid-column:auto}.battle article button{font-size:12px;padding:4px}.battle article label{font-size:11px}}@media(max-width:800px){aside{grid-template-columns:1fr;gap:3px}aside section{display:grid;grid-template-columns:80px 1fr 52px;align-items:center;padding:3px;gap:4px}aside button{grid-column:3;grid-row:1}aside h2{font-size:11px;margin:0}aside input{padding:3px;font-size:14px}aside label{font-size:10px}#track button{font-size:11px}.play #bio{grid-template-columns:repeat(4,1fr)}} </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
-<nav></nav><main></main>
+<nav></nav><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
 <footer><b>Dice</b><button onclick="roll('d20')">d20</button><input id=dice aria-label="Dice expression" value="2d6+1"><button onclick="roll($('dice').value)">Roll</button><output id=result aria-live=polite></output></footer>
 <small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
 const $=id=>document.getElementById(id),key='dcc.roster.v1',main=document.querySelector('main'),nav=document.querySelector('nav')
-let list=JSON.parse(localStorage.getItem(key)||'[{}]'),idx=0,c=list[idx],playing=false,page=0
+let list=JSON.parse(localStorage.getItem(key)||'[{}]'),idx=0,c=list[idx],playing=!!list[0].Name,page=0
 const stats=['Strength','Intelligence','Constitution','Dexterity','Charisma']
 const tabs=[
-['Overview',['Vitals','Health %|Mana|Max mana|AI favor|Move|Step'],['Defense','Armor|DR buffs|DEX mod|Evade buffs'],...stats.map(s=>[s,s+' base|'+s+' enhanced|'+s+' mod']),['Conditions','External buff 1|External buff 2|External buff 3|*Debuffs'],['Attacks','Attack|Rank|Hit mod|Damage mod|Dice|*Effects',1]],
+['Overview',['Vitals','Health %|Mana|Max mana|AI favor|Move|Step'],['Defense','Armor|DR buffs|DEX mod|Evade buffs'],...stats.map(s=>[s,s+' enhanced|'+s+' base|'+s+' mod']),['Conditions','External buff 1|External buff 2|External buff 3|*Debuffs'],['Attacks','Attack|Rank|Hit mod|Damage mod|Dice|*Effects',1]],
 ['Skills',['Skills','Skill|Rank|Stat|Modifier|Check type|*Notes & upgrades',1]],
 ['Gear',['Gear · tattoos & patches','Head|Torso|Arms|Hands / holding|Legs|Feet'],['Accessories','Accessory|*Effect',10],['Inventory','Item|Quantity|*Notes',1]],
 ['Abilities',['Racial abilities','Ability|Uses|*Description',1],['Class abilities','Ability|Uses|*Description',1],['Sponsors','Sponsor|*Benefits',3]],
@@ -24,7 +28,7 @@ function button(parent,text,fn,cls=''){let b=document.createElement('button');b.
 function fields(parent,spec,obj){
  for(let field of spec.split('|')){
  let long=field.startsWith('*'),k=field.replace(/^\*/,''),l=document.createElement('label'),i=document.createElement(long?'textarea':'input')
- l.textContent=k;if(long)l.className='wide'
+ l.textContent=k.replace(/^(Strength|Intelligence|Constitution|Dexterity|Charisma) /,'').replace('base','Base').replace('enhanced','Enhanced').replace('mod','Mod');if(long)l.className='wide'
  i.value=obj[k]??(k.endsWith('health %')||k==='Health %'?100:'')
  i.readOnly=playing&&!['Mana','Quantity','Uses','AI favor','Popularity'].includes(k)&&!long&&!k.includes('buff')&&!k.endsWith('%')
  i.oninput=()=>{obj[k]=i.value;save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
@@ -36,7 +40,7 @@ function fields(parent,spec,obj){
  }
  }}
 function refresh(){
- if($('hp'))$('hp').value=Number(c['Health %']??100)||0
+ document.querySelectorAll('#track button').forEach((b,i)=>b.classList.toggle('off',(i+1)*10>Number(c['Health %']??100)))
  if($('def'))$('def').textContent='DR '+((+c.Armor||0)+(+c['DR buffs']||0))+'   ·   Evade '+((+c['DEX mod']||0)+(+c['Evade buffs']||0))}
 function draw(all=false){
  document.body.className=playing?'play':'editMode'
@@ -45,15 +49,30 @@ function draw(all=false){
  $('portrait').textContent=c.photo?'':'+ Portrait';$('portrait').style.backgroundImage=c.photo?'url("'+c.photo+'")':''
  $('bio').replaceChildren();fields($('bio'),'Name|Crawler number|Race|Class|Gender / pronouns|Level|Floor|Size',c)
  nav.replaceChildren();main.replaceChildren()
- tabs.forEach(([title,...groups],j)=>{
- button(nav,title,()=>{page=j;draw()},page===j?'on':'')
- if(!all&&page!==j)return
+ const rail=document.createElement('aside'),battle=document.createElement('div')
+ battle.className='battle';main.append(rail,battle)
+ const menus=[['Skills',1,0],['Inventory',2,2],['Gear',2,0,1],['Abilities',3,0,1],['Sponsors',3,2],['Pet',4,0],['Vehicle',4,1],['Journal',5,0,1,2,3,4]]
+ function openMenu([title,j,...ids]){
+ $('panel').replaceChildren();$('heading').textContent=title;$('notice').textContent=''
+ render(ids.map(i=>tabs[j][i+1]),$('panel'))
+ if(!$('drawer').open){$('drawer').showModal();$('drawer').scrollTop=0}
+ }
+ menus.forEach(m=>button(nav,m[0],()=>openMenu(m)))
+ if($('drawer').open)openMenu(menus.find(m=>m[0]===$('heading').textContent))
+ render(tabs[0].slice(1))
+ if(all)for(let [, ...groups] of tabs.slice(1))render(groups,main)
+ refresh()
+ function render(groups,target){
  for(let [name,spec,limit] of groups){
- let s=document.createElement('section');main.append(s);s.innerHTML='<h2>'+name+'</h2>'
- if(name==='Vitals')s.innerHTML+='<progress id=hp max=100></progress>'
- if(name==='Defense')s.innerHTML+='<p><output id=def></output></p>'
+ let s=document.createElement('section');(target||(stats.includes(name)?rail:battle)).append(s);s.innerHTML='<h2>'+name+'</h2>'
+ if(name==='Vitals'){
+ let t=document.createElement('div');t.id='track';s.append(t)
+ for(let n=10;n<=100;n+=10)button(t,n+'%',()=>{c['Health %']=n;save();draw()}).style.background='hsl('+n+' 75% 63%)'
+ }
+ if(name==='Conditions')s.className='wide'
+ if(name==='Defense'){s.innerHTML+='<output id=def></output>';button(s,'Roll evade',()=>roll('d20',(+c['DEX mod']||0)+(+c['Evade buffs']||0)))}
  if(!limit){let g=document.createElement('div');g.className='grid';s.append(g);fields(g,spec,c)
- if(stats.includes(name))button(s,'Check',()=>roll('d20',c[name+' mod']))
+ if(stats.includes(name))s.prepend(button(s,'Check',()=>roll('d20',c[name+' mod'])))
  continue}
  s.className='wide';let rows=c[name]??=[{}]
  rows.forEach((o,i)=>{
@@ -64,12 +83,14 @@ function draw(all=false){
  })
  if(limit===1||rows.length<limit)button(s,'+ Add entry',()=>{rows.push({});save();draw()},'edit')
  }
- });refresh()}
+ }}
+$('closeDrawer').onclick=()=>$('drawer').close()
+$('drawer').onclick=e=>{if(e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()}
 function roll(expr,bonus=0){
  let m=/^(\d{0,2})d(\d{1,4})([+-]\d+)?$/i.exec(String(expr).replaceAll(' ',''))
  if(!m||+m[2]<1||m[1]==='0')return $('result').value='Use dice like 2d6+3'
  let rolls=Array.from({length:+m[1]||1},()=>1+Math.floor(Math.random()*m[2])),b=(+bonus||0)+(+m[3]||0)
- $('result').value='['+rolls.join(', ')+'] '+(b>=0?'+':'')+b+' = '+rolls.reduce((a,v)=>a+v,b)}
+ $('result').value='['+rolls.join(', ')+'] '+(b>=0?'+':'')+b+' = '+rolls.reduce((a,v)=>a+v,b);$('notice').value=$('result').value}
 $('play').onclick=()=>{playing=true;draw()};$('edit').onclick=()=>{playing=false;draw()}
 function select(j){idx=j;c=list[j];page=0;draw()}
 $('roster').onchange=e=>select(+e.target.value)
