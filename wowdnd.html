@@ -135,6 +135,8 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 #refChoices article strong{color:var(--gold)}
 #pickedRefs summary{cursor:pointer;padding:12px 0}
 #pickedRefs label{display:block;margin:8px 0}
+#aiSettings .shareLine input[type=checkbox]{width:20px;height:20px;flex:none}
+#replyBody .ruleNote{padding:10px 12px;border-left:3px solid var(--gold);background:#0a152450;font-size:15px}
 </style>
 </head>
 <body>
@@ -186,11 +188,15 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 </section><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><div id="aiSettings" hidden>
 <p class="subtle" id="aiHost"></p>
 <label class="shareLine"><input id="aiConsent" type="checkbox"><strong>Allow AI suggestions for this session</strong></label>
-<p class="subtle">Share the latest scene, name, species, class, subclass, level, HP, ability scores, fighting styles and focus with the host and selected AI over unencrypted home Wi-Fi.</p>
+<p class="subtle">Share up to three published scenes and your current character build with the host and AI over unencrypted home Wi-Fi. Includes stats, skills, equipment, spells, resources, effects and ability cards, including custom cards.</p>
+<label class="shareLine"><input type="checkbox" id="aiRole"> <strong>Use my personality, backstory, identity and roleplaying notes</strong></label>
+<p id="voiceHint" class="subtle"></p>
+<label class="shareLine"><input type="checkbox" id="aiRules" checked> Show relevant rules reminders</label>
+<label class="shareLine"><input type="checkbox" id="aiReaction"> My reaction is unavailable (uncheck when ready)</label>
 <details id="aiReview"><summary>Review what will be shared</summary><pre id="aiPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto"></pre></details>
 </div><h3 class="campaign-heading">When to suggest dialogue</h3><div class="campaign-modes" role="group" aria-label="AI assistance preference"><button type="button" data-companion-mode="off" aria-pressed="true">Off</button><button type="button" data-companion-mode="manual" aria-pressed="false">On request</button><button type="button" data-companion-mode="auto" aria-pressed="false">Automatic</button></div><p id="campaignModeHint" class="subtle"></p><label class="campaign-settings">Dialogue options per scene<select id="replyCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
 <details id="extraSharing" class="campaign-settings" hidden><summary>Optional sharing &amp; journal drafts</summary>
-<fieldset id="aiFields"><legend class="subtle">Only checked extras will be shared.</legend><label><input id="aiRole" type="checkbox"> Include identity, personality and roleplaying notes</label>
+<fieldset id="aiFields"><legend class="subtle">Only checked extras will be shared.</legend>
 <label><input id="aiHistory" type="checkbox"> Include my last three confirmed or personal journal entries (up to 500 characters each)</label>
 <label id="aiJournalLabel"><input id="aiJournal" type="checkbox"> Draft my journal from published events and my name. Automatic mode drafts each new live scene.</label>
 </fieldset></details><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue only</option><option value="rules">Cautious and practical</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="refDialog" aria-labelledby="refHeading"><h2 id="refHeading">Traits, feats &amp; masteries</h2><div class="rowline"><label class="grow">Search<input id="refQuery" placeholder="Elf, Initiate, Battle Axe…"></label><label>Show<select id="refGroup"><option>All</option><option>Traits</option><option>Feats</option><option>Masteries</option></select></label><button id="refClose" type="button">Done</button></div><p class="subtle">Added cards appear in Abilities. Expand them under Character → Species traits &amp; feats to set choices.</p><div id="refChoices"></div></dialog><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
@@ -1056,7 +1062,7 @@ function journalCard(entry){
  return card;
 }
 function showJournal(){
- if(journalOwner===c)return;
+ if(journalOwner===c)return;$('aiReaction').checked=false;
  journalOwner=c;
  stopPersonal();
  $('journalAuto').checked=c.logScenes!==false;
@@ -1101,14 +1107,48 @@ function stopPersonal(){
  for(const id of ['aiConsent','aiRole','aiHistory','aiJournal'])$(id).checked=false;
  $('aiPreview').textContent='';
 }
+function recentContext(){
+ return campaignEntries.slice(-3,-1).map(e=>({scene:e.scene,text:e.text.slice(-1400)}));
+}
+function sheetContext(){
+ const brief=(s,n=80)=>String(s??'').slice(0,n);
+ const gear=Object.entries(paperSlots).flatMap(([slot,label])=>{
+   const entry=gearEntry(c.equipmentSlots[slot]);return entry?[label+': '+brief(entry.row.name)]:[];
+ });
+ const shield=gearArmorSettings().shield||gearArmor(gearEntry(c.equipmentSlots.off))?.acDex==='shield';
+ const effects=c.effects.map(e=>brief(effectInfo(e).name)+' '+(e.rounds!==''?brief(e.rounds,4)+' rounds':''));
+ const blocked=['incapacitated','unconscious','paralyzed','stunned','petrified'].some(hasEffect)||num(c.hp)<=0;
+ const skills=Object.entries(abilities).flatMap(([a,[, ...names]])=>names.map(n=>n+' '+sign(skill(a,n))));
+ const slots=c.slots.map((x,i)=>pos(x.total)?(i+1)+': '+Math.max(0,pos(x.total)-pos(x.used))+' left':'').filter(Boolean);
+ const resources=c.resources.filter(x=>x.name).map(x=>brief(x.name)+' '+pos(x.current)+'/'+pos(x.max));
+ const spells=c.spells.filter(x=>x.name).map(x=>brief(x.name)+' L'+pos(x.level)+(x.prepared?' prepared':' not marked prepared'));
+ const {profile,cards}=buildAbilityCards();
+ const known=cards.filter(x=>!c.hiddenAbilities[x.id]);
+ const custom=c.customAbilities.filter(x=>x.name&&pos(x.level)<=pos(c.level));
+ const rules=[...known,...custom].filter(x=>{
+   if(x.name==='Protection'&&!shield)return false;
+   if(blocked&&x.kind!=='Passive')return false;
+   if(x.kind==='Reaction'&&$('aiReaction').checked)return false;
+   return !c.resources.some(r=>r.name&&String(r.name).toLowerCase()===String(x.name).toLowerCase()&&!pos(r.current));
+ }).sort((a,b)=>Number(b.kind==='Reaction')-Number(a.kind==='Reaction'));
+ const refs=rules.slice(0,36).map(x=>[brief(x.name),brief(x.kind,24),brief(x.badge,80),brief(x.notes,420)].filter(Boolean).join(' · '));
+ const state={rulesProfile:profile.label,ac:ac(),speed:effectiveSpeed(),proficiency:pb(),tempHP:pos(c.tempHP),shield,
+   reaction:blocked||$('aiReaction').checked?'unavailable':'unknown; check before use',incapacitated:blocked,
+   skills,equipped:gear,effects:effects.slice(0,16),remainingResources:resources.slice(0,24),spellSlotsByLevel:slots,
+   spellcastingAbility:c.castingAbility,spells:spells.slice(0,50),
+   limited:rules.length>36||effects.length>16||resources.length>24||spells.length>50};
+ return {sheet:JSON.stringify(state),rules:refs};
+}
+
 function characterContext(){
  const p=companionPreferences(),data={focus:p.focus,count:String(c.replyCount||2)};
  for(const k of ['name','species','className','subclass','level','hp','maxHP'])data[k]=String(c[k]??'').slice(0,k==='level'||k==='hp'||k==='maxHP'?12:120);
  data.abilities=['str','dex','con','int','wis','cha'].map(k=>k.toUpperCase()+' '+String(c.scores?.[k]??'').slice(0,4)).join(', ');
  const profile=classProfile(c.className,c.subclass,c.abilityProfile);
  const styles=styleSlots(c,profile.base,subclassProfile(c,profile)).filter(Boolean);
- if(styles.length)data.abilities+=' · Fighting style: '+styles.join(', ');
- if($('aiRole').checked)Object.assign(data,{identity:identityText().slice(0,2400),personality:String(c.personality||'').slice(0,800),notes:p.notes});
+ if(styles.length)data.abilities+=' · Learned styles (use only when availableCards permits): '+styles.join(', ');
+ if($('aiRole').checked)Object.assign(data,{identity:identityText().slice(0,2400),personality:String(c.personality||'').slice(0,12000),backstory:String(c.backstory||'').slice(0,16000),notes:p.notes});
+ Object.assign(data,sheetContext(),{contextVersion:'2'});
  if($('aiHistory').checked)data.history=journal().filter(e=>['Confirmed','Personal entry'].includes(e?.source)).slice(0,3).map(e=>String(e.text).slice(0,500)).join('\n');
  return data;
 }
@@ -1124,12 +1164,16 @@ function personalUI(){
    p.pending.clear();p.event=0;p.notice='';p.answer='';
  }
  $('aiSettings').hidden=!enabled;
+ campaignText('voiceHint',!$('aiRole').checked?'Voice details stay private until selected.':String(c.personality||'').length>12000||String(c.backstory||'').length>16000?'Long text shortened. Review the shared text below.':'Voice details included. Review below before enabling a mode.');
+
+ 
  $('extraSharing').hidden=!enabled;
  $('aiFields').disabled=!$('aiConsent').checked;
  $('aiJournalLabel').hidden=!ai?.journal;
  $('aiHost').textContent=enabled?ai.provider+' · '+ai.model+' · '+(ai.provider==='OpenAI'?'Sent to OpenAI. Host pays for usage.':'Processed by the host’s local server.'):'';
  if($('aiReview').open){
-   const text=JSON.stringify({latestScene:e?.text,character:characterContext()},null,2);
+   const info=characterContext();info.sheet=JSON.parse(info.sheet);
+   const text=JSON.stringify({previous:recentContext(),latestScene:e?.text,character:info},null,2);
    if($('aiPreview').textContent!==text)$('aiPreview').textContent=text;
  }
  document.querySelectorAll('[data-companion-mode]').forEach(b=>{
@@ -1151,6 +1195,9 @@ function personalUI(){
      const card=document.createElement('article'),line=document.createElement('p');
      card.style.animationDelay=(i*.14)+'s';line.className='spoken';line.textContent='“'+v.dialogue+'”';card.append(line);
      if(v.action){const action=document.createElement('p');action.textContent='Optional action · '+v.action;card.append(action)}
+     if(v.reminder&&$('aiRules').checked&&p.answer.findIndex(x=>x.reminder===v.reminder)===i){
+       const note=document.createElement('p');note.className='ruleNote';note.textContent=v.reminder;card.append(note);
+     }
      body.append(card);
    }
  }
@@ -1182,6 +1229,7 @@ async function personalSuggest(kind='suggest',automatic=false){
  const timer=setTimeout(()=>ctrl.abort(),185000);
  const data={event:e.id,session:s.session_id,provider:s.ai.provider,kind,automatic,consent:true,character:draft?{name:characterContext().name}:characterContext()};
  try{
+   if(new TextEncoder().encode(JSON.stringify(data)).length>131072)throw new Error('Shared text too large. Shorten optional notes.');
    const r=await fetch((lanConnection?.base||'/api/v1/')+'companion',{method:'POST',credentials:lanConnection?'omit':'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(lanConnection?{Authorization:'Bearer '+lanConnection.token}:{})},body:JSON.stringify(data)});
    const result=await r.json();
    if(!r.ok)throw new Error(result.error||'Host unavailable');
@@ -1214,6 +1262,8 @@ $('aiConsent').onchange=()=>{
  if(!$('aiConsent').checked)stopPersonal();
  personal.notice='';personalUI();
 };
+$('aiRules').onchange=()=>{$('replyBody').rendered=null;personalUI()};
+$('aiReaction').onchange=()=>{personalUI()};
 $('aiRole').onchange=$('aiHistory').onchange=$('aiJournal').onchange=()=>personalUI();
 $('aiDraft').onclick=()=>personalSuggest('journal');
 
