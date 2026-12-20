@@ -103,6 +103,14 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 .wear-controls small{display:block;color:var(--gold);margin-top:3px}
 .wear-controls select{max-width:155px}
 #inventoryAC{display:block;color:var(--gold);margin-bottom:8px}
+#sceneReplies[hidden],#replyRequest[hidden],#replyJump[hidden]{display:none!important}
+#sceneReplies{border:1px solid var(--gold);border-radius:12px;margin:14px 0;padding:12px;background:rgba(6,15,27,.4)}
+.reply-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--gold)}
+#sceneReplies button,#replyJump{min-height:44px}
+#replyBody article{padding:12px 0;border-top:1px solid #94805661;overflow-wrap:anywhere}
+#replyBody p{margin:4px 0;line-height:1.5}
+#replyBody .spoken{font:18px/1.45 Georgia,serif;color:#ffe8b3}
+@media(prefers-reduced-motion:no-preference){#replyBody article{animation:replyIn .24s ease-out both}@keyframes replyIn{from{opacity:0;transform:translateY(4px)}}}
 </style>
 </head>
 <body>
@@ -143,7 +151,15 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 </form>
 <button type="button" id="lanLeave" hidden style="min-height:44px">Disconnect</button>
 <div id="lanHint" role="status" class="subtle"></div>
-</div><div id="campaignEmpty" class="campaign-empty"><h3 id="campaignEmptyTitle">Not connected</h3><p id="campaignEmptyText">Your character sheet works independently. A campaign host will be able to share player-facing narration here.</p><p id="campaignEmptyHint" class="subtle">Preview demo lets you try the interface without a server or AI provider.</p></div><div id="campaignFeed" hidden><div id="campaignLatest"></div><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><h3 class="campaign-heading">AI assistance preference</h3><div class="campaign-modes" role="group" aria-label="AI assistance preference"><button type="button" data-companion-mode="off" aria-pressed="true">Off</button><button type="button" data-companion-mode="manual" aria-pressed="false">On request</button><button type="button" data-companion-mode="auto" aria-pressed="false">Automatic</button></div><p id="campaignModeHint" class="subtle"></p><div id="aiSettings" hidden>
+</div><div id="campaignEmpty" class="campaign-empty"><h3 id="campaignEmptyTitle">Not connected</h3><p id="campaignEmptyText">Your character sheet works independently. A campaign host will be able to share player-facing narration here.</p><p id="campaignEmptyHint" class="subtle">Preview demo lets you try the interface without a server or AI provider.</p></div><div id="campaignFeed" hidden><div id="campaignLatest"></div>
+<section id="sceneReplies" hidden>
+<div class="reply-head"><strong id="replyTitle"></strong><button type="button" data-campaign-view="companion">Settings</button></div>
+<p role="status" id="replyStatus" class="subtle"></p>
+<div id="replyBody" aria-live="polite"></div>
+<button type="button" id="replyRequest" class="campaign-suggest">Suggest dialogue</button>
+</section><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><h3 class="campaign-heading">AI assistance preference</h3><div class="campaign-modes" role="group" aria-label="AI assistance preference"><button type="button" data-companion-mode="off" aria-pressed="true">Off</button><button type="button" data-companion-mode="manual" aria-pressed="false">On request</button><button type="button" data-companion-mode="auto" aria-pressed="false">Automatic</button></div><p id="campaignModeHint" class="subtle"></p><button id="replyJump" type="button" hidden>Go to dialogue in Narrative</button>
+<label class="campaign-settings">Dialogue options per scene<select id="replyCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+<div id="aiSettings" hidden>
 <fieldset class="campaign-settings" id="aiFields" style="min-width:0;padding:12px;border:1px solid var(--gold);border-radius:10px">
 <legend>Shared with the host AI</legend>
 <p id="aiHost"></p>
@@ -153,7 +169,7 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <label id="aiJournalLabel"><input id="aiJournal" type="checkbox"> Draft my journal from published events and my name. Automatic mode drafts each new live scene.</label>
 <details id="aiReview"><summary>Review latest request</summary><pre id="aiPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto"></pre></details>
 <label><input id="aiConsent" type="checkbox"> Share the latest scene, name, species, class, subclass, level, HP, ability scores, focus and checked extras for this session.</label>
-</fieldset></div><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue first</option><option value="rules">Actions and rules reminders</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
+</fieldset></div><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue only</option><option value="rules">Cautious and practical</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -782,8 +798,8 @@ function refreshCampaignFeedUI(){
  $('campaignRetry').hidden=!campaignHosted||!['reconnecting','ended','error'].includes(state);$('campaignRetry').disabled=campaignHost.running||campaignHost.rateLimited&&Date.now()<campaignHost.retryAfter;
  $('campaignDemoControls').hidden=!campaignPreview;campaignText('campaignDemoStep','Sample '+campaignSampleIndex+' of '+campaignSamples.length);$('campaignNextScene').disabled=campaignSampleIndex>=campaignSamples.length;
  $('campaignNarrative').hidden=!viewNarrative;$('campaignCompanion').hidden=campaignView!=='companion';$('campaignJournal').hidden=campaignView!=='journal';
- showJournal();$('journalLatest').disabled=!latest||!campaignHost.session||campaignPreview;
- if(!campaignHosted){$('aiDraft').hidden=true;document.querySelectorAll('[data-companion-mode]').forEach(b=>b.disabled=false)}
+ $('replyCount').value=[1,2,3].includes(c.replyCount)?String(c.replyCount):'2';showJournal();$('journalLatest').disabled=!latest||!campaignHost.session||campaignPreview;
+ if(!campaignHosted){$('sceneReplies').hidden=true;$('replyBody').replaceChildren();$('replyJump').hidden=true;$('aiDraft').hidden=true;document.querySelectorAll('[data-companion-mode]').forEach(b=>b.disabled=false)}
  document.querySelectorAll('[data-campaign-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.campaignView===campaignView)));
  $('campaignEmpty').hidden=Boolean(showLatest);$('campaignFeed').hidden=!showLatest;
  const note=campaignHosted?campaignHost.message:'';$('campaignConnectionNote').hidden=!note;campaignText('campaignConnectionNote',note);
@@ -907,13 +923,20 @@ function stopPersonal(){
  $('aiPreview').textContent='';
 }
 function characterContext(){
- const p=companionPreferences(),data={focus:p.focus};
+ const p=companionPreferences(),data={focus:p.focus,count:String(c.replyCount||2)};
  for(const k of ['name','species','className','subclass','level','hp','maxHP'])data[k]=String(c[k]??'').slice(0,k==='level'||k==='hp'||k==='maxHP'?12:120);
  data.abilities=['str','dex','con','int','wis','cha'].map(k=>k.toUpperCase()+' '+String(c.scores?.[k]??'').slice(0,4)).join(', ');
  if($('aiRole').checked)Object.assign(data,{identity:identityText().slice(0,2400),personality:String(c.personality||'').slice(0,800),notes:p.notes});
  if($('aiHistory').checked)data.history=journal().filter(e=>['Confirmed','Personal entry'].includes(e?.source)).slice(0,3).map(e=>String(e.text).slice(0,500)).join('\n');
  return data;
 }
+$('replyCount').onchange=()=>{c.replyCount=Number($('replyCount').value);save()};
+$('replyRequest').onclick=()=>personalSuggest();
+$('replyJump').onclick=()=>{
+ setCampaignView('narrative');
+ $('campaignHistory').open=false;$('campaignTrayContent').scrollTop=0;refreshCampaignFeedUI();
+ $('sceneReplies').scrollIntoView({block:'nearest'});
+};
 function personalUI(){
  const p=personal,s=campaignHost.session,ai=s?.ai,e=latestCampaignEvent();
  const enabled=!!s?.capabilities?.companion&&!!ai&&!campaignBridge;
@@ -936,16 +959,30 @@ function personalUI(){
    b.disabled=m!=='off'&&(!ready||m==='auto'&&!ai.auto);
    b.setAttribute('aria-pressed',String(m===p.mode));
  });
- $('campaignSuggest').hidden=!ready||p.mode==='off'||!e;
- $('campaignSuggest').disabled=p.pending.has('suggest')||!!p.answer;
- campaignText('campaignSuggest',p.answer?'Suggestion received':'Suggest for latest scene');
+ $('campaignSuggest').hidden=true;
+ const shown=!!(e&&campaignDisplayedId===e.id&&enabled);
+ $('sceneReplies').hidden=!shown;
+ $('replyJump').hidden=!shown||p.mode==='off';
+ campaignText('replyTitle','Dialogue for '+(c.name||'your character'));
+ $('replyRequest').hidden=!ready||p.mode==='off'||p.pending.has('suggest')||!!p.answer;
+ campaignText('replyStatus',p.mode==='off'?'Enable suggestions in Companion settings.':p.pending.has('suggest')?'Writing dialogue for this scene…':p.answer?'Only you see these options.':p.notice||'Choose what fits your character.');
+ const body=$('replyBody');
+ if(body.rendered!==p.answer||(!body.childElementCount&&p.answer)){
+   body.replaceChildren();body.rendered=p.answer;
+   if(p.answer)for(const [i,v] of p.answer.entries()){
+     const card=document.createElement('article'),line=document.createElement('p');
+     card.style.animationDelay=(i*.14)+'s';line.className='spoken';line.textContent='“'+v.dialogue+'”';card.append(line);
+     if(v.action){const action=document.createElement('p');action.textContent='Optional action · '+v.action;card.append(action)}
+     body.append(card);
+   }
+ }
  $('aiDraft').hidden=!ready||!ai?.journal||!$('aiJournal').checked||!p.service||!e;
  $('aiDraft').disabled=p.pending.has('journal');
  const fallback=campaignBridge?'Join with an invite code for host AI.':!enabled?'Host AI is off or unavailable. Your journal still works.':p.mode==='off'?'Review sharing below, then select On request or Automatic.':'Choose Off to stop sharing and clear suggestions.';
  campaignText('campaignModeHint',p.pending.size?'Working on your scene…':p.notice||fallback);
  const box=$('campaignSuggestion');
  box.style.whiteSpace='pre-wrap';box.style.overflowWrap='anywhere';
- if(box.textContent!==p.answer)box.textContent=p.answer;
+ if(box.textContent)box.textContent='';
  box.campaignMarkup=null;
 }
 function personalMode(next){
@@ -964,7 +1001,7 @@ async function personalSuggest(kind='suggest',automatic=false){
  const entry=draft?logScene(e):null;
  if(draft&&entry?.source!=='Published excerpt'){p.notice='Journal entry already edited or drafted.';personalUI();return}
  const ctrl=new AbortController();p.pending.set(kind,ctrl);p.event=e.id;p.notice='';personalUI();
- const timer=setTimeout(()=>ctrl.abort(),55000);
+ const timer=setTimeout(()=>ctrl.abort(),185000);
  const data={event:e.id,session:s.session_id,provider:s.ai.provider,kind,automatic,consent:true,character:draft?{name:characterContext().name}:characterContext()};
  try{
    const r=await fetch((lanConnection?.base||'/api/v1/')+'companion',{method:'POST',credentials:lanConnection?'omit':'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,headers:{'Content-Type':'application/json',...(lanConnection?{Authorization:'Bearer '+lanConnection.token}:{})},body:JSON.stringify(data)});
@@ -978,10 +1015,14 @@ async function personalSuggest(kind='suggest',automatic=false){
      const card=cards.find(el=>el.entry===entry);
      if(card)card.replaceWith(journalCard(entry));
      p.notice='Draft saved in Journal. Review it before confirming.';
-   }else p.answer=result.text;
+   }else{
+     const replies=result.options;
+     if(!Array.isArray(replies)||!replies.length||replies.length>3||replies.some(v=>typeof v?.dialogue!=='string'||typeof v?.action!=='string'))throw new Error('Update the desktop host and restart the session.');
+     p.answer=replies;
+   }
  }catch(err){
    if(p.pending.get(kind)===ctrl){
-     p.notice=String(err.message).slice(0,160)+' No automatic retry.';
+     p.notice=(ctrl.signal.aborted?'The model took too long.':String(err.message).slice(0,160))+' No automatic retry.';
      if(p.mode==='auto'){p.mode='manual';p.notice+=' Automatic paused.'}
    }
  }finally{
