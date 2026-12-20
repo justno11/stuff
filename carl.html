@@ -5,7 +5,27 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 @media(max-width:1080px){main{grid-template-columns:220px minmax(0,1fr)}.battle article.grid{grid-template-columns:repeat(5,1fr)}.battle article .wide{grid-column:span 2}#bio{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:800px){body{padding:6px}main{display:block}main section{margin:0}aside{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:6px}.battle{grid-template-columns:1fr}.hero{display:grid}.hero button{width:54px;margin:0}#bio{grid-template-columns:repeat(3,1fr)}.battle article.grid{grid-template-columns:repeat(3,1fr)}.battle article .wide{grid-column:1/-1}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap}}
 @media print{main,.battle{display:block}main section{margin-bottom:6px}#track{display:none}aside{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:801px){.battle section:nth-child(3) .grid{grid-template-columns:repeat(4,1fr)}.battle section:nth-child(3) .wide{grid-column:auto}.battle section{padding:6px}.battle .row{flex-wrap:nowrap}.battle .row button{padding:3px}.battle section:first-child input{padding:3px}aside section{padding:7px}#track button{font-size:11px}}@media(min-width:801px) and (max-width:1080px){#bio{grid-template-columns:repeat(8,1fr)}.battle article.grid{grid-template-columns:1fr .5fr .7fr .85fr .65fr 1fr auto auto auto}.battle article .wide{grid-column:auto}.battle article button{font-size:12px;padding:4px}.battle article label{font-size:11px}}@media(max-width:800px){aside{grid-template-columns:1fr;gap:3px}aside section{display:grid;grid-template-columns:80px 1fr 52px;align-items:center;padding:3px;gap:4px}aside button{grid-column:3;grid-row:1}aside h2{font-size:11px;margin:0}aside input{padding:3px;font-size:14px}aside label{font-size:10px}#track button{font-size:11px}.play #bio{grid-template-columns:repeat(4,1fr)}} </style>
+@media(min-width:801px){.battle section:nth-child(3) .grid{grid-template-columns:repeat(4,1fr)}.battle section:nth-child(3) .wide{grid-column:auto}.battle section{padding:6px}.battle .row{flex-wrap:nowrap}.battle .row button{padding:3px}.battle section:first-child input{padding:3px}aside section{padding:7px}#track button{font-size:11px}}@media(min-width:801px) and (max-width:1080px){#bio{grid-template-columns:repeat(8,1fr)}.battle article.grid{grid-template-columns:1fr .5fr .7fr .85fr .65fr 1fr auto auto auto}.battle article .wide{grid-column:auto}.battle article button{font-size:12px;padding:4px}.battle article label{font-size:11px}}@media(max-width:800px){aside{grid-template-columns:1fr;gap:3px}aside section{display:grid;grid-template-columns:80px 1fr 52px;align-items:center;padding:3px;gap:4px}aside button{grid-column:3;grid-row:1}aside h2{font-size:11px;margin:0}aside input{padding:3px;font-size:14px}aside label{font-size:10px}#track button{font-size:11px}.play #bio{grid-template-columns:repeat(4,1fr)}} 
+#panel,#panel section,#panel article{min-width:0}
+#panel section.solo{padding:0;background:none;border:none}
+#panel article{padding:9px;gap:6px}
+#panel article.counted{grid-template-columns:minmax(0,3fr) minmax(108px,1fr)}
+#panel article.simple{grid-template-columns:1fr}
+#panel .counter{display:flex;gap:3px;align-items:center;margin:2px 0 0}
+.counter input{margin:0;text-align:center;padding:5px 1px!important}
+.counter button{padding:0;width:28px;height:29px;flex:none;font-size:16px}
+#panel textarea{display:block;min-height:48px;field-sizing:content;height:auto}
+#panel article button.edit{justify-self:end;grid-column:-2/-1;font-size:12px;color:#ffb8aa;background:none;border:none;padding:2px 4px}
+#panel article button.edit:hover{background:#4b2929}
+#panel article.skills{grid-template-columns:2fr 1fr 1fr 1fr 1.4fr}
+.formula{display:grid;grid-template-columns:1.25fr 1fr auto 1fr auto 1.15fr;align-items:end;gap:5px;margin:10px 0}
+.formula>*{min-width:0}
+.formula strong,.formula b,.formula output{line-height:30px;font-size:14px;margin:0;white-space:nowrap}
+.formula output{text-align:center;background:#101318;border-radius:5px}
+.formula input{text-align:center}
+.formula button{padding:5px 1px;font-size:13px}
+@media(max-width:520px){#panel article.skills{grid-template-columns:1fr 1fr}#panel article.skills label:first-child{grid-column:1/-1}.formula{gap:3px}.formula strong,.formula output{font-size:12px}.formula label{font-size:10px}}
+</style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
@@ -35,13 +55,26 @@ function fields(parent,spec,obj){
  l.append(i);parent.append(l)
  if(['Quantity','Uses','Mana','Health %','Pet health %','Vehicle health %'].includes(k)){
  let r=document.createElement('div');r.className='row';l.append(r)
+ if(k==='Uses'||k==='Quantity'){
+ r.className='counter';r.append(i);i.inputMode='numeric'
+ for(let d of [-1,1]){
+ let b=button(r,d<0?'−':'+',e=>{e.preventDefault();i.value=Math.max(0,(+i.value||0)+d);i.oninput()})
+ b.setAttribute('aria-label',(d<0?'Decrease ':'Increase ')+k)
+ if(d<0)r.prepend(b)
+ }
+ continue
+ }
  let n=k.endsWith('%')?10:1
  for(let d of [-n,n])button(r,(d>0?'+':'')+d,e=>{e.preventDefault();i.value=Math.max(0,Math.min(n===10?100:Infinity,(+i.value||0)+d));i.oninput()})
  }
  }}
 function refresh(){
  document.querySelectorAll('#track button').forEach((b,i)=>b.classList.toggle('off',(i+1)*10>Number(c['Health %']??100)))
- if($('def'))$('def').textContent='DR '+((+c.Armor||0)+(+c['DR buffs']||0))+'   ·   Evade '+((+c['DEX mod']||0)+(+c['Evade buffs']||0))}
+ if($('drTotal')){
+ let evade=(+c['DEX mod']||0)+(+c['Evade buffs']||0)
+ $('evadeTotal').value='d20 '+(evade<0?'−':'+')+' '+Math.abs(evade)
+ $('drTotal').value=(+c.Armor||0)+(+c['DR buffs']||0)
+ }}
 function draw(all=false){
  document.body.className=playing?'play':'editMode'
  $('play').className=playing?'on':'';$('edit').className=playing?'':'on'
@@ -70,18 +103,39 @@ function draw(all=false){
  for(let n=10;n<=100;n+=10)button(t,n+'%',()=>{c['Health %']=n;save();draw()}).style.background='hsl('+n+' 75% 63%)'
  }
  if(name==='Conditions')s.className='wide'
- if(name==='Defense'){s.innerHTML+='<output id=def></output>';button(s,'Roll evade',()=>roll('d20',(+c['DEX mod']||0)+(+c['Evade buffs']||0)))}
+ if(target===$('panel')&&(groups.length===1||name.startsWith('Gear ·'))){
+ s.querySelector('h2').remove();s.classList.add('solo')
+ if(name.startsWith('Gear ·'))s.insertAdjacentHTML('afterbegin','<h2>Slots, tattoos & patches</h2>')
+ }
+ if(name==='Defense'){
+ for(let evade of [true,false]){
+ let row=document.createElement('div');row.className='formula';s.append(row)
+ if(evade)button(row,'Evade d20',()=>roll('d20',(+c['DEX mod']||0)+(+c['Evade buffs']||0)))
+ else row.innerHTML='<strong title="Damage resistance">Resist</strong>'
+ fields(row,evade?'DEX mod':'Armor',c)
+ row.insertAdjacentHTML('beforeend','<b>+</b>')
+ fields(row,evade?'Evade buffs':'DR buffs',c)
+ row.insertAdjacentHTML('beforeend','<b>=</b><label>'+(evade?'Evade':'DR total')+'<output id="'+(evade?'evadeTotal':'drTotal')+'"></output></label>')
+ }
+ continue
+ }
  if(!limit){let g=document.createElement('div');g.className='grid';s.append(g);fields(g,spec,c)
  if(stats.includes(name))s.prepend(button(s,'Check',()=>roll('d20',c[name+' mod'])))
  continue}
  s.className='wide';let rows=c[name]??=[{}]
  rows.forEach((o,i)=>{
- let a=document.createElement('article');a.className='grid';s.append(a);fields(a,spec,o)
+ let a=document.createElement('article');a.className='grid';a.dataset.group=name;s.append(a);fields(a,spec,o)
+ if(spec.includes('Quantity')||spec.includes('Uses'))a.classList.add('counted')
+ else if(name==='Skills')a.classList.add('skills')
+ else if(name!=='Attacks')a.classList.add('simple')
  if(name==='Attacks'){button(a,'To hit',()=>roll('d20',(+o.Rank||0)+(+o['Hit mod']||0)));button(a,'Damage',()=>roll(o.Dice,o['Damage mod']))}
  if(name==='Skills')button(a,'Check',()=>roll('d20',(+o.Rank||0)+(+o.Modifier||0)))
  button(a,'Remove',()=>{if(confirm('Remove this entry?')){rows.splice(i,1);save();draw()}},'edit')
  })
- if(limit===1||rows.length<limit)button(s,'+ Add entry',()=>{rows.push({});save();draw()},'edit')
+ if(limit===1||rows.length<limit)button(s,'+ Add '+({Inventory:'item',Skills:'skill',Attacks:'attack','Class abilities':'class ability','Racial abilities':'racial ability',Sponsors:'sponsor',Accessories:'accessory'}[name]||'entry'),()=>{rows.push({});save();draw()
+ const root=$('drawer').open?$('panel'):main
+ const matches=[...root.querySelectorAll('article')].filter(el=>el.dataset.group===name)
+ matches.at(-1)?.querySelector('input')?.focus()},'edit')
  }
  }}
 $('closeDrawer').onclick=()=>$('drawer').close()
