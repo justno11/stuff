@@ -137,6 +137,10 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 #pickedRefs label{display:block;margin:8px 0}
 #aiSettings .shareLine input[type=checkbox]{width:20px;height:20px;flex:none}
 #replyBody .ruleNote{padding:10px 12px;border-left:3px solid var(--gold);background:#0a152450;font-size:15px}
+#lanForm .shareLine{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+#lanForm .shareLine input{flex:0 0 20px;width:20px;height:20px}
+#replyBody .playBeat{line-height:1.55;margin-top:8px;color:inherit}
+#replyBody .playBeat strong{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -172,9 +176,12 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <div id="lanPanel" hidden style="padding:14px;border:1px solid var(--gold);border-radius:10px;margin-bottom:12px">
 <form id="lanForm" autocomplete="off">
 <h3>Join a campaign</h3>
-<p class="subtle">Use your host’s Wi-Fi and allow local network access. Only your display name is shared with the host.</p>
+<p class="subtle">Use your host’s Wi-Fi and allow local network access. Joining shares your display name. AI only runs when requested unless you enable Automatic.</p>
 <label for="lanName">Display name</label><input id="lanName" required maxlength="48" style="width:100%;min-height:44px;margin:5px 0 12px">
 <label for="lanCode">Invite code</label><input id="lanCode" required maxlength="64" spellcheck="false" placeholder="Paste AZ- code" style="width:100%;min-height:44px;margin:5px 0 12px">
+<label class="shareLine"><input type="checkbox" id="joinAI" checked> On request · suggest dialogue and actions</label>
+<label class="shareLine"><input type="checkbox" id="joinRole" checked> Include personality, backstory, identity and roleplaying notes</label>
+<p class="subtle">Requesting suggestions shares character stats, gear, abilities, spells, effects and selected details with the host and its AI provider over unencrypted home Wi-Fi. Journal entries stay private by default.</p>
 <button id="lanJoin" type="submit" style="width:100%;min-height:44px">Join campaign</button>
 </form>
 <button type="button" id="lanLeave" hidden style="min-height:44px">Disconnect</button>
@@ -199,7 +206,7 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <fieldset id="aiFields"><legend class="subtle">Only checked extras will be shared.</legend>
 <label><input id="aiHistory" type="checkbox"> Include my last three confirmed or personal journal entries (up to 500 characters each)</label>
 <label id="aiJournalLabel"><input id="aiJournal" type="checkbox"> Draft my journal from published events and my name. Automatic mode drafts each new live scene.</label>
-</fieldset></details><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue only</option><option value="rules">Cautious and practical</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved only with this character. The campaign host does not receive these preferences. Host AI receives focus and any notes you select when enabled.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="refDialog" aria-labelledby="refHeading"><h2 id="refHeading">Traits, feats &amp; masteries</h2><div class="rowline"><label class="grow">Search<input id="refQuery" placeholder="Elf, Initiate, Battle Axe…"></label><label>Show<select id="refGroup"><option>All</option><option>Traits</option><option>Feats</option><option>Masteries</option></select></label><button id="refClose" type="button">Done</button></div><p class="subtle">Added cards appear in Abilities. Expand them under Character → Species traits &amp; feats to set choices.</p><div id="refChoices"></div></dialog><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
+</fieldset></details><div id="campaignSuggestion" aria-live="polite"></div><button type="button" id="campaignSuggest" class="campaign-suggest" hidden>Show sample suggestion</button><button type="button" id="aiDraft" hidden>Draft latest journal entry</button><details id="campaignPreferences" class="campaign-settings"><summary>Roleplaying preferences</summary><label>Suggestion focus<select id="companionFocus"><option value="balanced">Dialogue and actions</option><option value="dialogue">Dialogue only</option><option value="rules">Cautious and practical</option></select></label><label>Notes for your companion (optional)<textarea id="companionNotes" rows="3" maxlength="1500" placeholder="How your character speaks, what they value, what they would avoid…"></textarea></label><p class="subtle">Saved with this character. The host and its AI receive your focus and any notes you choose to share when you request suggestions.</p></details></section></div><footer id="campaignDemoControls" class="campaign-demo-controls" hidden><span id="campaignDemoStep" class="subtle"></span><button type="button" id="campaignNextScene">Next sample scene</button></footer></aside><dialog id="refDialog" aria-labelledby="refHeading"><h2 id="refHeading">Traits, feats &amp; masteries</h2><div class="rowline"><label class="grow">Search<input id="refQuery" placeholder="Elf, Initiate, Battle Axe…"></label><label>Show<select id="refGroup"><option>All</option><option>Traits</option><option>Feats</option><option>Masteries</option></select></label><button id="refClose" type="button">Done</button></div><p class="subtle">Added cards appear in Abilities. Expand them under Character → Species traits &amp; feats to set choices.</p><div id="refChoices"></div></dialog><dialog id="catalogDialog"><h2 id="catalogTitle">Catalog</h2><div class="rowline"><label class="grow">Search<input id="catalogSearch" placeholder="Search name or category"></label><button id="closeCatalog">Close</button></div><p class="subtle" id="catalogHint"></p><div id="catalogList" class="catalog-list"></div></dialog><div id="notice" role="status" hidden></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -926,7 +933,14 @@ function campaignProtocolError(message){const e=new Error(message);e.protocol=tr
 function campaignValidEvent(e){return e&&Number.isSafeInteger(e.id)&&e.id>0&&typeof e.scene==='string'&&typeof e.text==='string'&&(e.scene.length<=120||Array.from(e.scene).length<=120)&&(e.text.length<=12000||Array.from(e.text).length<=12000)}
 function mergeCampaignEvents(batch){const seen=new Set(campaignEntries.map(e=>e.id));let changed=false;for(const e of batch){if(!campaignValidEvent(e)||seen.has(e.id))continue;seen.add(e.id);campaignEntries.push({id:e.id,scene:e.scene,text:e.text,published_at:typeof e.published_at==='string'?e.published_at:''});changed=true}if(changed)campaignEntries.sort((a,b)=>a.id-b.id);return changed}
 function validateCampaignSession(s){if(!s||s.status!=='joined'||typeof s.player_id!=='string'||!s.player_id||typeof s.campaign_id!=='string'||!s.campaign_id||typeof s.campaign!=='string'||typeof s.name!=='string'||s.capabilities?.narrative!==true)throw campaignProtocolError('This host did not return a compatible joined narrative session. Check the host version or reopen your invitation.');return s}
-function acceptCampaignSession(s){validateCampaignSession(s);const old=campaignHost.session,changed=!old||old.player_id!==s.player_id||old.campaign_id!==s.campaign_id;if(changed){resetCampaignFeed();$('campaignHistory').open=false;$('campaignTrayContent').scrollTop=0}campaignHost.session=s;campaignHost.lastSessionCheck=Date.now();if(changed)campaignSetState('connecting')}
+$('joinAI').onchange=()=>{$('joinRole').disabled=!$('joinAI').checked};
+function acceptCampaignSession(s){validateCampaignSession(s);const old=campaignHost.session,changed=!old||old.player_id!==s.player_id||old.campaign_id!==s.campaign_id;if(changed){resetCampaignFeed();$('campaignHistory').open=false;$('campaignTrayContent').scrollTop=0}campaignHost.session=s;campaignHost.lastSessionCheck=Date.now();if(changed){
+ campaignSetState('connecting');
+ if(!campaignBridge&&s.capabilities.companion&&s.ai&&$('joinAI').checked){
+   $('aiConsent').checked=true;$('aiRole').checked=$('joinRole').checked;
+   personalMode('manual');
+ }
+}}
 function acceptCampaignPage(page){const cursor=campaignHost.cursor;if(!page||page.campaign_id!==campaignHost.session?.campaign_id||!Array.isArray(page.entries)||page.entries.length>50||typeof page.has_more!=='boolean'||!Number.isSafeInteger(page.next_after)||page.next_after<cursor)throw campaignProtocolError('The host returned an incompatible narrative page. Check the host version and retry.');
  const known=new Set(campaignEntries.map(e=>e.id));let highest=cursor;for(const e of page.entries){if(!campaignValidEvent(e)||typeof e.published_at!=='string'||e.published_at.length>100||(e.id<=cursor&&!known.has(e.id)))throw campaignProtocolError('The host returned an invalid scene or cursor. Check the host version and retry.');highest=Math.max(highest,e.id)}
  if(page.next_after!==highest||(page.has_more&&page.next_after===cursor))throw campaignProtocolError('The host narrative cursor did not advance correctly. Check the host version and retry.');
@@ -1181,20 +1195,21 @@ function personalUI(){
    b.disabled=m!=='off'&&(!ready||!$('aiConsent').checked||m==='auto'&&!ai.auto);
    b.setAttribute('aria-pressed',String(m===p.mode));
  });
+ campaignText('replyRequest',companionPreferences().focus==='dialogue'?'Suggest dialogue':'Suggest dialogue & actions');
  $('campaignSuggest').hidden=true;
  const shown=!!(e&&campaignDisplayedId===e.id&&enabled);
  $('sceneReplies').hidden=!shown;
 
- campaignText('replyTitle','Dialogue for '+(c.name||'your character'));
+ campaignText('replyTitle','Options for '+(c.name||'your character'));
  $('replyRequest').hidden=!ready||p.mode==='off'||p.pending.has('suggest')||!!p.answer;
- campaignText('replyStatus',p.mode==='off'?'Open the gear icon above to enable suggestions.':p.pending.has('suggest')?'Writing dialogue for this scene…':p.answer?'Only you see these options.':p.notice||'Choose what fits your character.');
+ campaignText('replyStatus',p.mode==='off'?'Open the gear icon above to enable suggestions.':p.pending.has('suggest')?'Writing dialogue for this scene…':p.answer?'Only you see these options.':p.notice||('Request shares your sheet'+($('aiRole').checked?', personality and backstory':'')+' with the host and '+s?.ai?.provider+'. Change sharing in ⚙ settings.'));
  const body=$('replyBody');
  if(body.rendered!==p.answer||(!body.childElementCount&&p.answer)){
    body.replaceChildren();body.rendered=p.answer;
    if(p.answer)for(const [i,v] of p.answer.entries()){
      const card=document.createElement('article'),line=document.createElement('p');
      card.style.animationDelay=(i*.14)+'s';line.className='spoken';line.textContent='“'+v.dialogue+'”';card.append(line);
-     if(v.action){const action=document.createElement('p');action.textContent='Optional action · '+v.action;card.append(action)}
+     if(v.action){const action=document.createElement('p'),tag=document.createElement('strong');action.className='playBeat';tag.textContent='Action · ';action.append(tag,document.createTextNode(v.action));card.append(action)}
      if(v.reminder&&$('aiRules').checked&&p.answer.findIndex(x=>x.reminder===v.reminder)===i){
        const note=document.createElement('p');note.className='ruleNote';note.textContent=v.reminder;card.append(note);
      }
