@@ -1,0 +1,87 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dungeon Crawler Carl · Crawler Record</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;color:#eeeae2;background:linear-gradient(145deg,#232228,transparent 550px),#101115;font:15px system-ui;color-scheme:dark}header,nav,.row,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}a,h2,output{color:#ffb554}h1,h2{font-family:Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:1px;margin:4px 0 14px}h1{font-size:clamp(25px,4vw,48px)}h2{font-size:18px}button,select,input,textarea{background:#272931;color:inherit;border:1px solid #454650;border-radius:6px;padding:10px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover,.on{background:#ffb554;color:#171511;border-color:transparent}input,textarea{width:100%;margin-top:5px;background:#13151a}textarea{min-height:85px;resize:vertical}label,small{display:block;color:#bcbec9;font:13px system-ui}input,textarea{color:white;font-size:16px}section,article{padding:17px;background:#1d1f26;border:1px solid #363841;border-radius:10px;margin:12px 0}.grid,main{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}main{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}main section{margin:0}.wide,article{grid-column:1/-1}article{background:#16181e;margin:0}.hero{display:grid;grid-template-columns:105px 1fr;gap:18px;border-left:4px solid #ffb554}.hero button{background:center/cover #30323b;min-height:105px;color:white}nav{margin:18px 0}footer{position:sticky;bottom:0;background:#121319fa;padding:12px 0;border-top:1px solid #454650;margin-top:15px}footer input{width:110px;margin:0}output{font:bold 17px monospace}.play .edit{display:none}.play :read-only:is(input,textarea){border-color:transparent;background:transparent;padding:4px 0;font-weight:bold}progress{width:100%;accent-color:#fc6858;height:20px}#status{color:#87dbc7}select{max-width:180px}.row{margin:7px 0}@media(max-width:720px){body{padding:10px}main{display:block}main section{margin-bottom:12px}.hero{display:block}.hero button{width:105px;margin-bottom:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}footer{font-size:13px}}@media print{header .row,nav,footer,button,a{display:none}section,article{break-inside:avoid}body{background:white;color:black}input,textarea,label,h2{color:black;background:white}}
+</style>
+<header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
+<input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
+<section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
+<nav></nav><main></main>
+<footer><b>Dice</b><button onclick="roll('d20')">d20</button><input id=dice aria-label="Dice expression" value="2d6+1"><button onclick="roll($('dice').value)">Roll</button><output id=result aria-live=polite></output></footer>
+<small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
+<script>
+const $=id=>document.getElementById(id),key='dcc.roster.v1',main=document.querySelector('main'),nav=document.querySelector('nav')
+let list=JSON.parse(localStorage.getItem(key)||'[{}]'),idx=0,c=list[idx],playing=false,page=0
+const stats=['Strength','Intelligence','Constitution','Dexterity','Charisma']
+const tabs=[
+['Overview',['Vitals','Health %|Mana|Max mana|AI favor|Move|Step'],['Defense','Armor|DR buffs|DEX mod|Evade buffs'],...stats.map(s=>[s,s+' base|'+s+' enhanced|'+s+' mod']),['Conditions','External buff 1|External buff 2|External buff 3|*Debuffs'],['Attacks','Attack|Rank|Hit mod|Damage mod|Dice|*Effects',1]],
+['Skills',['Skills','Skill|Rank|Stat|Modifier|Check type|*Notes & upgrades',1]],
+['Gear',['Gear · tattoos & patches','Head|Torso|Arms|Hands / holding|Legs|Feet'],['Accessories','Accessory|*Effect',10],['Inventory','Item|Quantity|*Notes',1]],
+['Abilities',['Racial abilities','Ability|Uses|*Description',1],['Class abilities','Ability|Uses|*Description',1],['Sponsors','Sponsor|*Benefits',3]],
+['Companions',['Pet','Pet name|Pet level|Pet health %|Pet size|Pet move|Pet DR|Pet evade|'+stats.map(s=>'Pet '+s).join('|')+'|*Pet attacks|*Special'],['Mount / vehicle','Vehicle|Vehicle health %|Vehicle size|Vehicle move|Vehicle DR|Occupants|*Vehicle accessories|*Vehicle attacks']],
+['Journal',['Hotlist','Popularity|*Past trauma|*Loose ends|*Regrets|*Notes'],['Personal space','Tier|*Amenities'],['Connections','Deity|*Clubs, societies, guilds'],['Important things I’ve killed','*Kill record'],['Session log','Session|*Reflection',1]]]
+function save(){try{localStorage.setItem(key,JSON.stringify(list));$('status').textContent='Saved locally'}catch{$('status').textContent='Storage full — export now'}}
+function button(parent,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;parent.append(b);return b}
+function fields(parent,spec,obj){
+ for(let field of spec.split('|')){
+ let long=field.startsWith('*'),k=field.replace(/^\*/,''),l=document.createElement('label'),i=document.createElement(long?'textarea':'input')
+ l.textContent=k;if(long)l.className='wide'
+ i.value=obj[k]??(k.endsWith('health %')||k==='Health %'?100:'')
+ i.readOnly=playing&&!['Mana','Quantity','Uses','AI favor','Popularity'].includes(k)&&!long&&!k.includes('buff')&&!k.endsWith('%')
+ i.oninput=()=>{obj[k]=i.value;save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
+ l.append(i);parent.append(l)
+ if(['Quantity','Uses','Mana','Health %','Pet health %','Vehicle health %'].includes(k)){
+ let r=document.createElement('div');r.className='row';l.append(r)
+ let n=k.endsWith('%')?10:1
+ for(let d of [-n,n])button(r,(d>0?'+':'')+d,e=>{e.preventDefault();i.value=Math.max(0,Math.min(n===10?100:Infinity,(+i.value||0)+d));i.oninput()})
+ }
+ }}
+function refresh(){
+ if($('hp'))$('hp').value=Number(c['Health %']??100)||0
+ if($('def'))$('def').textContent='DR '+((+c.Armor||0)+(+c['DR buffs']||0))+'   ·   Evade '+((+c['DEX mod']||0)+(+c['Evade buffs']||0))}
+function draw(all=false){
+ document.body.className=playing?'play':'editMode'
+ $('play').className=playing?'on':'';$('edit').className=playing?'':'on'
+ $('roster').replaceChildren(...list.map((x,j)=>new Option(x.Name||'Crawler '+(j+1),j,false,j===idx)))
+ $('portrait').textContent=c.photo?'':'+ Portrait';$('portrait').style.backgroundImage=c.photo?'url("'+c.photo+'")':''
+ $('bio').replaceChildren();fields($('bio'),'Name|Crawler number|Race|Class|Gender / pronouns|Level|Floor|Size',c)
+ nav.replaceChildren();main.replaceChildren()
+ tabs.forEach(([title,...groups],j)=>{
+ button(nav,title,()=>{page=j;draw()},page===j?'on':'')
+ if(!all&&page!==j)return
+ for(let [name,spec,limit] of groups){
+ let s=document.createElement('section');main.append(s);s.innerHTML='<h2>'+name+'</h2>'
+ if(name==='Vitals')s.innerHTML+='<progress id=hp max=100></progress>'
+ if(name==='Defense')s.innerHTML+='<p><output id=def></output></p>'
+ if(!limit){let g=document.createElement('div');g.className='grid';s.append(g);fields(g,spec,c)
+ if(stats.includes(name))button(s,'Check',()=>roll('d20',c[name+' mod']))
+ continue}
+ s.className='wide';let rows=c[name]??=[{}]
+ rows.forEach((o,i)=>{
+ let a=document.createElement('article');a.className='grid';s.append(a);fields(a,spec,o)
+ if(name==='Attacks'){button(a,'To hit',()=>roll('d20',(+o.Rank||0)+(+o['Hit mod']||0)));button(a,'Damage',()=>roll(o.Dice,o['Damage mod']))}
+ if(name==='Skills')button(a,'Check',()=>roll('d20',(+o.Rank||0)+(+o.Modifier||0)))
+ button(a,'Remove',()=>{if(confirm('Remove this entry?')){rows.splice(i,1);save();draw()}},'edit')
+ })
+ if(limit===1||rows.length<limit)button(s,'+ Add entry',()=>{rows.push({});save();draw()},'edit')
+ }
+ });refresh()}
+function roll(expr,bonus=0){
+ let m=/^(\d{0,2})d(\d{1,4})([+-]\d+)?$/i.exec(String(expr).replaceAll(' ',''))
+ if(!m||+m[2]<1||m[1]==='0')return $('result').value='Use dice like 2d6+3'
+ let rolls=Array.from({length:+m[1]||1},()=>1+Math.floor(Math.random()*m[2])),b=(+bonus||0)+(+m[3]||0)
+ $('result').value='['+rolls.join(', ')+'] '+(b>=0?'+':'')+b+' = '+rolls.reduce((a,v)=>a+v,b)}
+$('play').onclick=()=>{playing=true;draw()};$('edit').onclick=()=>{playing=false;draw()}
+function select(j){idx=j;c=list[j];page=0;draw()}
+$('roster').onchange=e=>select(+e.target.value)
+function add(x){list.push(x);playing=false;select(list.length-1);save()}
+$('create').onclick=()=>{let Name=prompt('Crawler name');if(Name)add({Name})}
+$('portrait').onclick=()=>$('image').click()
+$('image').onchange=async e=>{let target=c,img=await createImageBitmap(e.target.files[0]),a=document.createElement('canvas'),n=Math.min(img.width,img.height);a.width=a.height=320;a.getContext('2d').drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,320,320);target.photo=a.toDataURL('image/jpeg',.82);draw();save()}
+$('backup').onclick=()=>{let a=document.createElement('a');a.download=(c.Name||'crawler')+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({dcc:1,c})]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('restore').onclick=()=>$('file').click()
+$('file').onchange=async e=>{try{let {dcc,c:x}=JSON.parse(await e.target.files[0].text());if(dcc!==1||!x||typeof x!=='object'||Array.isArray(x)||Object.values(x).some(v=>typeof v!=='string'&&(!Array.isArray(v)||v.some(r=>!r||typeof r!=='object'||Object.values(r).some(f=>typeof f!=='string'))))||(x.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo)))throw Error()
+ for(let [, ...gs] of tabs)for(let [k,,l] of gs)if(l&&k in x&&!Array.isArray(x[k]))throw Error()
+ add(x)}catch{alert('Choose a Carl sheet JSON export.')}e.target.value=''}
+window.onbeforeprint=()=>{draw(true);document.querySelectorAll('textarea').forEach(t=>t.style.height=t.scrollHeight+'px')};window.onafterprint=()=>draw()
+draw()
+</script></html>
