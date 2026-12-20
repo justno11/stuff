@@ -48,7 +48,7 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
 <nav></nav><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
 <footer><b>Dice</b><button onclick="roll('d20')">d20</button><input id=dice aria-label="Dice expression" value="2d6+1"><button onclick="roll($('dice').value)">Roll</button><output id=result aria-live=polite></output></footer>
-<small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
+<small>Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
 const $=id=>document.getElementById(id),key='dcc.roster.v1',main=document.querySelector('main'),nav=document.querySelector('nav')
 let list=JSON.parse(localStorage.getItem(key)||'[{}]'),idx=0,c=list[idx],playing=!!list[0].Name,page=0
@@ -62,6 +62,25 @@ const tabs=[
 ['Journal',['Hotlist','Popularity|*Past trauma|*Loose ends|*Regrets|*Notes'],['Personal space','Tier|*Amenities'],['Connections','Deity|*Clubs, societies, guilds'],['Important things I’ve killed','*Kill record'],['Session log','Session|*Reflection',1]]]
 function save(){try{localStorage.setItem(key,JSON.stringify(list));$('status').textContent='Saved locally'}catch{$('status').textContent='Storage full — export now'}}
 function button(parent,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;parent.append(b);return b}
+function score(stat){
+ for(const suffix of [' enhanced',' base']){
+  const n=Number(c[stat+suffix])
+  if(Number.isSafeInteger(n)&&n>0)return n
+ }
+ return 0
+}
+function modifier(stat){
+ const n=score(stat)
+ if(!n)return Number(c[stat+' mod'])||(stat==='Dexterity'&&Number(c['DEX mod']))||2
+ return 1+[3,6,10,20,50,100,150,200,300].filter(t=>n>=t).length
+}
+function computed(k){
+ if(k==='DEX mod')return modifier('Dexterity')
+ if(k==='Max mana')return score('Intelligence')||c[k]||''
+ const stat=stats.find(x=>x+' mod'===k)
+ if(stat)return modifier(stat)
+}
+function health(){return Math.min(100,Math.max(0,Math.round(Number(c['Health %']??100)/10)*10||0))}
 function fields(parent,spec,obj){
  for(let field of spec.split('|')){
  let long=field.startsWith('*'),k=field.replace(/^\*/,''),l=document.createElement('label'),i=document.createElement(long?'textarea':'input')
@@ -69,6 +88,15 @@ function fields(parent,spec,obj){
  i.value=obj[k]??(k.endsWith('health %')||k==='Health %'?100:'')
  i.readOnly=playing&&!['Mana','Quantity','Uses','AI favor','Popularity'].includes(k)&&!long&&!k.includes('buff')&&!k.endsWith('%')
  i.oninput=()=>{obj[k]=i.value;save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
+ if(obj===c){
+  i.dataset.field=k
+  if(computed(k)!==undefined){i.readOnly=true;i.style.color='#ffbe68';i.title='Calculated from Enhanced, then Base. Blank stats use saved modifiers or +2.'}
+  if(stats.some(x=>k===x+' enhanced'||k===x+' base')){
+   i.inputMode='numeric';i.placeholder=k.endsWith(' enhanced')?'Base':'—'
+   i.title='Enter a positive whole score. Enhanced is the total including bonuses. Leave blank to use Base.'
+  }
+  if(k==='Health %'){i.readOnly=true;i.value=health()}
+ }
  l.append(i);parent.append(l)
  if(['Quantity','Uses','Mana','Health %','Pet health %','Vehicle health %'].includes(k)){
  let r=document.createElement('div');r.className='row';l.append(r)
@@ -119,9 +147,17 @@ function paperDoll(s){
  update()
 }
 function refresh(){
- document.querySelectorAll('#track button').forEach((b,i)=>b.classList.toggle('off',(i+1)*10>Number(c['Health %']??100)))
+ document.querySelectorAll('[data-field]').forEach(el=>{
+  const k=el.dataset.field,v=computed(k)
+  if(v!==undefined)el.value=v
+  if(k.endsWith(' enhanced'))el.placeholder=c[k.replace(' enhanced',' base')]||'Base'
+ })
+ const con=modifier('Constitution')
+ if($('life'))$('life').value=(health()/10*con)+' / '+(10*con)+' HP · '+con+' per slot'
+
+ document.querySelectorAll('#track button').forEach((b,i)=>b.classList.toggle('off',(i+1)*10>health()))
  if($('drTotal')){
- let evade=(+c['DEX mod']||0)+(+c['Evade buffs']||0)
+ let evade=modifier('Dexterity')+(+c['Evade buffs']||0)
  $('evadeTotal').value='d20 '+(evade<0?'−':'+')+' '+Math.abs(evade)
  $('drTotal').value=(+c.Armor||0)+(+c['DR buffs']||0)
  }}
@@ -149,8 +185,23 @@ function draw(all=false){
  for(let [name,spec,limit] of groups){
  let s=document.createElement('section');(target||(stats.includes(name)?rail:battle)).append(s);s.innerHTML='<h2>'+name+'</h2>'
  if(name==='Vitals'){
+s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:13px system-ui;text-transform:none;letter-spacing:0"></output>'
  let t=document.createElement('div');t.id='track';s.append(t)
  for(let n=10;n<=100;n+=10)button(t,n+'%',()=>{c['Health %']=n;save();draw()}).style.background='hsl('+n+' 75% 63%)'
+ }
+ if(name==='Defense'){
+ const bar=document.createElement('div');bar.className='row'
+ s.append(bar)
+ bar.innerHTML='<input style="width:82px" aria-label="Incoming damage" placeholder="Damage" type="number" min="0" step="1" id="incoming"><select aria-label="Damage adjustment" id="resist"><option value="1">Normal</option><option value=".5">Resist ½</option><option value="2">Vulnerable ×2</option><option value="raw">After DR</option></select>'
+ button(bar,'Apply hit',()=>{
+  let input=$('incoming'),value=input.valueAsNumber,mode=$('resist').value
+  if(!Number.isSafeInteger(value)||value<0){input.focus();return}
+  let dr=(+c.Armor||0)+(+c['DR buffs']||0)
+  let net=mode==='raw'?value:Math.max(0,value-dr)*Number(mode)
+  const before=health(),after=Math.max(0,before-10*Math.floor(net/modifier('Constitution')))
+  c['Health %']=after;save();draw()
+  $('result').value=net+' damage · '+((before-after)/10)+' slots lost'+(after===0?' · Dying':'')
+ })
  }
  if(name==='Conditions')s.className='wide'
  if(target===$('panel')&&(groups.length===1||name.startsWith('Gear ·'))){
@@ -160,7 +211,7 @@ function draw(all=false){
  if(name==='Defense'){
  for(let evade of [true,false]){
  let row=document.createElement('div');row.className='formula';s.append(row)
- if(evade)button(row,'Evade d20',()=>roll('d20',(+c['DEX mod']||0)+(+c['Evade buffs']||0)))
+ if(evade)button(row,'Evade d20',()=>roll('d20',modifier('Dexterity')+(+c['Evade buffs']||0)))
  else row.innerHTML='<strong title="Damage resistance">Resist</strong>'
  fields(row,evade?'DEX mod':'Armor',c)
  row.insertAdjacentHTML('beforeend','<b>+</b>')
@@ -170,7 +221,7 @@ function draw(all=false){
  continue
  }
  if(!limit){let g=document.createElement('div');g.className='grid';s.append(g);fields(g,spec,c)
- if(stats.includes(name))s.prepend(button(s,'Check',()=>roll('d20',c[name+' mod'])))
+ if(stats.includes(name))s.prepend(button(s,'Check',()=>roll('d20',modifier(name))))
  continue}
  s.className='wide';let rows=c[name]??=[{}]
  rows.forEach((o,i)=>{
