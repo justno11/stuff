@@ -192,7 +192,10 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 <p role="status" id="replyStatus" class="subtle"></p>
 <div id="replyBody" aria-live="polite"></div>
 <button type="button" id="replyRequest" class="campaign-suggest">Suggest dialogue</button>
-</section><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><div id="aiSettings" hidden>
+</section><details id="campaignHistory"><summary>Earlier narration <span id="campaignHistoryCount"></span></summary><div id="campaignHistoryList"></div></details></div></section><section id="campaignCompanion" hidden><div class="campaign-persona" id="campaignPersona"></div><section class="campaign-card" id="partySharing" hidden>
+<label><input type="checkbox" id="partyOpt"> Share this character with the GM</label>
+<p class="subtle">Show name, species, class, subclass, level, HP and AC on the host’s party list for this session. Sent over unencrypted local Wi-Fi. Separate from AI settings.</p>
+<span id="partyStatus" role="status"></span></section><div id="aiSettings" hidden>
 <p class="subtle" id="aiHost"></p>
 <label class="shareLine"><input id="aiConsent" type="checkbox"><strong>Allow AI suggestions for this session</strong></label>
 <p class="subtle">Share up to three published scenes and your current character build with the host and AI over unencrypted home Wi-Fi. Includes stats, skills, equipment, spells, resources, effects and ability cards, including custom cards.</p>
@@ -989,6 +992,7 @@ function eventMarkup(e,current=false){const label=campaignPreview?'Sample scene 
 function campaignReadingHistory(){return Boolean($('campaignHistory').open||($('campaignTrayContent').scrollTop||0)>40||$('campaignHistory').contains?.(document.activeElement))}
 function campaignText(id,text){const node=$(id);if(node.textContent!==text)node.textContent=text}
 function refreshCampaignFeedUI(){
+ queueMicrotask(syncParty);
  const latest=latestCampaignEvent(),active=campaignPreview||(campaignHosted&&Boolean(campaignHost.session)&&['live','reconnecting','error','connecting'].includes(campaignHost.state));
  const showLatest=active&&latest,viewNarrative=campaignView==='narrative',state=campaignHost.state;
  const status=campaignHosted?({connecting:'Connecting to campaign…',live:'Connected · '+(campaignHost.session?.campaign||'Campaign')+(latest?'':' · Waiting for the first scene'),reconnecting:'Reconnecting · displayed scenes may be stale',ended:'Session ended',error:'Connection error'}[state]):campaignPreview?'Demo preview · no server or AI':'Standalone · not connected';
@@ -1076,6 +1080,7 @@ function journalCard(entry){
  return card;
 }
 function showJournal(){
+ queueMicrotask(syncParty);
  if(journalOwner===c)return;$('aiReaction').checked=false;
  journalOwner=c;
  stopPersonal();
@@ -1286,6 +1291,41 @@ $('campaignSuggest').addEventListener('click',()=>campaignHosted?personalSuggest
 $('companionFocus').addEventListener('change',()=>{const p=companionPreferences(),focus=$('companionFocus').value;c.companionPrefs={...p,focus:['balanced','dialogue','rules'].includes(focus)?focus:'balanced'};campaignSuggestion=null;if(p.mode==='auto'&&campaignPreview)sampleSuggestion();refreshCampaignUI();save()});
 $('companionNotes').addEventListener('input',()=>{c.companionPrefs={...companionPreferences(),notes:$('companionNotes').value.slice(0,1500)};save()});
 
+let partyOwner=null,partyLast='',partyTime=0,partyBusy=false;
+function syncParty(){
+ const session=campaignHost.session,opt=$('partyOpt'),status=$('partyStatus');
+ const allowed=session?.capabilities?.party===true&&!campaignBridge&&campaignHosted;
+ $('partySharing').hidden=!allowed;
+ if(!allowed||partyOwner&&(partyOwner.character!==c||partyOwner.player!==session.player_id)){
+   opt.checked=false;
+ }
+ if(partyBusy)return;
+ if(!opt.checked&&!partyOwner)return;
+ if(opt.checked&&!partyOwner)partyOwner={character:c,player:session.player_id,conn:lanConnection};
+ const owner=partyOwner,sharing=opt.checked;
+ const clean=x=>Array.from(String(x||'').trim()).slice(0,60).join('');
+ const data=sharing?{name:clean(c.name)||'New adventurer',species:clean(c.species),className:clean(c.className),
+   subclass:clean(c.subclass),level:Number(c.level)||1,hp:pos(c.hp),maxHP:Math.max(1,pos(c.maxHP)),ac:ac()}:{};
+ const body=JSON.stringify(data);
+ if(sharing&&body===partyLast&&Date.now()-partyTime<10000)return;
+ partyBusy=true;
+ status.textContent=sharing?'Updating…':'Stopping…';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ const request=owner.conn?lanRequest(owner.conn,'party',controller.signal,data):
+   fetch('/api/v1/party',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+     signal:controller.signal,redirect:'error',body}).then(r=>{if(!r.ok)throw Error()});
+ request.then(()=>{
+   partyLast=body;partyTime=Date.now();
+   status.textContent=sharing?'Shared with the GM':'Sharing off';
+ }).catch(()=>{status.textContent=sharing?'Could not update. Retrying…':'Updates stopped. Previous details expire in 30 seconds.'})
+ .finally(()=>{
+   clearTimeout(timer);partyBusy=false;
+   if(!sharing){partyOwner=null;partyLast=''}
+   if(opt.checked!==sharing)syncParty();
+ });
+}
+$('partyOpt').onchange=syncParty;
+setInterval(syncParty,2000);
 render();
 
 function unpackInvite(input){
