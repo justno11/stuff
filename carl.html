@@ -89,8 +89,8 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #activation{overflow-wrap:anywhere;color:#ffce8e}
 #panel summary{cursor:pointer;color:#ffbe68}
 @media(max-width:850px){#hot{grid-template-columns:repeat(5,minmax(0,1fr))}#hot button{padding:4px 2px}#hot span{font-size:10px}}
-</style>
-<header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
+#build label{margin:10px 0}#build select{display:block;width:100%;max-width:none}#build h3{color:#ffb554;margin:6px 0}#build p{font-size:14px}#build output{display:block;margin:8px 0}.wizStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:6px}.wizStats input{padding:6px 2px;text-align:center}#build .row{margin-top:16px;border-top:1px solid #424651;padding-top:8px;justify-content:flex-end}</style>
+<header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
 <nav></nav><div id=roundbar class=row></div><dialog id=toolsheet></dialog><div id=hotTitle class=row><b>HOTLIST</b><button id="hotHelp">How to use</button><small id=held></small><button id=hotUndo hidden>Undo Hotlist</button></div><div id=hot></div><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
@@ -807,6 +807,8 @@ function wallet(){
  })
 }
 const presets=[
+ ['Ice Blast',9,207,'40 ft · ice',8],
+ ['Frost Scar',2,205,'Melee · ice',4],
  ['Dirt Clod',1,204,'100 ft · bludgeoning',2],
  ['Fire Fingers',3,205,'Melee · fire',4],
  ['Lightning Bolt',15,208,'100 ft · electric',10],
@@ -844,6 +846,173 @@ function syncSpells(){
  }
 }
 
+const ancestry=[
+ ['Human',135,[2,2,2,2,2],{},4,0,'Gain 1 Favor per level-up. Spend Favor for Con-based DR. Check p. 135 for daily untrained checks, floor advancement and debuff removal.'],
+ ['Cat',130,[-3,0,2,4,1],{'Cat-like Reflexes':3,'Slice Attack':2},2,0,'Animal. Darkvision and advantage on Cat-like Reflexes. Halve the first nine hits each day. Dogs and beasts deal double damage.'],
+ ['Classic Dwarf',132,[0,2,4,0,-2],{Endurance:2},4,0,'Darkvision. Crafting skills can reach 20. Disadvantage on Charisma checks involving elves or fairies.'],
+ ['Fathom Dwarf',133,[2,0,3,0,0],{Engineering:3,'Dumpster Diving':2,Salvage:2},4,0,'Advantage on earth and stone checks. Lizard companion projects light in a 15 ft cone.'],
+ ['Night Elf',134,[0,3,0,3,0],{'Acute Ears':3,'Hide in Shadows':3},4,0,'Darkvision. Advantage hiding in shadows at night. Daily shadow Taunt at floor rank without stat. Hide in Shadows and one craft can reach 20.'],
+ ['Igneous',135,[4,-2,6,0,-2],{Endurance:1},5,3,'Fire immunity, ice vulnerability. Inventory access costs one health slot except Hotlist. Track manually. Burrow, breathe underwater and see p. 135 for fire burst, speed and stealth rules.'],
+ ['Tigran',138,[2,0,0,3,-4],{Ambush:2,'Cat-like Reflexes':2,'Slice Attack':2},4,1,'Darkvision. Double melee damage on surprise actions. Disadvantage on fine Dexterity skills. Move increased by 10 ft.'],
+ ['Bune',139,[0,3,-2,2,0],{'Determine Value':3,Fabricate:3,Negotiation:3},4,0,'Alien. Combat critical hits earn 1 Popularity. Review flight and Dexterity at level 50.']
+]
+const vocations=[
+ ['Boring Ol’ Barbarian',144,[6,0,5,0,0],{Endurance:2,Intimidate:1},3,2,'Rage adds one melee damage per missing health slot.'],
+ ['Gladiator',144,[3,0,3,0,3],{Performance:2,Intimidation:2,'Attack of Opportunity':1},2,1,'Rage adds one melee damage per empty slot. One weapon skill can reach 20. After a kill, try Performance once per combat for Popularity.'],
+ ['Boring Ol’ Fighter',150,[2,0,2,0,0],{Dodge:3},5,0,'Access all weapon guilds and receive a free training coupon each floor.'],
+ ['Sword and Boarder',151,[2,-2,2,2,0],{'Shield Block':5,'Attack of Opportunity':2,Catcher:2},3,0,'Desperado Club access. Choose an edged weapon skill.'],
+ ['Blizzardmancer',153,[-2,4,0,3,0],{Aiming:2,'Ice Blast':4,'Frost Scar':4},0,0,'Ice resistance. Aiming works with single-target ice spells. Prepare your two spells on the Hotlist.'],
+ ['Boring Ol’ Rogue',156,[0,1,0,1,1],{Stealth:3,Dagger:2,'Detect Trap':2,Dodge:2,Lockpicking:2,Ambush:1},0,0,'Darkvision and Desperado Club access. Each melee weapon kill earns gold equal to the floor number.']
+]
+function wizard(){
+ const d=popup('Build a crawler · Floor 3','<div id="build"></div>')
+ const host=$('build'),form=document.createElement('form');host.append(form)
+ let step=0,source=-1,r=0,v=0,base=[6,3,5,4,2],points=[0,0,0,0,0],mode='Standard array',data={},favor=0
+ function node(tag,text='',root=form){const el=document.createElement(tag);el.textContent=text;root.append(el);return el}
+ function field(label,key,values,initial,fn,root=form){
+ const l=node('label',label,root),el=node(values?'select':'input','',l)
+ el.setAttribute('aria-label',label);if(values)values.forEach((x,i)=>el.add(new Option(x,String(i))))
+ el.value=data[key]??initial
+ el[values?'onchange':'oninput']=()=>{data[key]=el.value;fn?.(el.value)}
+ return el
+ }
+ function btn(label,fn,parent=form){let b=button(parent,label,fn);b.type='button';return b}
+ const sign=x=>x>0?'+'+x:String(x)
+ function drawStep(){
+ form.replaceChildren();d.scrollTop=0
+ const race=ancestry[r],job=vocations[v]
+ node('small','STEP '+(step+1)+' OF 4    /    LEVEL 10')
+ node('h3',['Starting point','Race & class','Spend 27 points','Review crawler'][step])
+ const error=node('output');error.setAttribute('role','alert')
+ function fail(t){error.textContent=t;error.scrollIntoView({block:'nearest'})}
+ let validate=()=>true
+ if(!step){
+ node('p','Start at the third floor, or carry over a tutorial character before level points, race and class bonuses. Your originals stay untouched.')
+ const origin=field('Starting sheet','src',['Fresh crawler',...list.map((o,i)=>o.Name||'Crawler '+(i+1))],0,x=>{
+ source=+x-1;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
+ base=o?stats.map(k=>num(o[k+' base'])):[6,3,5,4,2];mode=o?'Tutorial scores':'Standard array';points.fill(0);drawStep()
+ })
+ list.forEach((o,i)=>{if(num(o.Floor)>=3||o.Class?.trim()){origin.options[i+1].disabled=true;origin.options[i+1].text+=' (already advanced)'}})
+ field('New crawler name','name',null,'')
+ node('h4',mode+' · p. 109')
+ const grid=node('div');grid.className='wizStats'
+ stats.forEach((k,i)=>{
+ const l=node('label',k.slice(0,3).toUpperCase(),grid),el=node('input','',l)
+ el.type='number';el.value=base[i];el.min=1;el.readOnly=mode==='Rolled scores';el.oninput=()=>base[i]=+el.value
+ })
+ if(source<0){
+ node('small','Assign 2, 3, 4, 5 and 6 once each, or roll in order. Ones reroll automatically.')
+ if(mode!=='Rolled scores')btn('Roll starting scores',()=>{base=stats.map(()=>die(5)+1);mode='Rolled scores';drawStep()})
+ }
+ node('p','Tutorial checklist · pp. 115–127. Resolve your background, ten starting skills, tutorial rank rolls, six experiences and loot with the GM. You can finish those on the sheet.')
+ validate=()=>{
+ if(source>=0&&origin.options[source+1].disabled)return fail('Choose a tutorial character without a class.')
+ if(!data.name?.trim())return fail('Give your new crawler a name.')
+ if(base.some(x=>!Number.isSafeInteger(x)||x<1))return fail('Enter all five positive starting scores.')
+ if(mode==='Standard array'&&[...base].sort().join()!=='2,3,4,5,6')return fail('Use each standard score exactly once.')
+ return true}
+ }
+ if(step===1){
+ node('p','Choose from your GM’s offers. These presets cover a selection of the book. Special abilities are recorded as reminders.')
+ function describe(a){
+ node('small','p. '+a[1]+' · '+a[2].map((x,i)=>x?stats[i].slice(0,3)+' '+sign(x):'').filter(Boolean).join(' · ')+(a[5]?' · DR +'+a[5]:''))
+ node('p',a[6]);node('small',Object.entries(a[3]).map(([k,n])=>k+' +'+n).join(' · '))
+ }
+ field('Race','race',ancestry.map(a=>a[0]),r,x=>{r=+x;drawStep()});describe(race)
+ if(r===1)field('Cat prerequisite','cat',['Confirm eligibility…','Already a Cat on entry'],0)
+ if(r===2)for(const n of [1,2])field('Crafting skill '+n+' (+3)','craft'+n,null,'')
+ field('Class','job',vocations.map(a=>a[0]),v,x=>{v=+x;drawStep()});describe(job)
+ if(job[4])field((v===3?'Edged weapon':'Weapon')+' skill (+'+job[4]+')','weapon',null,'')
+ if(v===2)for(let i=0;i<2;i++)field('Bonus skill '+(i+1)+' (+2)','pick'+i,fighter,i)
+ if(v===5)field('Rogue prerequisite','club',['Confirm eligibility…','No Club Vanquisher access'],0)
+ validate=()=>{
+ if(r===1&&data.cat!=='1')return fail('Only an existing Cat may choose Cat.')
+ if(r===2&&(!data.craft1?.trim()||!data.craft2?.trim()||norm(data.craft1)===norm(data.craft2)))return fail('Choose two different crafting skills.')
+ if(job[4]&&!data.weapon?.trim())return fail('Enter your weapon skill.')
+ if(v===2&&num(data.pick0)===num(data.pick1??1))return fail('Choose two different bonus skills.')
+ if(v===5&&data.club!=='1')return fail('Rogue requires no Club Vanquisher access.')
+ return true}
+ }
+ if(step===2){
+ node('p','Add level points to permanent scores. Final includes both race and class. Keep every final score above zero.')
+ const grid=node('div');grid.className='wizStats'
+ for(const t of ['Stat','Start','Points','Bonus','Final'])node('small',t,grid)
+ const totals=[]
+ stats.forEach((k,i)=>{
+ node('b',k.slice(0,3),grid);node('span',base[i],grid)
+ const el=node('input','',grid);el.type='number';el.min=0;el.max=27;el.value=points[i];el.setAttribute('aria-label',k+' points')
+ el.oninput=()=>{points[i]=+el.value;recalc()}
+ node('span',sign(race[2][i]+job[2][i]),grid);totals.push(node('b','',grid))
+ })
+ const left=node('output')
+ function recalc(){left.textContent=(27-points.reduce((a,b)=>a+b,0))+' points left';finals().forEach((n,i)=>totals[i].textContent=n)}
+ recalc()
+ btn('Spread evenly',()=>{points=[5,5,5,5,5];for(let n=0;n<2;n++){let f=finals();points[f.indexOf(Math.min(...f))]++}drawStep()})
+ btn('Reset',()=>{points.fill(0);drawStep()})
+ field('Main attack AI Favor rating · p. 115','rating',['0','1','2'],0,x=>{favor=0;drawStep()})
+ btn(favor?'AI Favor · '+favor:'Roll AI Favor',()=>{if(!favor){favor=die(2)+(num(data.rating)>0?die(2):0)+(num(data.rating)>1?die(2):0);drawStep()}})
+ validate=()=>{
+ if(points.some(x=>!Number.isInteger(x)||x<0)||points.reduce((a,b)=>a+b,0)!==27)return fail('Spend exactly 27 whole points.')
+ if(finals().some(x=>x<1))return fail('Raise any final score below 1.')
+ if(!favor)return fail('Roll AI Favor first.')
+ return true}
+ }
+ function finals(){return base.map((x,i)=>x+points[i]+race[2][i]+job[2][i])}
+ function norm(t){return t.trim().toLowerCase()}
+ const fighter=['Aiming','Attack of Opportunity','Catcher','Shield Block','Zone of Control']
+ let draft
+ if(step===3){
+ draft=source<0?{}:structuredClone(list[source])
+ for(const key of ['round','actions','timer','undoHP','evading','potionRound'])delete draft[key]
+ Object.assign(draft,{Name:data.name.trim(),Race:race[0],Class:job[0],Level:'10',Floor:'3',Size:String(race[4]),'AI favor':String(favor),Move:String((num(draft.Move)||20)+(r===6?10:0)),'DR buffs':String(num(draft['DR buffs'])+race[5]+job[5])})
+ node('h4',draft.Name+' · '+race[0]+' / '+job[0])
+ finals().forEach((x,i)=>{
+ const k=stats[i],delta=num(draft[k+' enhanced'])?num(draft[k+' enhanced'])-base[i]:0
+ draft[k+' base']=String(x)
+ if(delta)draft[k+' enhanced']=String(Math.max(1,x+delta));else delete draft[k+' enhanced']
+ })
+ draft.Mana=String(draft['Intelligence enhanced']||draft['Intelligence base'])
+ const cha=base[4]+points[4]
+ draft.Popularity=String(2*(1+[3,6,10,20,50,100,150,200,300].filter(t=>cha>=t).length))
+ node('p',stats.map((k,i)=>k.slice(0,3)+' '+finals()[i]).join(' · '))
+ node('small','Size '+draft.Size+' · DR buffs +'+draft['DR buffs']+' · Favor '+favor+' · Popularity '+draft.Popularity+' · Full mana '+draft.Mana)
+ draft.Skills??=[];draft.Attacks??=[]
+ node('h4','Granted ranks · cap 10')
+ function grant(name,n){
+ name=name.trim()
+ let x=draft.Skills.find(x=>norm(x.Skill||'')===norm(name))
+ if(!x){x={Skill:name};draft.Skills.push(x)}
+ const before=num(x.Rank);x.Rank=String(Math.min(10,before+n))
+ node('div',name+' · '+before+' + '+n+' → '+x.Rank+(before+n>10?' (capped)':''))
+ if(v===4&&['Ice Blast','Frost Scar'].includes(name)){
+ const [,cost,p,desc,sides]=presets.find(a=>a[0]===name)
+ Object.assign(x,{kind:'Spell',preset:name,cost:String(cost),Stat:'Int','Check type':'Attack spell',Limits:desc+' · p. '+p,sid:x.sid||crypto.randomUUID(),attackRef:x.attackRef||crypto.randomUUID()})
+ if(!draft.Attacks.some(a=>a.aid===x.attackRef))draft.Attacks.push({Attack:name,aid:x.attackRef,sid:x.sid,hitStat:'Int',damageStat:'Int',Effects:x.Limits})
+ }
+ }
+ for(const [a,k] of [[race,'Racial abilities'],[job,'Class abilities']]){
+ draft[k]??=[];draft[k].push({Ability:a[0]+' · p. '+a[1],Description:a[6]})
+ for(const [name,n] of Object.entries(a[3]))grant(name,n)
+ }
+ if(r===2){grant(data.craft1,3);grant(data.craft2,3)}
+ if(job[4])grant(data.weapon,job[4])
+ if(v===2){grant(fighter[num(data.pick0)],2);grant(fighter[num(data.pick1??1)],2)}
+ draft.Notes=(draft.Notes||'')+'\nFloor 3 • Review tutorial skills, six experiences and loot (pp. 115–127). Check skill stats, prepare Hotlist and confirm ability exceptions with GM.'
+ node('p','Adds a separate crawler. Review the tutorial checklist in Journal and situational benefits in Abilities. Active race or class effects need manual tracking.')
+ }
+ const controls=node('div');controls.className='row'
+ if(step)btn('Back',()=>{step--;drawStep()},controls)
+ const next=node('button',step===3?'Create crawler':'Continue',controls);next.className='on'
+ form.onsubmit=e=>{e.preventDefault();if(!validate())return
+ if(step<3){step++;drawStep();return}
+ try{localStorage.setItem(key,JSON.stringify([...list,draft]))}catch{return fail('Insufficient browser storage. Export your characters before making space.')}
+ d.close();add(draft)}
+ }
+ drawStep()
+}
+$('wizard').onclick=wizard
+
 draw()
 </script></html>
+
 
