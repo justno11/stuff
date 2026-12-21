@@ -75,11 +75,25 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #lesson .pair strong{color:#a9d6fa}
 #lesson mark{background:#f4bd6c;color:#171510}
 @media(max-width:440px){#toolsheet:has(#findRule){padding:0 9px 12px}#guidebar nav button{font-size:12px}}
+
+#hot{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+#hot button{display:grid;grid-template-columns:auto 1fr;gap:2px 4px;padding:4px 6px;min-width:0;background:#191c23}
+#hot button.filled{border-color:#c68c46}
+#hot button:hover{background:#35303a;color:white}
+#hot span{font-size:11px;color:#b7c3cd}
+#hot span:nth-child(2){grid-column:1/-1;grid-row:2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#ffe4bb;font-size:14px}
+#hot span:last-child{text-align:right;color:#87dbc7}
+#hotTitle{font-size:12px;color:#ffb554;gap:12px;margin:4px 0}
+#hotTitle button{padding:2px 6px;font-size:12px}
+#readyPick{display:block;width:100%;max-width:100%}
+#activation{overflow-wrap:anywhere;color:#ffce8e}
+#panel summary{cursor:pointer;color:#ffbe68}
+@media(max-width:850px){#hot{grid-template-columns:repeat(5,minmax(0,1fr))}#hot button{padding:4px 2px}#hot span{font-size:10px}}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
-<nav></nav><div id=roundbar class=row></div><dialog id=toolsheet></dialog><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
+<nav></nav><div id=roundbar class=row></div><dialog id=toolsheet></dialog><div id=hotTitle class=row><b>HOTLIST</b><button id="hotHelp">How to use</button><small id=held></small><button id=hotUndo hidden>Undo Hotlist</button></div><div id=hot></div><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
 <footer><b>Dice</b><button onclick="roll('d20')">d20</button><input id=dice aria-label="Dice expression" value="2d6+1"><button onclick="roll($('dice').value)">Roll</button><output id=result aria-live=polite></output></footer>
 <small>Combat tracker charges Attack, Evade and self-Heal. Spend other actions manually. Linked attack mods are additional bonuses. Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
@@ -93,7 +107,7 @@ const tabs=[
 ['Abilities',['Racial abilities','Ability|Uses|*Description',1],['Class abilities','Ability|Uses|*Description',1],['Sponsors','Sponsor|*Benefits',3]],
 ['Companions',['Pet','Pet name|Pet level|Pet health %|Pet size|Pet move|Pet DR|Pet evade|'+stats.map(s=>'Pet '+s).join('|')+'|*Pet attacks|*Special'],['Mount / vehicle','Vehicle|Vehicle health %|Vehicle size|Vehicle move|Vehicle DR|Occupants|*Vehicle accessories|*Vehicle attacks']],
 ['Journal',['Hotlist','Popularity|*Past trauma|*Loose ends|*Regrets|*Notes'],['Personal space','Tier|*Amenities'],['Connections','Deity|*Clubs, societies, guilds'],['Important things I’ve killed','*Kill record'],['Session log','Session|*Reflection',1]]]
-function save(){syncGear();try{localStorage.setItem(key,JSON.stringify(list));$('status').textContent='Saved locally'}catch{$('status').textContent='Storage full — export now'}}
+function save(){syncGear();if(typeof hotUndo!=='undefined'&&hotUndo&&hotUndo.after!==JSON.stringify(c))$('hotUndo').hidden=true;try{localStorage.setItem(key,JSON.stringify(list));$('status').textContent='Saved locally'}catch{$('status').textContent='Storage full — export now'}}
 function button(parent,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;parent.append(b);return b}
 function score(stat){
  for(const suffix of [' enhanced',' base']){
@@ -190,6 +204,7 @@ function equipment(parent,obj,k){
  pick.value=obj[ref]||''
  if(pick.options.length===1){pick.options[0].text='None available';pick.disabled=true}
  if(obj[ref])l.classList.add('worn')
+ if(c.round&&k==='Hands / holding'){pick.disabled=true;pick.title='Use the Hotlist to swap during combat'}
  pick.onchange=()=>{
   if(pick.value)obj[ref]=pick.value
   else{delete obj[ref];delete obj[k]}
@@ -228,7 +243,7 @@ const parts=board.querySelectorAll('g')
  hint.textContent=(c.Inventory||[]).some(stock)?'Only available copies appear. Unequip to free an item for another slot.':'Add items in Inventory to equip gear.'
  s.append(hint)
 }
-function refresh(){
+function refresh(){hotRender()
  document.querySelectorAll('[data-skillmod]').forEach((el,i)=>{let skill=c.Skills[i],stat=statName(skill.Stat);el.readOnly=!!stat||playing;el.value=stat?modifier(stat):skill.Modifier||''})
  document.querySelectorAll('[data-field]').forEach(el=>{
   const k=el.dataset.field,v=computed(k)
@@ -312,6 +327,13 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(name==='Attacks'){
  const linked=()=>c.Skills?.find(x=>x.sid&&x.sid===o.sid)
  button(a,'To hit',()=>{
+ if(c.round){
+ const refs=hotSources().filter(v=>v.x.attackRef&&v.x.attackRef===o.aid)
+ if(refs.length&&!refs.some(v=>v.type==='Weapon'&&v.x.uid===c['Hands / holding link'])){
+ const n=hotKeys.findIndex(k=>refs.some(v=>v.id===c[k]))
+ if(n>=0)return hotOpen(n)
+ return alert('Retrieve this attack’s item or spell into your Hotlist first.')
+ }}
  let skill=linked(),rank=num(skill?skill.Rank:o.Rank),stat=o.hitStat||statName(skill?.Stat)
  check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?modifier(stat):0),rank===0,()=>{if(!spend())return false;if(skill)skill.marked='yes';return true},o)
  })
@@ -325,6 +347,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(linked()){let r=a.querySelectorAll('input')[1];r.value=linked().Rank||0;r.readOnly=true}
  a.append(links)
  }
+ if(['Skills','Inventory'].includes(name))hotConfig(a,o,name==='Skills')
  if(name==='Skills'){
  button(a,o.marked?'Marked ✓':'Mark',()=>{o.marked=o.marked?'':'yes';save();draw()})
  if(o.marked)button(a,'Advance',()=>{
@@ -397,6 +420,7 @@ function recovery(){
  const d=popup('Recovery · pp. 93–96','<p>Check healing restrictions and clear applicable conditions in your notes.</p>')
  for(let [name,h,m] of [['Heal · 2 mana, self',2,-2],['Receive 1 slot',1,0],['Safe hour',1,5],['Short rest · 2 hours',5,Math.floor(mana()/2)],['Long rest · 8 hours',10,mana()],['Full day · 30 hours',10,mana()]]){
  button(d,name,()=>{
+ if(m<0&&c.round&&!hotKeys.some(k=>c[k]==='heal'))return alert('Retrieve Heal into the Hotlist first.')
  if(m<0&&(!health()||num(c.Mana)<2||health()===100||!spend()))return
  setHP(health()+10*h);c.Mana=String(Math.min(mana(),num(c.Mana)+m));delete c.undoHP;d.close();updateGame(name+' · '+health()+'% health')
  }).disabled=m<0&&(!health()||num(c.Mana)<2||health()===100)
@@ -423,6 +447,8 @@ function roundBar(){
  for(const end of [false,true])button(bar,end?'End combat':'Next round',()=>{
  if(!confirm('Resolve cleanup effects first. '+(end?'End combat?':'Reset actions for next round?')))return
  if(!health())setHP(0,true)
+ if(end)delete c.potionRound
+ for(const x of [...(c.Inventory||[]),...(c.Skills||[])])if(num(x.wait)>0)x.wait=String(num(x.wait)-1)
  delete c.undoHP;delete c.evading;c.actions='2';c.round=end?'':String(num(c.round)+1);updateGame(end?'Combat ended':'GM declares attacks')
  })
 }
@@ -451,6 +477,7 @@ function check(name,bonus,untrained=false,pay=()=>true,attack=null){
  $('verdict').textContent=text;e.target.disabled=true
  if(attack)attack.outcome=result
  updateGame(text)
+ if(pay.hot&&hotUndo){hotUndo.after=JSON.stringify(c);hotRender()}
  if(attack)button(d,'Resolve damage',()=>damageRoll(attack))
  })
 }
@@ -567,6 +594,140 @@ $('file').onchange=async e=>{try{let {dcc,c:x}=JSON.parse(await e.target.files[0
  for(let [, ...gs] of tabs)for(let [k,,l] of gs)if(l&&k in x&&!Array.isArray(x[k]))throw Error()
  add(x)}catch{alert('Choose a Carl sheet JSON export.')}e.target.value=''}
 window.onbeforeprint=()=>{draw(true);document.querySelectorAll('textarea').forEach(t=>t.style.height=t.scrollHeight+'px')};window.onafterprint=()=>draw()
+const hotKeys=Array.from({length:10},(_,i)=>'ready'+i)
+$('hotHelp').onclick=()=>popup('Hotlist · pp. 98–99, 111–112',`<h3>Before combat</h3><p>In Edit mode open Inventory for items or Skills for known spells. Expand Hotlist settings and select a category. Set spell rank, stat and mana cost, including zero for a free spell. Use a separate inventory row for each scroll rank or variant.</p><p>For an attack, create a named attack on the main sheet first, then link it in Hotlist settings. Enter any extra effects, target or timing restrictions in Limits.</p><p>Tap an empty slot to prepare. Drag slots or use Move to rearrange them for free. Preparing gear grants no bonuses.</p><h3>During combat</h3><p>Retrieve spends one action. Using that slot costs another. A prepared weapon can swap and attack in one action. A missed attack still costs the action and resources.</p><p>Heal can interrupt before damage. Potions are safe every other round. Round cooldowns tick at cleanup. Check range, targets and manual effects with the GM.</p><p>Undo Hotlist reverses the last activation before other changes. Adjust stock, mana and remaining cooldown rounds in Edit mode for GM corrections.</p>`)
+let hotUndo
+function hotSources(){
+ const items=(c.Inventory||[]).filter(x=>x.Item?.trim()).map(x=>({id:'i'+x.uid,name:x.Item,x,type:x.kind||'Item'}))
+ const spells=(c.Skills||[]).filter(x=>x.Skill?.trim()&&x.kind==='Spell').map(x=>({id:'s'+(x.sid??=crypto.randomUUID()),name:x.Skill,x,type:'Spell'}))
+ return [{id:'heal',name:'Heal',type:'Spell',x:{Rank:'1',cost:'2',restore:'2',Notes:'Self only · Interrupt or turn · restore two slots. Pages 111–112.'}},...spells,...items]
+}
+function available(h){
+ if(!h)return 0
+ if(h.type==='Spell')return 1
+ return Math.max(0,stock(h.x)-locations().filter(([o,k])=>o[k+' link']===h.x.uid).length)
+}
+function hotCost(h){return h.type==='Spell'?num(h.x.cost)+(h.x.surcharge==='Yes'?1:0):0}
+function hotLabel(h){
+ const left=num(h.x.wait)
+ return left?'Wait '+left+' rounds':h.type==='Spell'?hotCost(h)+' MP':(h.type==='Scroll'?'R'+(h.x.Rank||'?')+' ':'')+'×'+Math.min(999,available(h))
+}
+function hotRender(){
+ if(!c.hotVersion){c.hotVersion='1';c.ready0='heal'}
+ const bar=$('hot');bar.replaceChildren()
+ const sources=hotSources()
+ hotKeys.forEach((k,i)=>{
+ const h=sources.find(v=>v.id===c[k])
+ const b=button(bar,'',()=>hotOpen(i),h?'filled':'')
+ b.title=h?h.name+' · '+hotLabel(h):'Prepare slot '+(i+1)
+ b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/plain',String(i))
+ b.ondragover=e=>e.preventDefault()
+ b.ondrop=e=>{e.preventDefault();const n=e.dataTransfer.getData('text/plain');if(/^[0-9]$/.test(n))hotMove(+n,i)}
+ for(let text of [String(i+1),h?h.name:c[k]?'Missing':'+',h?hotLabel(h):'']){
+ const span=document.createElement('span');span.textContent=text;b.append(span)
+ }
+ })
+ $('held').textContent='Held · '+(c['Hands / holding']||'Empty')
+ $('hotUndo').hidden=!hotUndo||hotUndo.owner!==c||hotUndo.after!==JSON.stringify(c)
+}
+function hotMove(i,j){
+ const a=hotKeys[i],b=hotKeys[j];[c[a],c[b]]=[c[b]||'',c[a]||''];save();hotRender()
+}
+function hotCommit(before,text){
+ save();draw();hotUndo={owner:c,before,after:JSON.stringify(c)};hotRender();message(text)
+}
+$('hotUndo').onclick=()=>{
+ if(hotUndo?.owner!==c||hotUndo.after!==JSON.stringify(c))return
+ c=list[idx]=JSON.parse(hotUndo.before);hotUndo=null;updateGame('Hotlist change undone')
+}
+function hotConfig(a,o,skill){
+ const info=document.createElement('details');info.className='wide'
+ info.innerHTML='<summary>Hotlist settings</summary><div class="grid"></div>';a.append(info)
+ const grid=info.lastChild
+ function choice(k,title,choices){
+ const l=document.createElement('label'),sel=document.createElement('select')
+ l.textContent=title;for(let v of choices)sel.add(new Option(v,v))
+ sel.value=o[k]||choices[0];sel.onchange=()=>{o[k]=sel.value;save();info.remove();hotConfig(a,o,skill);a.lastElementChild.open=true;hotRender()};l.append(sel);grid.append(l)
+ }
+ choice('kind','Category',skill?['Skill','Spell']:['Item','Consumable','Potion','Scroll','Weapon'])
+ if(skill&&o.kind!=='Spell')return
+ if(skill)choice('surcharge','Non-favored +1 mana',['No','Yes'])
+ if(o.kind==='Scroll')fields(grid,'Rank|Stat',o)
+ fields(grid,(skill?'cost|':'')+'restore|cooldown|wait|*Limits',o)
+ for(const l of grid.querySelectorAll('label')){
+ const titles={cost:'Mana cost',restore:'Heal slots',cooldown:'Cooldown (rounds)',wait:'Rounds left',Limits:'Range, target, other limits'}
+ if(titles[l.firstChild.textContent])l.firstChild.textContent=titles[l.firstChild.textContent]
+ }
+ let link=document.createElement('select');link.add(new Option('No attack linked',''))
+ for(const v of c.Attacks||[])if(v.Attack)link.add(new Option(v.Attack,v.aid??=crypto.randomUUID()))
+ link.value=o.attackRef||'';link.onchange=()=>{o.attackRef=link.value;save()};grid.append(link)
+}
+function hotOpen(i){
+ const k=hotKeys[i],sources=hotSources(),h=sources.find(x=>x.id===c[k])
+ const d=popup('Hotlist '+(i+1)+' · '+(h?.name||'Prepare'),'<p id="balance"></p><div id="activation"></div><hr><label>Inventory or known spell<select id="readyPick"></select></label><p id="prepHint"></p>')
+ $('balance').textContent=(c.round?c.actions+' actions left · ':'Outside combat · ')+(c.Mana||0)+' mana · '+$('held').textContent
+ const pick=$('readyPick')
+ pick.add(new Option('Choose an entry',''))
+ for(const v of sources){
+ const n=available(v),used=hotKeys.some(key=>c[key]===v.id)
+ const opt=new Option(v.name+' · '+v.type+' · '+hotLabel(v)+(used?' · prepared':''),v.id)
+ opt.disabled=used||!n||n>999;pick.add(opt)
+ }
+ $('prepHint').textContent='Configure items in Inventory and spells in Skills → Hotlist settings. Each stack holds up to 999. Split larger stacks into separate inventory rows.'
+ const prep=button(d,(c.round?'Retrieve · 1 action':'Prepare')+(h?' & replace':''),()=>{
+ const v=sources.find(z=>z.id===pick.value)
+ if(!v||!available(v)||available(v)>999||hotKeys.some(key=>c[key]===v.id))return
+ const before=JSON.stringify(c)
+ if(c.round&&!spend())return
+ c[k]=v.id;d.close();hotCommit(before,v.name+' prepared')
+ })
+ prep.disabled=true;pick.onchange=()=>prep.disabled=!pick.value
+ if(!c[k])return
+ const move=document.createElement('select');move.setAttribute('aria-label','Move to slot');move.add(new Option('Move to…',''))
+ hotKeys.forEach((_,j)=>{if(i!==j)move.add(new Option('Slot '+(j+1),String(j)))})
+ move.onchange=()=>{if(move.value!==''){hotMove(i,+move.value);d.close()}};d.append(move)
+ button(d,'Remove',()=>{let before=JSON.stringify(c);delete c[k];d.close();hotCommit(before,'Unprepared')})
+ if(!h)return
+ const x=h.x,act=$('activation'),cost=hotCost(h),heal=num(x.restore),weapon=h.type==='Weapon',spell=h.type==='Spell',scroll=h.type==='Scroll'
+ const attack=(c.Attacks||[]).find(a=>a.aid&&a.aid===x.attackRef)
+ const details=document.createElement('p')
+ details.textContent=[h.type,hotLabel(h),x.Rank?'Rank '+x.Rank:'',heal?'Heal '+heal+' slots · interrupt eligible':'',x.Notes,x['Notes & upgrades'],x.Limits,attack?'Attack · '+attack.Attack+' · '+attack.Dice:'',x.cooldown?'Cooldown '+x.cooldown+' rounds':''].filter(Boolean).join(' · ')
+ act.append(details)
+ let reason=heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
+ if(reason){act.append(reason);return}
+ function activate(hit){
+ const sick=h.type==='Potion'&&c.round&&c.potionRound&&num(c.round)-num(c.potionRound)<2
+ if(sick&&!confirm('Potion sickness risk. Using this now causes Poisoned for 15 seconds. Continue?'))return
+ function pay(){
+ const before=JSON.stringify(c)
+ if(!spend())return false
+ if(cost)c.Mana=String(num(c.Mana)-cost)
+ if(heal>0){setHP(health()+10*Math.floor(heal));delete c.undoHP}
+ if(weapon){
+ const old=c['Hands / holding link']
+ c['Hands / holding link']=x.uid;c['Hands / holding']=x.Item
+ c[k]=old?'i'+old:''
+ }else if(['Potion','Scroll','Consumable'].includes(h.type)){
+ x.Quantity=String(stock(x)-1)
+ if(!available(h))delete c[k]
+ }
+ if(h.type==='Potion'&&c.round)c.potionRound=c.round
+ if(sick)c.Debuffs=[c.Debuffs,'Poisoned · 15 seconds'].filter(Boolean).join('\n')
+ if(num(x.cooldown)>0)x.wait=String(Math.floor(num(x.cooldown)))
+ if(hit&&spell)x.marked='yes'
+ hotCommit(before,h.name+' used');return true
+ }
+ if(!hit){if(pay())d.close();return}
+ const skill=c.Skills?.find(v=>v.sid&&v.sid===attack.sid)
+ const rank=num(spell||scroll?x.Rank:skill?skill.Rank:attack.Rank)
+ const stat=attack.hitStat||statName(x.Stat||skill?.Stat)
+ pay.hot=true;check(h.name,rank+num(attack['Hit mod'])+(stat?modifier(stat):0),!rank,pay,attack)
+ }
+ const price=c.round?' · 1 action':''
+ if(attack)button(act,(weapon?'Swap & attack':'Cast & attack')+price,()=>activate(true),'on')
+ if(!attack||weapon)button(act,(weapon?'Ready in hand':spell||scroll?'Cast':'Use')+price,()=>activate(false),'on')
+}
+
 draw()
 </script></html>
 
