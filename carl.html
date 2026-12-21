@@ -114,7 +114,33 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #build .catalog p{font-size:14px;padding:7px;margin:0;border-bottom:1px solid #39414f}
 #build .catalog strong{color:#ffbe68}
 #build .profile select,#build .choose select{font-size:16px;font-weight:600;padding:9px}
-#build .origin{border:1px solid #384451;background:#1b2029;border-radius:8px;margin:10px 0;padding:10px}#build .origin label{display:block;color:#cbd6e1;margin:6px 0}#build .origin input[type=checkbox]{width:auto;margin-right:8px;accent-color:#ffb554}#build .origin h4{margin:0;color:#ffbe68}#build .origin select{max-width:100%}#build .origin output{font-size:14px}#build .origin summary{cursor:pointer}#build .origin input{font-size:16px}#toolsheet .itemGrid{grid-template-columns:1fr 1fr;gap:10px}#toolsheet label{min-width:0}#toolsheet .itemGrid select,#toolsheet .origin select,#toolsheet .origin input{display:block;width:100%;max-width:none;margin:4px 0}#toolsheet .origin{margin:12px 0}#toolsheet .origin label{display:block;margin:8px 0}#toolsheet .lootCard{padding:10px 12px;background:#202530;border-left:3px solid #dfab5f;margin:10px 0;border-radius:6px}#toolsheet .lootCard strong{color:#ffc777}#toolsheet .origin h4{color:#ffc777;margin:6px 0}#panel .itemMeta{grid-column:1/-1;overflow-wrap:anywhere;color:#9fdcca}#panel .inventoryActions{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}#toolsheet select{min-width:0}#gearSummary{font-size:12px;color:#9edacb}#gearSummary:not(:empty){margin:6px 0}#panel article[data-tier]{border-left:3px solid var(--tier,#556170)}#panel article[data-tier] .itemMeta,.lootCard strong{color:var(--tier,#9fdcca)!important}[data-tier=Bronze]{--tier:#e9a47a}[data-tier=Silver]{--tier:#d3ddec}[data-tier=Gold]{--tier:#ffce67}[data-tier=Platinum]{--tier:#92edff}#toolsheet .itemGrid{margin:8px 0}#toolsheet .itemGrid input{margin-top:5px}#itemEdit textarea{min-height:74px}#gearSummary{max-height:80px;overflow:auto}#toolsheet .origin label select{max-width:100%}#toolsheet:has(#spellFind){width:min(660px,100vw)}#spellFind{position:sticky;top:44px;background:#111318;z-index:1;padding:6px 0}#spellFind .row{gap:3px}#spellFind select{max-width:44%}#spellRows{margin-top:12px}#spellRows section{margin:8px 0;padding:12px}#spellRows p{margin:7px 0;font-size:14px}#spellRows strong{font-size:18px;color:#ffbc66}#spellRows b{margin-left:auto;color:#9de8d5}#spellRows input{width:62px}#spellRows button{margin-left:auto}.knownSpell{color:#87dbc7;margin-top:8px}#spellRows small{line-height:1.5}</style>
+#build .origin{border:1px solid #384451;background:#1b2029;border-radius:8px;margin:10px 0;padding:10px}#build .origin label{display:block;color:#cbd6e1;margin:6px 0}#build .origin input[type=checkbox]{width:auto;margin-right:8px;accent-color:#ffb554}#build .origin h4{margin:0;color:#ffbe68}#build .origin select{max-width:100%}#build .origin output{font-size:14px}#build .origin summary{cursor:pointer}#build .origin input{font-size:16px}#toolsheet .itemGrid{grid-template-columns:1fr 1fr;gap:10px}#toolsheet label{min-width:0}#toolsheet .itemGrid select,#toolsheet .origin select,#toolsheet .origin input{display:block;width:100%;max-width:none;margin:4px 0}#toolsheet .origin{margin:12px 0}#toolsheet .origin label{display:block;margin:8px 0}#toolsheet .lootCard{padding:10px 12px;background:#202530;border-left:3px solid #dfab5f;margin:10px 0;border-radius:6px}#toolsheet .lootCard strong{color:#ffc777}#toolsheet .origin h4{color:#ffc777;margin:6px 0}#panel .itemMeta{grid-column:1/-1;overflow-wrap:anywhere;color:#9fdcca}#panel .inventoryActions{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}#toolsheet select{min-width:0}#gearSummary{font-size:12px;color:#9edacb}#gearSummary:not(:empty){margin:6px 0}#panel article[data-tier]{border-left:3px solid var(--tier,#556170)}#panel article[data-tier] .itemMeta,.lootCard strong{color:var(--tier,#9fdcca)!important}[data-tier=Bronze]{--tier:#e9a47a}[data-tier=Silver]{--tier:#d3ddec}[data-tier=Gold]{--tier:#ffce67}[data-tier=Platinum]{--tier:#92edff}#toolsheet .itemGrid{margin:8px 0}#toolsheet .itemGrid input{margin-top:5px}#itemEdit textarea{min-height:74px}#gearSummary{max-height:80px;overflow:auto}#toolsheet .origin label select{max-width:100%}#toolsheet:has(#spellFind){width:min(660px,100vw)}#spellFind{position:sticky;top:44px;background:#111318;z-index:1;padding:6px 0}#spellFind .row{gap:3px}#spellFind select{max-width:44%}#spellRows{margin-top:12px}#spellRows section{margin:8px 0;padding:12px}#spellRows p{margin:7px 0;font-size:14px}#spellRows strong{font-size:18px;color:#ffbc66}#spellRows b{margin-left:auto;color:#9de8d5}#spellRows input{width:62px}#spellRows button{margin-left:auto}.knownSpell{color:#87dbc7;margin-top:8px}#spellRows small{line-height:1.5}
+.battle article.grid.strikeCard{display:block;position:relative;padding:10px;border:1px solid #393e47;border-radius:9px;background:#16191f}
+.strikeLine,.strikeOptions{display:grid;gap:8px;align-items:end}
+.strikeLine{grid-template-columns:minmax(100px,1.7fr) 72px minmax(90px,1fr) 94px 94px;padding-right:32px}
+.strikeLine>*{min-width:0}
+.strikeOptions{grid-template-columns:1fr .65fr .76fr 1fr .65fr 1.5fr;margin-top:7px}
+.strikeOptions select,.strikeOptions input,.battle .strikeOptions textarea{width:100%;height:32px;margin:3px 0 0;min-height:0;display:block;font:14px system-ui;max-width:none}
+.strikeOptions textarea{resize:vertical}
+.strikeOptions label:last-child{grid-column:auto/-1}
+.strikeLine .skillSource{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#9addd5;align-self:end;padding:7px 5px}
+.strikeLine button.skillSource:hover{color:#121619}
+.strikeRoll{display:grid;gap:3px;text-align:center;align-self:center}
+.strikeRoll small{color:#ffca85;font:12px monospace;overflow-wrap:anywhere}
+.strikeRoll button{background:#313943}
+.strikeRoll button:hover{background:#ffb554}
+.battle .strikeCard button.removeAttack{position:absolute;right:5px;top:5px;padding:0;color:#ff8780;font:23px/28px system-ui;width:30px;height:30px;background:transparent;border:0}
+.battle .strikeCard button.removeAttack:hover{background:#69252d;color:white}
+.play .strikeLine{grid-template-columns:1fr 110px 110px;padding:0;align-items:center}
+.strikeName{overflow-wrap:anywhere;color:#fff}
+.strikeCard details{font-size:13px;color:#cad0dc;white-space:pre-wrap;overflow-wrap:anywhere}
+.strikeCard summary{cursor:pointer;color:#ffbf68}
+#skillChoices{display:grid;gap:3px;max-height:55dvh;overflow:auto;margin:10px 0}
+#skillChoices button{display:flex;justify-content:space-between;text-align:left;gap:10px;align-items:center;margin:0;overflow-wrap:anywhere}
+#skillChoices small{flex:none;color:inherit}
+@media(max-width:1100px){.strikeOptions{grid-template-columns:repeat(5,minmax(0,1fr))}.battle .strikeCard .strikeOptions label:last-child{grid-column:1/-1}.strikeLine{grid-template-columns:1fr 64px 1fr 78px 78px}}
+@media(max-width:640px){.strikeLine{grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);padding-right:26px}.strikeLine .skillSource{grid-row:2;grid-column:1}.strikeLine label:first-child{grid-column:span 2}.strikeLine .strikeRoll{grid-row:2}.strikeOptions{grid-template-columns:repeat(2,minmax(0,1fr))}.strikeOptions label:nth-child(3){grid-column:1/-1}.play .strikeLine{grid-template-columns:1fr 76px 76px}.strikeRoll small{font-size:11px}}
+@media(max-width:640px){.battle .strikeCard .strikeOptions{grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr) minmax(0,1fr)}.battle .strikeCard .strikeOptions label:nth-child(3){grid-column:3;grid-row:1}.battle .strikeCard .strikeOptions label:last-child{grid-column:3;grid-row:2}.battle .strikeOptions select{padding:3px;font-size:13px}.battle .strikeCard .strikeOptions label:nth-child(3):last-child{grid-row:1}.battle .strikeLine .skillSource{align-self:center}} </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
@@ -271,6 +297,7 @@ const parts=board.querySelectorAll('g')
  s.append(hint)
 }
 function refresh(){hotRender()
+ document.querySelectorAll('.strikeCard').forEach(a=>a.refreshAttack?.())
  document.querySelectorAll('[data-skillmod]').forEach((el,i)=>{let skill=c.Skills[i],stat=statName(skill.Stat);el.readOnly=!!stat||playing;el.value=stat?modifier(stat):skill.Modifier||''})
  document.querySelectorAll('[data-field]').forEach(el=>{
   const k=el.dataset.field,v=computed(k)
@@ -338,6 +365,9 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  bar.innerHTML='<input style="width:82px" aria-label="Incoming damage" placeholder="Damage" type="number" min="0" step="1" id="incoming"><select aria-label="Damage adjustment" id="resist"><option value="1">Normal</option><option value=".5">Resist ½</option><option value="2">Vulnerable ×2</option><option value="0">Immune</option><option value="raw">Final damage</option></select>'
  button(bar,'Preview hit',damage)
  }
+ if(name==='Attacks'&&!playing){
+ const hint=document.createElement('small');hint.textContent='Type a rank or link a skill. Hit uses rank + stat + bonus. Damage uses its own dice and stat. Rank 0 rolls with disadvantage (pp. 173–176).';s.append(hint)
+ }
  if(name==='Conditions')s.className='wide'
  if(target===$('panel')&&(groups.length===1||name.startsWith('Gear ·'))){
  s.querySelector('h2').remove();s.classList.add('solo')
@@ -371,6 +401,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(held&&playing&&o.weaponSkill)a.querySelector('input').value=held.Item===o.weaponSkill?held.Item:held.Item+' ('+o.weaponSkill+')'
  const linked=()=>c.Skills?.find(x=>x.sid&&x.sid===o.sid)
  const hitButton=button(a,'To hit',()=>{
+ if(!linked()&&!a.querySelector('input[type=number]')?.checkValidity()&&!playing)return
  if(o.weaponSkill){
  const equipped=c.Inventory?.find(x=>x.uid===c['Hands / holding link'])
  const gear=hotSources().filter(x=>x.type==='Weapon'&&x.x.attackRef===o.aid)
@@ -398,19 +429,12 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(n>=0)return hotOpen(n)
  return alert('Retrieve this attack’s item or spell into your Hotlist first.')
  }}
- let skill=linked(),rank=skill?ranks(skill):num(o.Rank),stat=o.hitStat||statName(skill?.Stat)
+ let skill=linked(),rank=skill?ranks(skill):num(o.Rank),stat=statName(o.hitStat)||statName(skill?.Stat)
  check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?modifier(stat):0),rank===0,()=>{if(!spend())return false;if(skill)skill.marked='yes';return true},o)
  })
  hitButton.dataset.attackId=o.aid||''
- if(!effectOnly(o))button(a,'Damage',()=>damageRoll(o))
- const links=document.createElement('div');links.className='links edit'
- for(const [k,title,choices] of [['sid','Manual rank',(c.Skills||[]).filter(x=>x.Skill).map(x=>[x.sid??=crypto.randomUUID(),x.Skill])],['hitStat','Hit: skill / manual',stats.map(x=>[x,'Hit + '+x])],['damageStat','No damage stat',stats.map(x=>[x,'Damage + '+x])]]){
- let sel=document.createElement('select');sel.add(new Option(title,''));sel.title=title
- for(let [v,t] of choices)sel.add(new Option(t,v))
- sel.value=o[k]||'';sel.onchange=()=>{o[k]=sel.value;save();draw()};links.append(sel)
- }
- if(linked()){let r=a.querySelectorAll('input')[1];r.value=ranks(linked());r.readOnly=true}
- a.append(links)
+ const dmg=effectOnly(o)?null:button(a,'Damage',()=>damageRoll(o))
+ styleAttack(a,o,linked(),hitButton,dmg,held)
  }
  if(name==='Inventory'){
  a.dataset.tier=o.quality||'Mundane';const meta=document.createElement('small');meta.className='itemMeta';meta.textContent=[worn().includes(o)?'Equipped':'',itemSummary(o)].filter(Boolean).join(' · ');a.append(meta)
@@ -428,6 +452,9 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  delete o.marked;updateGame('d20 '+r+' · Rank '+(o.Rank||0))
  })
  }
+ if(name==='Skills'&&o.removedAttack)button(a,'Restore attack',()=>{
+ const old=JSON.parse(o.removedAttack);o.attackRef=old.aid;delete o.removedAttack;c.Attacks??=[];c.Attacks.push(old);save();draw()
+ })
  if(name==='Skills'&&o.sid&&c.Attacks?.some(x=>x.weaponSkill&&x.sid===o.sid))button(a,'Attack',()=>{
  const move=c.Attacks.find(x=>x.weaponSkill&&x.sid===o.sid)
  $('drawer').close();Array.from(main.querySelectorAll('[data-attack-id]')).find(el=>el.dataset.attackId===move.aid)?.click()
@@ -442,7 +469,17 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(/passive/i.test(o['Check type'])||(!rank&&/spell/i.test(o['Check type'])))return alert('Passive skills normally have no check. Untrained spells require a scroll.')
  check(o.Skill||'Skill',rank+(stat?modifier(stat):num(o.Modifier)),!rank,()=>{o.marked='yes';return true})
  })
- button(a,'Remove',()=>{if(confirm('Remove this entry?')){rows.splice(i,1);save();draw()}},'edit')
+ if(name==='Attacks'){
+ const remove=button(a,'×',()=>{
+ if(!confirm('Remove '+(o.Attack||'this attack')+'? Linked items and skills will remain.'))return
+ for(const x of [...(c.Skills||[]),...(c.Inventory||[])])if(o.aid&&x.attackRef===o.aid){
+ if(x.kind==='Spell')x.removedAttack=JSON.stringify(o)
+ delete x.attackRef
+ }
+ rows.splice(i,1);save();draw()
+ },'edit removeAttack')
+ remove.title='Remove attack';remove.setAttribute('aria-label','Remove attack')
+ }else button(a,'Remove',()=>{if(confirm('Remove this entry?')){rows.splice(i,1);save();draw()}},'edit')
  })
  if(limit===1||rows.length<limit)button(s,'+ Add '+({Inventory:'item',Skills:'skill',Attacks:'attack','Class abilities':'class ability','Racial abilities':'racial ability',Sponsors:'sponsor',Accessories:'accessory'}[name]||'entry'),()=>{rows.push({});save();draw()
  const root=$('drawer').open?$('panel'):main
@@ -585,6 +622,103 @@ function rankBonus(rank){
  if(rank<18)return die(8)+die(8)
  return die(10)+die(rank===20?10:8)
 }
+function chooseAttackSkill(o){
+ const d=popup('Link an attack skill','<p>Use the rank and stat from Skills. Your attack will update when that rank changes. For a custom attack, enter a rank directly instead.</p><input type="search" id="skillSearch" placeholder="Search by skill or stat" aria-label="Search skills"><div id="skillChoices"></div>')
+ const candidates=(c.Skills||[]).filter(s=>s.Skill?.trim()&&s.kind!=='Spell'&&!/passive/i.test(s['Check type']||'')).sort((a,b)=>a.Skill.localeCompare(b.Skill))
+ function render(){
+ const list=$('skillChoices');list.replaceChildren()
+ const q=$('skillSearch').value.toLowerCase().trim()
+ for(const x of candidates){
+ if(![x.Skill,x.Stat,statName(x.Stat)].join(' ').toLowerCase().includes(q))continue
+ const b=button(list,x.Skill,()=>{
+ o.sid=x.sid??=crypto.randomUUID()
+ if(statName(x.Stat))o.hitStat=''
+ o.Attack||=x.Skill
+ delete o.outcome;d.close();save();draw()
+ })
+ const info=document.createElement('small');info.textContent=(statName(x.Stat)||'Choose stat')+' · Rank '+ranks(x);b.append(info)
+ }
+ if(!list.children.length)list.textContent=q?'No matches. Try another name or stat.':'No eligible skills yet. Add one in Skills or enter a rank on this attack. Spells use their own Hotlist links.'
+ }
+ $('skillSearch').oninput=render;render()
+ if(o.sid)button(d,'Use manual rank',()=>{
+ const skill=c.Skills?.find(x=>x.sid===o.sid)
+ if(skill){o.Rank=String(ranks(skill));o.hitStat||=statName(skill.Stat)||''}
+ delete o.sid;delete o.outcome;d.close();save();draw()
+ })
+}
+function styleAttack(a,o,skill,hit,damage,held){
+ const [name,rank,hitBonus,damageBonus,dice,effects]=a.querySelectorAll('label')
+ const entry=l=>l.querySelector('input,textarea')
+ const fixed=skill&&(skill.kind==='Spell'||o.weaponSkill)
+ const main=document.createElement('div'),settings=document.createElement('div')
+ main.className='strikeLine';settings.className='strikeOptions'
+ a.classList.add('strikeCard');a.replaceChildren(main)
+ const title=entry(name).value
+ entry(name).placeholder='Attack name'
+ const r=entry(rank)
+ r.type='number';r.min=0;r.max=20;r.inputMode='numeric';r.placeholder='0'
+ if(skill){r.value=ranks(skill);r.readOnly=true;rank.firstChild.textContent='Linked rank'}
+ else{
+ const original=r.oninput
+ r.oninput=()=>{if(r.value!=='')r.value=Math.max(0,Math.min(20,Math.floor(num(r.value))));original()}
+ }
+ if(playing){
+ const heading=document.createElement('div');heading.className='strikeName'
+ const label=document.createElement('strong');label.textContent=title||'Unnamed attack';heading.append(label)
+ const sub=document.createElement('small');sub.textContent=[skill?.Skill!==title?skill?.Skill:'','Rank '+(r.value||0)].filter(Boolean).join(' · ');heading.append(sub);main.append(heading)
+ }else{
+ main.append(name,rank)
+ if(fixed){
+ const source=document.createElement('small');source.className='skillSource';source.textContent=skill.Skill;source.title='Rank follows this entry in Skills.';main.append(source)
+ }else{
+ const link=button(main,skill?'↗ '+skill.Skill:'Link skill',()=>chooseAttackSkill(o),'skillSource')
+ link.title=skill?'Change skill or switch to manual rank':'Choose an existing skill, or type a rank directly.'
+ }
+ }
+ function action(b,label){
+ const group=document.createElement('div');group.className='strikeRoll';group.append(b)
+ const formula=document.createElement('small');group.append(formula);main.append(group)
+ b.setAttribute('aria-label',label);return formula
+ }
+ const h=action(hit,'To hit'),g=damage?action(damage,'Damage'):null
+ function statChoice(k,label){
+ const l=document.createElement('label');l.textContent=label
+ const sel=document.createElement('select');sel.setAttribute('aria-label',label)
+ sel.add(new Option(k==='hitStat'&&statName(skill?.Stat)?'Skill · '+statName(skill.Stat):'None',''))
+ stats.forEach(t=>sel.add(new Option(t,t)))
+ sel.value=statName(o[k])||''
+ sel.onchange=()=>{o[k]=sel.value;delete o.outcome;save();recalc()}
+ l.append(sel);settings.append(l)
+ }
+ if(!playing){
+ a.append(settings)
+ statChoice('hitStat','Hit stat')
+ hitBonus.firstChild.textContent='Hit bonus';entry(hitBonus).placeholder='0';settings.append(hitBonus)
+ if(damage){
+ dice.firstChild.textContent='Base dice';entry(dice).placeholder='e.g. 1d6';settings.append(dice)
+ statChoice('damageStat','Damage stat')
+ damageBonus.firstChild.textContent='Dmg bonus';entry(damageBonus).placeholder='0';settings.append(damageBonus)
+ }
+ settings.append(effects)
+ }else if(o.Effects){
+ const info=document.createElement('details'),summary=document.createElement('summary'),text=document.createElement('div')
+ summary.textContent='Effects';text.textContent=o.Effects;info.append(summary,text);a.append(info)
+ }
+ function recalc(){
+ const n=skill?ranks(skill):num(o.Rank),stat=statName(o.hitStat)||statName(skill?.Stat)
+ const mod=stat?modifier(stat):0
+ h.textContent='d20 '+signed(n+mod+num(o['Hit mod']))+(n===0?' · Disadv.':'')
+ hit.title='Rank '+n+' · '+(stat||'Stat')+' '+signed(mod)+' · Other '+signed(num(o['Hit mod']))+' · p. 176'
+ if(g){
+ const bonus=num(o['Damage mod'])+(o.damageStat?modifier(statName(o.damageStat)||o.damageStat):0)+num(held?.extraDamage)
+ g.textContent=o.Dice?o.Dice+(bonus?' '+signed(bonus):''):'Set dice'
+ damage.title='Base dice + damage stat + bonuses. Add rank dice only when explicitly granted (p. 176).'
+ }
+ }
+ a.refreshAttack=recalc;recalc()
+}
+
 function effectOnly(a){
  const x=c.Skills?.find(x=>x.kind==='Spell'&&x.attackRef&&x.attackRef===a.aid)
  return x&&Object.hasOwn(spellInfo,x.Skill)&&!spellDice[x.Skill]&&!a.Dice
@@ -602,7 +736,7 @@ function damageRoll(o){
  if($('rankDie').checked&&rank>=16&&num(c.Floor)<6)return alert('Rank 16+ benefits require floor 6.')
  const extraDie=$('rankDie').checked?rankBonus(rank):0
  const equipped=worn().find(x=>x.kind==='Weapon'&&x.attackRef&&x.attackRef===o.aid)
- const value=num(equipped?.extraDamage)+extraDie+dice.reduce((a,b)=>a+b,0)*(o.Attack==='Magic Missile'&&rank>=15?3:1)+num(m[3])+num(o['Damage mod'])+(o.damageStat?modifier(o.damageStat):0)+(type==='Amazing Success'?num(c.Floor):0)
+ const value=num(equipped?.extraDamage)+extraDie+dice.reduce((a,b)=>a+b,0)*(o.Attack==='Magic Missile'&&rank>=15?3:1)+num(m[3])+num(o['Damage mod'])+(o.damageStat?modifier(statName(o.damageStat)||o.damageStat):0)+(type==='Amazing Success'?num(c.Floor):0)
  message(type+' · ['+dice.join(', ')+']'+(extraDie?' + '+extraDie+' rank':'')+' → '+value+' damage'+(type==='Amazing Success'&&equipped?.enchantment?' · '+equipped.enchantment:''));delete o.outcome;save();d.close()
  })
 }
@@ -794,7 +928,7 @@ function hotOpen(i){
  const details=document.createElement('p')
  details.textContent=[h.type,hotLabel(h),x.Rank?'Rank '+x.Rank:'',heal?'Heal '+heal+' slots · interrupt eligible':'',x.Notes,x['Notes & upgrades'],x.Limits,attack?'Attack · '+attack.Attack+(attack.Dice?' · '+attack.Dice:''):'',x.cooldown?'Cooldown '+x.cooldown+' rounds':''].filter(Boolean).join(' · ')
  act.append(details)
- let reason=x.fullMana==='yes'&&(!mana()||num(c.Mana)>=mana())?'No mana to restore':heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
+ let reason=x.removedAttack&&!attack?'Restore this attack in Skills before casting.':x.fullMana==='yes'&&(!mana()||num(c.Mana)>=mana())?'No mana to restore':heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
  if(reason){act.append(reason);return}
  function activate(hit){
  if(x.upgradeTarget&&!c.Inventory?.some(z=>z.uid===x.upgradeTarget&&stock(z)))return alert('The upgrade target is missing.')
@@ -838,7 +972,7 @@ function hotOpen(i){
  if(attack.weaponSkill&&!weaponCheck(attack))return
  const skill=c.Skills?.find(v=>v.sid&&v.sid===attack.sid)
  const rank=spell||scroll?num(x.Rank):skill?ranks(skill,weapon?x:null):num(attack.Rank)
- const stat=attack.hitStat||statName(x.Stat||skill?.Stat)
+ const stat=statName(attack.hitStat)||statName(x.Stat||skill?.Stat)
  pay.hot=true;check(h.name,rank+num(attack['Hit mod'])+(stat?modifier(stat,weapon?x:null):0),!rank,pay,attack)
  }
  const price=c.round?' · 1 action':''
