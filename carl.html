@@ -259,7 +259,7 @@ function refresh(){hotRender()
  $('evadeTotal').value='d20 '+(evade<0?'−':'+')+' '+Math.abs(evade)
  $('drTotal').value=(+c.Armor||0)+(+c['DR buffs']||0)
  }}
-function draw(all=false){syncGear()
+function draw(all=false){syncGear();syncSpells()
  c.Move??='20';c.Step??='10';if(c.Race?.toLowerCase()==='human')c.Size??='4'
  if(!health()&&c.timer==null)c.timer=String(modifier('Constitution'))
  roundBar()
@@ -285,6 +285,8 @@ function draw(all=false){syncGear()
  function render(groups,target){
  for(let [name,spec,limit] of groups){
  let s=document.createElement('section');(target||(stats.includes(name)?rail:battle)).append(s);s.innerHTML='<h2>'+name+'</h2>'
+ if(name==='Inventory')button(s,'Gold · '+num(c.gold),wallet)
+ if(name==='Skills')button(s,'Learn spell',spellPanel)
  if(name==='Vitals'){
 s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:13px system-ui;text-transform:none;letter-spacing:0"></output>'
  let t=document.createElement('div');t.id='track';s.append(t)
@@ -327,7 +329,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(name==='Attacks'){
  const linked=()=>c.Skills?.find(x=>x.sid&&x.sid===o.sid)
  button(a,'To hit',()=>{
- if(c.round){
+ if(c.round||hotSources().some(v=>v.type==='Spell'&&v.x.attackRef&&v.x.attackRef===o.aid)){
  const refs=hotSources().filter(v=>v.x.attackRef&&v.x.attackRef===o.aid)
  if(refs.length&&!refs.some(v=>v.type==='Weapon'&&v.x.uid===c['Hands / holding link'])){
  const n=hotKeys.findIndex(k=>refs.some(v=>v.id===c[k]))
@@ -358,7 +360,12 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  delete o.marked;updateGame('d20 '+r+' · Rank '+(o.Rank||0))
  })
  }
- if(name==='Skills')button(a,'Check',()=>{
+ if(name==='Skills'&&o.kind==='Spell')button(a,'Cast',()=>{
+ const index=hotKeys.findIndex(k=>c[k]==='s'+o.sid)
+ if(index<0)return alert('Prepare this spell from a Hotlist slot first.')
+ $('drawer').close();hotOpen(index)
+ })
+ else if(name==='Skills')button(a,'Check',()=>{
  let stat=statName(o.Stat),rank=num(o.Rank)
  if(/passive/i.test(o['Check type'])||(!rank&&/spell/i.test(o['Check type'])))return alert('Passive skills normally have no check. Untrained spells require a scroll.')
  check(o.Skill||'Skill',rank+(stat?modifier(stat):num(o.Modifier)),!rank,()=>{o.marked='yes';return true})
@@ -422,6 +429,9 @@ function recovery(){
  button(d,name,()=>{
  if(m<0&&c.round&&!hotKeys.some(k=>c[k]==='heal'))return alert('Retrieve Heal into the Hotlist first.')
  if(m<0&&(!health()||num(c.Mana)<2||health()===100||!spend()))return
+ if(h>=5)delete c['status Minor Injury']
+ if(h===10)for(const k of ['Fatigued','Major Injury','Long-Term Minor Injury'])delete c['status '+k]
+ if(name.startsWith('Full day'))delete c['status Long-Term Major Injury']
  setHP(health()+10*h);c.Mana=String(Math.min(mana(),num(c.Mana)+m));delete c.undoHP;d.close();updateGame(name+' · '+health()+'% health')
  }).disabled=m<0&&(!health()||num(c.Mana)<2||health()===100)
  }
@@ -435,6 +445,8 @@ function spend(){
 function roundBar(){
  const bar=$('roundbar');bar.replaceChildren()
  button(bar,'Quick rules',guide,'on')
+ const marked=Object.keys(effects).filter(active)
+ button(bar,'Conditions'+(marked.length?' · '+marked.join(', '):''),statusPanel)
  button(bar,'Recovery',recovery)
  if(c.undoHP)button(bar,'Undo hit',()=>{const [p,t]=JSON.parse(c.undoHP);c['Health %']=String(p);c.timer=t??undefined;delete c.undoHP;updateGame('Hit undone')})
  if(!health())bar.append(num(c.timer)?'Dying · '+c.timer+' left':'Dead')
@@ -466,12 +478,16 @@ function check(name,bonus,untrained=false,pay=()=>true,attack=null){
  if(!health())return alert('Dying crawlers cannot act.')
  const f=num(c.Floor)
  let d=popup(name+' · d20 '+(bonus>=0?'+':'')+bonus,`<div class="grid"><label>Difficulty<input type=number id=dc placeholder="Hidden"></label><label>Other bonus<input type=number id=extra value=0></label><label>Advantage sources<input type=number min=0 id=adv value=0></label><label>Disadvantage sources<input type=number min=0 id=dis value="${untrained?1:0}"></label></div><p>Physical dice optional. Enter one die, or two when advantage or disadvantage remains.</p><input id=manual placeholder="e.g. 4 16"><p id=verdict></p>`)
+ const adverse=Number(!!active('Stunned'))+Number(!!active('Shit-Faced'))+Number(!!attack&&!!active('Terrified'))
+ $('extra').value=-penalty();$('dis').value=num($('dis').value)+adverse
+ if(penalty()||adverse)d.querySelector('p').prepend('Conditions included in the bonus and disadvantage fields. Adjust for exceptions. ')
  if(f)for(const [k,v] of [['Stat',10+f],['Unopposed',10+2*f],['Opposed / mob',10+f]])button(d,k,()=>{let x=k==='Opposed / mob'?prompt('Opposing modifier, if known'):0;if(x!==null)$('dc').value=v+num(x)})
  button(d,'Roll check',e=>{
  let side=Math.sign(num($('adv').value)-num($('dis').value)),count=side?2:1
  let dice=$('manual').value.trim()?$('manual').value.trim().split(/[, ]+/).map(Number):Array.from({length:count},()=>die(20))
  if(dice.length!==count||dice.some(x=>!Number.isInteger(x)||x<1||x>20))return $('verdict').textContent='Enter '+count+' valid d20 result(s).'
  if(!pay())return
+ delete c['status Stunned']
  let raw=side>0?Math.max(...dice):Math.min(...dice),total=raw+bonus+num($('extra').value),result=outcome(raw,total,$('dc').value)
  let text='['+dice.join(', ')+'] → '+raw+' → '+total+' · '+result
  $('verdict').textContent=text;e.target.disabled=true
@@ -702,6 +718,12 @@ function hotOpen(i){
  const before=JSON.stringify(c)
  if(!spend())return false
  if(cost)c.Mana=String(num(c.Mana)-cost)
+ let notice=h.name+' used'
+ if(['Heal Self','Heal Others'].includes(x.preset)){
+ const rank=num(x.Rank),n=rank>=15&&x.preset==='Heal Self'?10:rank>=10?die(6)+die(6):rank>=5?die(6):die(4)
+ if(x.preset==='Heal Self'){setHP(health()+10*n);delete c.undoHP}
+ notice=x.preset+' · '+n+' healing slots'
+ }
  if(heal>0){setHP(health()+10*Math.floor(heal));delete c.undoHP}
  if(weapon){
  const old=c['Hands / holding link']
@@ -715,7 +737,7 @@ function hotOpen(i){
  if(sick)c.Debuffs=[c.Debuffs,'Poisoned · 15 seconds'].filter(Boolean).join('\n')
  if(num(x.cooldown)>0)x.wait=String(Math.floor(num(x.cooldown)))
  if(hit&&spell)x.marked='yes'
- hotCommit(before,h.name+' used');return true
+ hotCommit(before,notice);return true
  }
  if(!hit){if(pay())d.close();return}
  const skill=c.Skills?.find(v=>v.sid&&v.sid===attack.sid)
@@ -726,6 +748,100 @@ function hotOpen(i){
  const price=c.round?' · 1 action':''
  if(attack)button(act,(weapon?'Swap & attack':'Cast & attack')+price,()=>activate(true),'on')
  if(!attack||weapon)button(act,(weapon?'Ready in hand':spell||scroll?'Cast':'Use')+price,()=>activate(false),'on')
+}
+
+const effects={
+'Blinded':'Sight-based skill rolls have disadvantage. Clears after the next round.',
+'Blood Trail':'Cleanup · 1d6 + floor per stack. Bandage or First Aid to stop.',
+'Burned':'Cleanup · 1d10 + floor fire. Spend an action on a Dex check to extinguish. Ends with combat or after 5 minutes.',
+'Drowning':'Cleanup · 1d6 + floor until your head clears the water.',
+'Dying':'At zero health the sheet tracks the countdown. Restore a slot to recover.',
+'Enraged':'Only Move or Attack for 2 rounds (20 seconds).',
+'Fatigued':'Each stack subtracts 1 from checks. Halve Move. Clear on long rest.',
+'Held':'No Move or Step. Evade still works. Incoming attacks have advantage. Escape or get released.',
+'Long-Term Major Injury':'−5 to checks. Rest a full dungeon day.',
+'Long-Term Minor Injury':'−2 to checks. Take a long rest.',
+'Major Injury':'−5 to checks until long rest. A repeat makes it long-term.',
+'Minor Injury':'−2 to checks until short rest. A repeat makes it long-term.',
+'Muted':'No speech or spellcasting. Ends with combat or after 5 minutes.',
+'Poisoned':'Cleanup · 1d8 + floor poison per stack. Use an antidote unless a specific duration applies.',
+'Paralyzed':'No actions through next round.',
+'Queasy':'Disadvantage if your next action calls for a roll. Then clear.',
+'Sepsis':'Also apply Staggered. Cleanup · 1d10 + floor poison until healed.',
+'Shit-Faced':'Disadvantage on checks for 10 minutes.',
+'Shocked':'Forfeit the next action, then clear.',
+'Sore as Shit':'Subtract 1 from rolls for an hour.',
+'Staggered':'Next action only · no Move or Step. Attacks have disadvantage.',
+'Stiff Legs':'No Step until combat ends or 5 minutes pass.',
+'Stunned':'Disadvantage on your next check, then clear.',
+'Take Down':'Prone. Incoming attacks have advantage. Spend a Step to stand.',
+'Terrified':'No Move or Step. Attack with disadvantage until you lose a slot or next round ends.',
+'The Taint':'No healing until combat ends or 5 minutes pass.',
+'Woozy':'Exclude Dex from attack and Evade checks through next round.'
+}
+const active=k=>num(c['status '+k])
+function penalty(){return active('Fatigued')+active('Sore as Shit')+2*(active('Minor Injury')+active('Long-Term Minor Injury'))+5*(active('Major Injury')+active('Long-Term Major Injury'))}
+function statusPanel(){
+ const d=popup('Conditions · p. 97','<p>Mark effects here to apply check penalties, Stunned, Shit-Faced and Terrified attack disadvantage. Other effects, movement, damage and expiry are reminders for manual resolution. Free-text notes stay separate.</p><input id="effectSearch" placeholder="Find a condition" aria-label="Find a condition"><div id="effectList"></div>')
+ for(const [k,desc] of Object.entries(effects).sort(([a],[b])=>active(b)-active(a))){
+ const card=document.createElement('section');$('effectList').append(card)
+ const h=document.createElement('strong');h.textContent=k+(active(k)?' ×'+active(k):'');card.append(h)
+ const p=document.createElement('p');p.textContent=desc;card.append(p)
+ if(k==='Dying')continue
+ function change(n){
+ if(n===2&&['Minor Injury','Major Injury'].includes(k)){c['status Long-Term '+k]='1';n=0}
+ c['status '+k]=String(n);save();draw();statusPanel()
+ }
+ if(!active(k)||['Blood Trail','Poisoned','Fatigued','Major Injury','Minor Injury'].includes(k))button(card,active(k)?'Add again':'Apply',()=>change(active(k)+1))
+ if(active(k))button(card,'Remove',()=>change(active(k)-1))
+ }
+ $('effectSearch').oninput=e=>{for(const card of $('effectList').children)card.hidden=!card.textContent.toLowerCase().includes(e.target.value.toLowerCase())}
+}
+function wallet(){
+ const d=popup('Gold · p. 99','<p id="coins"></p><label>Gold coins<input type=number id=amount min=1 step=1></label>')
+ $('coins').textContent=num(c.gold)+' available · one inventory slot'
+ for(const sign of [1,-1])button(d,sign===1?'Receive':'Spend gold',()=>{
+ const n=$('amount').valueAsNumber,total=num(c.gold)+sign*n
+ if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(total)||total<0)return $('coins').textContent='Enter a whole amount within your balance.'
+ c.gold=String(total);d.close();updateGame(total+' gold remaining')
+ })
+}
+const presets=[
+ ['Dirt Clod',1,204,'100 ft · bludgeoning',2],
+ ['Fire Fingers',3,205,'Melee · fire',4],
+ ['Lightning Bolt',15,208,'100 ft · electric',10],
+ ['Heal Critter',8,206,'Interrupt · pet or minion within 30 ft. Restore target to full manually.'],
+ ['Heal Others',6,206,'Interrupt · ally within 30 ft. Excludes self, pets and minions.'],
+ ['Heal Self',1,206,'Interrupt · self only. Separate from starting Heal.'],
+ ['Water Breathing',2,214,'Self · resolve duration from spell entry.']
+]
+function spellPanel(){
+ const d=popup('Spell setup · pp. 202–214','<p>Choose a spell your crawler has learned. Enter its rank in Skills, then prepare it from an empty Hotlist slot. Apply special upgrades and target effects from the cited page manually.</p>')
+ for(const [name,cost,page,desc,sides] of presets){
+ const row=document.createElement('section');d.append(row)
+ const title=document.createElement('strong');title.textContent=name+' · '+cost+' MP';row.append(title)
+ const p=document.createElement('p');p.textContent=desc+' · p. '+page;row.append(p)
+ const exists=c.Skills?.some(x=>x.Skill?.trim().toLowerCase()===name.toLowerCase())
+ button(row,exists?'Already known':'Add to Skills',()=>{
+ const x={Skill:name,sid:crypto.randomUUID(),kind:'Spell',Rank:'1',Stat:'Int',cost:String(cost),Limits:p.textContent,'Check type':sides?'Attack spell':'Passive spell',preset:name}
+ c.Skills??=[];c.Skills.push(x)
+ if(sides){
+ x.attackRef=crypto.randomUUID();c.Attacks??=[]
+ c.Attacks.push({Attack:name,sid:x.sid,aid:x.attackRef,hitStat:'Int',damageStat:'Int',Dice:'1d'+sides,Effects:x.Limits})
+ }
+ d.close();updateGame(name+' learned · prepare in Hotlist')
+ }).disabled=exists
+ }
+}
+function syncSpells(){
+ for(const x of c.Skills||[]){
+ const entry=presets.find(v=>v[0]===x.preset)
+ if(!entry?.[4])continue
+ const a=c.Attacks?.find(o=>o.aid&&o.aid===x.attackRef)
+ if(!a)continue
+ let rank=num(x.Rank),dice=1+Math.min(3,Math.floor(rank/5))+(rank>=5&&x.preset==='Dirt Clod'?1:0)
+ if(!a.lastDice||a.Dice===a.lastDice)a.lastDice=a.Dice=dice+'d'+entry[4]
+ }
 }
 
 draw()
