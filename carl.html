@@ -89,7 +89,16 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #activation{overflow-wrap:anywhere;color:#ffce8e}
 #panel summary{cursor:pointer;color:#ffbe68}
 @media(max-width:850px){#hot{grid-template-columns:repeat(5,minmax(0,1fr))}#hot button{padding:4px 2px}#hot span{font-size:10px}}
-#build label{margin:10px 0}#build select{display:block;width:100%;max-width:none}#build h3{color:#ffb554;margin:6px 0}#build p{font-size:14px}#build output{display:block;margin:8px 0}.wizStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:6px}.wizStats input{padding:6px 2px;text-align:center}#build .row{margin-top:16px;border-top:1px solid #424651;padding-top:8px;justify-content:flex-end}</style>
+#build label{margin:10px 0}#build select{display:block;width:100%;max-width:none}#build h3{color:#ffb554;margin:6px 0}#build p{font-size:14px}#build output{display:block;margin:8px 0}.wizStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:6px}.wizStats input{padding:6px 2px;text-align:center}#build .row{margin-top:16px;border-top:1px solid #424651;padding-top:8px;justify-content:flex-end}
+#build .methods{display:flex;gap:4px;margin:14px 0 8px;background:#0d1016;padding:4px;border-radius:9px}
+#build .methods button{flex:1;margin:0;padding:10px 2px}
+#build .deal{margin:12px 0}
+#build .deal button{margin:0;display:grid;justify-items:center;gap:5px;padding:8px 0;color:#ffbf69;background:#242932;font-size:25px;font-weight:bold;touch-action:none;user-select:none;cursor:grab}
+#build .deal small{font-weight:600;color:#d3dbe6;font-size:12px}
+#build .deal button:disabled{cursor:default;color:white;touch-action:auto}
+#build .deal button[aria-pressed=true],#build .deal button.over{background:#493822;border-color:#ffbe68;outline:1px solid #ffbe68}
+#build .deal button.drag{cursor:grabbing;position:relative;z-index:3;pointer-events:none;box-shadow:0 6px 18px #0009}
+</style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
@@ -868,6 +877,7 @@ function wizard(){
  const d=popup('Build a crawler · Floor 3','<div id="build"></div>')
  const host=$('build'),form=document.createElement('form');host.append(form)
  let step=0,source=-1,r=0,v=0,base=[6,3,5,4,2],points=[0,0,0,0,0],mode='Standard array',data={},favor=0
+ const arrayScores=base;let rolled=null
  function node(tag,text='',root=form){const el=document.createElement(tag);el.textContent=text;root.append(el);return el}
  function field(label,key,values,initial,fn,root=form){
  const l=node('label',label,root),el=node(values?'select':'input','',l)
@@ -890,24 +900,72 @@ function wizard(){
  node('p','Start at the third floor, or carry over a tutorial character before level points, race and class bonuses. Your originals stay untouched.')
  const origin=field('Starting sheet','src',['Fresh crawler',...list.map((o,i)=>o.Name||'Crawler '+(i+1))],0,x=>{
  source=+x-1;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
- base=o?stats.map(k=>num(o[k+' base'])):[6,3,5,4,2];mode=o?'Tutorial scores':'Standard array';points.fill(0);drawStep()
+ base=o?stats.map(k=>num(o[k+' base'])):rolled||arrayScores;mode=o?'Tutorial scores':rolled?'Rolled scores':'Standard array';points.fill(0);drawStep()
  })
  list.forEach((o,i)=>{if(num(o.Floor)>=3||o.Class?.trim()){origin.options[i+1].disabled=true;origin.options[i+1].text+=' (already advanced)'}})
  field('New crawler name','name',null,'')
- node('h4',mode+' · p. 109')
+ if(source>=0){
+ node('h4','Tutorial scores')
  const grid=node('div');grid.className='wizStats'
  stats.forEach((k,i)=>{
  const l=node('label',k.slice(0,3).toUpperCase(),grid),el=node('input','',l)
- el.type='number';el.value=base[i];el.min=1;el.readOnly=mode==='Rolled scores';el.oninput=()=>base[i]=+el.value
+ el.type='number';el.value=base[i];el.min=1;el.oninput=()=>base[i]=+el.value
  })
- if(source<0){
- node('small','Assign 2, 3, 4, 5 and 6 once each, or roll in order. Ones reroll automatically.')
- if(mode!=='Rolled scores')btn('Roll starting scores',()=>{base=stats.map(()=>die(5)+1);mode='Rolled scores';drawStep()})
+ }else{
+ const fixed=mode==='Standard array'
+ const toggle=node('div');toggle.className='methods';toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Starting scores')
+ for(const method of ['Standard array','Rolled scores']){
+ const b=btn(method,()=>{mode=method;base=method==='Standard array'?arrayScores:rolled||[];drawStep()},toggle)
+ b.setAttribute('aria-pressed',mode===method);b.className=mode===method?'on':'';b.disabled=!!rolled&&method==='Standard array'
+ }
+ const note=node('small',fixed?'Drag a score onto another to swap them, or select two scores.':rolled?'Scores locked in stat order · p. 109':'Roll 1d6 per stat in order, rerolling ones. Rolling locks this choice for this build.')
+ note.setAttribute('aria-live','polite')
+ const grid=node('div');grid.className='wizStats deal'
+ let chosen=-1
+ const cards=stats.map((k,i)=>{
+ const card=btn('',()=>{if(chosen<0){chosen=i;note.textContent=k+' selected. Choose another score to swap.';paint()}else swap(chosen,i)},grid)
+ card.disabled=!fixed
+ node('small',k.slice(0,3).toUpperCase(),card);node('span','',card)
+ if(fixed)card.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ const rects=cards.map(x=>x.getBoundingClientRect())
+ let moving=false
+ card.setPointerCapture(e.pointerId)
+ function target(ev){return rects.findIndex(r=>ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)}
+ card.onpointermove=ev=>{
+ const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY
+ if(!moving&&Math.hypot(dx,dy)<6)return
+ moving=true;card.classList.add('drag');card.style.transform='translate('+dx+'px,'+dy+'px)'
+ cards.forEach((x,j)=>x.classList.toggle('over',target(ev)===j))
+ }
+ card.onpointerup=card.onpointercancel=ev=>{
+ card.onpointermove=card.onpointerup=card.onpointercancel=null
+ card.classList.remove('drag');card.style.transform='';cards.forEach(x=>x.classList.remove('over'))
+ if(moving){
+ const suppress=ev=>ev.stopImmediatePropagation()
+ card.addEventListener('click',suppress,{capture:true,once:true});setTimeout(()=>card.removeEventListener('click',suppress,true),0)
+ const j=target(ev);if(j>=0&&ev.type==='pointerup')swap(i,j)
+ }
+ }
+ }
+ return card
+ })
+ function paint(){cards.forEach((card,i)=>{
+ card.lastChild.textContent=base[i]??'–';card.setAttribute('aria-label',stats[i]+' '+(base[i]??'unrolled'));card.setAttribute('aria-pressed',chosen===i)
+ })}
+ function swap(i,j){
+ ;[base[i],base[j]]=[base[j],base[i]]
+ chosen=-1;paint();cards[j].focus({preventScroll:true})
+ note.textContent=i===j?'Selection cleared.':stats[i]+' '+base[i]+' · '+stats[j]+' '+base[j]+' · swapped'
+ }
+ paint()
+ if(!fixed&&!rolled)btn('Roll starting scores',()=>{rolled=base=stats.map(()=>die(5)+1);drawStep()})
  }
  node('p','Tutorial checklist · pp. 115–127. Resolve your background, ten starting skills, tutorial rank rolls, six experiences and loot with the GM. You can finish those on the sheet.')
  validate=()=>{
  if(source>=0&&origin.options[source+1].disabled)return fail('Choose a tutorial character without a class.')
  if(!data.name?.trim())return fail('Give your new crawler a name.')
+ if(mode==='Rolled scores'&&!rolled)return fail('Roll your scores before continuing.')
  if(base.some(x=>!Number.isSafeInteger(x)||x<1))return fail('Enter all five positive starting scores.')
  if(mode==='Standard array'&&[...base].sort().join()!=='2,3,4,5,6')return fail('Use each standard score exactly once.')
  return true}
