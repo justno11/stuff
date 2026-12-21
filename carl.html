@@ -98,6 +98,22 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #build .deal button:disabled{cursor:default;color:white;touch-action:auto}
 #build .deal button[aria-pressed=true],#build .deal button.over{background:#493822;border-color:#ffbe68;outline:1px solid #ffbe68}
 #build .deal button.drag{cursor:grabbing;position:relative;z-index:3;pointer-events:none;box-shadow:0 6px 18px #0009}
+
+#build .profile{background:#1b2029;border:1px solid #39414f;padding:13px;border-radius:10px;margin-bottom:12px}
+#build .profile p{margin:6px 0;line-height:1.5}
+#build .profile h4{margin:10px 0 3px;font-size:12px;letter-spacing:.06em;color:#a7bacf;text-transform:uppercase}
+#build .perks{display:flex;gap:5px;flex-wrap:wrap}
+#build .perks span{padding:3px 7px;background:#243d39;color:#a8ead6;border-radius:5px;font-size:13px}
+#build .perks .loss{color:#ffbdab;background:#492e32}
+#build .ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:5px}
+#build .ranks div{display:flex;justify-content:space-between;gap:4px;font-size:14px;border-bottom:1px solid #333d4b;padding:4px 0}
+#build .ranks b{color:#ffbd69}
+#build .choose{border-left:3px solid #ffb554;padding:1px 12px 10px;background:#2b251f;margin-bottom:12px}
+#build .choose output{font-size:14px;line-height:1.5}
+#build .catalog{max-height:245px;overflow:auto}
+#build .catalog p{font-size:14px;padding:7px;margin:0;border-bottom:1px solid #39414f}
+#build .catalog strong{color:#ffbe68}
+#build .profile select,#build .choose select{font-size:16px;font-weight:600;padding:9px}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -971,22 +987,73 @@ function wizard(){
  return true}
  }
  if(step===1){
- node('p','Choose from your GM’s offers. These presets cover a selection of the book. Special abilities are recorded as reminders.')
- function describe(a){
- node('small','p. '+a[1]+' · '+a[2].map((x,i)=>x?stats[i].slice(0,3)+' '+sign(x):'').filter(Boolean).join(' · ')+(a[5]?' · DR +'+a[5]:''))
- node('p',a[6]);node('small',Object.entries(a[3]).map(([k,n])=>k+' +'+n).join(' · '))
+ const catalog=[["Boring Ol\u2019 Arcanist", "Arcanist", 142], ["Alchemist", "Arcanist", 142], ["Douchy Wizard School Wand-Maker", "Arcanist", 142], ["Infernocrafter", "Arcanist", 143], ["Prison Tattoo Artist", "Arcanist", 143], ["Boring Ol\u2019 Barbarian", "Barbarian", 144], ["Gladiator", "Barbarian, Bard", 144], ["Harii", "Barbarian, Rogue", 144], ["Feral Cat Berserker", "Barbarian", 144], ["Shieldmaiden", "Barbarian, Fighter", 144], ["Boring Ol\u2019 Bard", "Bard", 145], ["Artist Alley Mogul", "Bard, Merchant", 145], ["Former Child Actor", "Bard", 145], ["NecroBard", "Bard, Necromancer", 146], ["Poet Laureate", "Bard", 146], ["Professional Roadie", "Bard, Rogue", 146], ["Spellbinder", "Bard", 147], ["Boring Ol\u2019 Cleric", "Cleric", 148], ["Black Inquisitor General", "Cleric, Mage, Paladin", 148], ["Santero", "Cleric", 148], ["Boring Ol\u2019 Druid", "Druid", 148], ["Herbalist", "Arcanist, Druid", 149], ["Lifebringer", "Druid", 149], ["Physicker", "Druid", 149], ["Shepherd", "Druid", 150], ["Boring Ol\u2019 Fighter", "Fighter", 150], ["Pit Fighter", "Fighter", 150], ["Shotgun Messenger", "Fighter", 150], ["Straight-to-DVD Action Hero", "Fighter", 151], ["Sword and Boarder", "Fighter", 151], ["Monster Truck Driver", "Fighter", 152], ["Zulu Warrior", "Fighter", 152], ["Boring Ol\u2019 Mage", "Mage", 152], ["Blizzardmancer", "Mage", 153], ["Crisper", "Mage", 153], ["Fire Spiritualist", "Bard, Mage", 153], ["Forsaken Aerialist", "Mage", 153], ["Necromancer", "Mage, Necromancer", 154], ["Boring Ol\u2019 Monk", "Monk", 154], ["Elemental Monk", "Mage, Monk", 154], ["Prizefighter", "Bard, Monk", 154], ["Spirit Healer", "Druid, Monk", 155], ["Street Monk", "Fighter, Monk", 155], ["Boring Ol\u2019 Paladin", "Paladin", 155], ["Cavalier", "Fighter, Paladin", 156], ["Sacred Paladin", "Paladin", 156], ["Boring Ol\u2019 Rogue", "Rogue", 156], ["Bomb Squad Tech", "Rogue", 156], ["Compensated Anarchist", "Monk, Rogue", 157], ["High Rise Grifter", "Rogue", 157], ["Identity Thief", "Rogue", 157], ["Swashbuckler", "Bard, Fighter, Rogue", 158]]
+ const weapons={'Bashing':['Club','Improvised Weapons','Warhammer'],'Edged':['Axe','Dagger','Longsword','Rapier'],'Ranged':['Bow','Crossbow','Handgun','Javelin','Shotgun','Shuriken','Slingshot'],'Reach':['Herding Weapons','Lance','Polearm','Quarterstaff']}
+ node('small','Choose from your GM’s offers. The wizard applies 6 class presets out of 52 named classes.')
+ const directory=node('details');node('summary','Browse all 52 classes · pp. 142–158',directory)
+ node('small','Gold names have automated presets. For other classes, use + Blank and enter the benefits manually.',directory)
+ const search=node('input','',directory);search.type='search';search.placeholder='Search by name or class type';search.setAttribute('aria-label','Search class directory')
+ const results=node('div','',directory);results.className='catalog'
+ search.oninput=()=>{
+ results.replaceChildren()
+ for(const [name,type,page] of catalog){
+ if(!(name+' '+type).toLowerCase().includes(search.value.toLowerCase().trim()))continue
+ const row=node('p','',results)
+ node(vocations.some(x=>x[0]===name)?'strong':'span',name,row)
+ node('small',type+' · p. '+page,row)
  }
- field('Race','race',ancestry.map(a=>a[0]),r,x=>{r=+x;drawStep()});describe(race)
+ if(!results.children.length)node('p','No matching classes',results)
+ };search.oninput()
+ function describe(a,isRace){
+ const card=node('div');card.className='profile'
+ if(isRace)field('Race','race',ancestry.map(x=>x[0]),r,x=>{r=+x;drawStep()},card)
+ else field('Class','job',vocations.map(x=>x[0]),v,x=>{v=+x;if(v===3&&!weapons.Edged.includes(data.weapon))delete data.weapon;drawStep()},card)
+ const type=isRace?'Size '+a[4]:catalog.find(x=>x[0]===a[0])?.[1]
+ node('small',type+' · p. '+a[1],card)
+ node('h4','Stat changes',card)
+ const perks=node('div','',card);perks.className='perks'
+ a[2].forEach((x,i)=>{if(x)node('span',stats[i]+' '+sign(x),perks).className=x<0?'loss':''})
+ if(a[5])node('span','DR +'+a[5],perks)
+ if(Object.keys(a[3]).length){
+ node('h4','Automatic ranks',card)
+ const ranks=node('div','',card);ranks.className='ranks'
+ for(const [k,n] of Object.entries(a[3]))node('b','+'+n,node('div',k,ranks))
+ }
+ node('h4','At the table',card)
+ const benefits=!isRace&&v===1?['Rage · Add 1 melee damage for each empty health slot.','Showmanship · Once per combat after a kill, make an unopposed Performance check. Amazing Success or better earns 1 Popularity.','Mastery · One weapon skill can eventually reach rank 20.']:a[6].split(/(?<=\.) /)
+ for(const benefit of benefits)node('p',benefit,card)
+ }
+ describe(race,true)
  if(r===1)field('Cat prerequisite','cat',['Confirm eligibility…','Already a Cat on entry'],0)
  if(r===2)for(const n of [1,2])field('Crafting skill '+n+' (+3)','craft'+n,null,'')
- field('Class','job',vocations.map(a=>a[0]),v,x=>{v=+x;drawStep()});describe(job)
- if(job[4])field((v===3?'Edged weapon':'Weapon')+' skill (+'+job[4]+')','weapon',null,'')
+ describe(job,false)
+ if(job[4]){
+ const panel=node('div');panel.className='choose'
+ const amount=job[4]
+ const label=node('label',v===3?'Choose one edged weapon skill':'Choose one weapon skill',panel)
+ const pick=node('select','',label);pick.setAttribute('aria-label','Weapon skill')
+ pick.add(new Option('Select a skill…',''))
+ for(const [group,names] of Object.entries(weapons)){
+ if(v===3&&group!=='Edged')continue
+ const opt=node('optgroup','',pick);opt.label=group
+ for(const name of names)opt.append(new Option(name,name))
+ }
+ node('small','Your class adds '+amount+' ranks to this skill. This improves your attack check. You still need to obtain the weapon separately.',panel)
+ const preview=node('output','',panel);preview.setAttribute('aria-live','polite')
+ pick.value=data.weapon||''
+ pick.onchange=()=>{
+ const k=data.weapon=pick.value
+ const n=num(list[source]?.Skills?.find(x=>norm(x.Skill||'')===norm(k))?.Rank)
+ preview.textContent=k?k+' · Rank '+n+' + '+amount+' → Rank '+Math.min(10,n+amount)+(n+amount>10?' (creation cap)':''):'Example · '+(v===3?'Dagger':'Longsword')+' starts at rank '+amount+' if untrained.'
+ }
+ pick.onchange()
+ }
  if(v===2)for(let i=0;i<2;i++)field('Bonus skill '+(i+1)+' (+2)','pick'+i,fighter,i)
  if(v===5)field('Rogue prerequisite','club',['Confirm eligibility…','No Club Vanquisher access'],0)
  validate=()=>{
  if(r===1&&data.cat!=='1')return fail('Only an existing Cat may choose Cat.')
  if(r===2&&(!data.craft1?.trim()||!data.craft2?.trim()||norm(data.craft1)===norm(data.craft2)))return fail('Choose two different crafting skills.')
- if(job[4]&&!data.weapon?.trim())return fail('Enter your weapon skill.')
+ if(job[4]&&!data.weapon?.trim())return fail('Choose a weapon skill to receive your class bonus.')
  if(v===2&&num(data.pick0)===num(data.pick1??1))return fail('Choose two different bonus skills.')
  if(v===5&&data.club!=='1')return fail('Rogue requires no Club Vanquisher access.')
  return true}
@@ -1053,7 +1120,12 @@ function wizard(){
  for(const [name,n] of Object.entries(a[3]))grant(name,n)
  }
  if(r===2){grant(data.craft1,3);grant(data.craft2,3)}
- if(job[4])grant(data.weapon,job[4])
+ if(job[4]){
+ grant(data.weapon,job[4])
+ const chosen=draft.Skills.find(x=>norm(x.Skill||'')===norm(data.weapon))
+ chosen.Stat||=['Dagger','Rapier','Bow','Crossbow','Handgun','Javelin','Shotgun','Shuriken','Slingshot'].includes(data.weapon)?'Dex':'Str'
+ chosen['Check type']||='Attack'
+ }
  if(v===2){grant(fighter[num(data.pick0)],2);grant(fighter[num(data.pick1??1)],2)}
  draft.Notes=(draft.Notes||'')+'\nFloor 3 • Review tutorial skills, six experiences and loot (pp. 115–127). Check skill stats, prepare Hotlist and confirm ability exceptions with GM.'
  node('p','Adds a separate crawler. Review the tutorial checklist in Journal and situational benefits in Abilities. Active race or class effects need manual tracking.')
@@ -1072,5 +1144,6 @@ $('wizard').onclick=wizard
 
 draw()
 </script></html>
+
 
 
