@@ -114,7 +114,7 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #build .catalog p{font-size:14px;padding:7px;margin:0;border-bottom:1px solid #39414f}
 #build .catalog strong{color:#ffbe68}
 #build .profile select,#build .choose select{font-size:16px;font-weight:600;padding:9px}
-#build .origin{border:1px solid #384451;background:#1b2029;border-radius:8px;margin:10px 0;padding:10px}#build .origin label{display:block;color:#cbd6e1;margin:6px 0}#build .origin input[type=checkbox]{width:auto;margin-right:8px;accent-color:#ffb554}#build .origin h4{margin:0;color:#ffbe68}#build .origin select{max-width:100%}#build .origin output{font-size:14px}#build .origin summary{cursor:pointer}#build .origin input{font-size:16px}</style>
+#build .origin{border:1px solid #384451;background:#1b2029;border-radius:8px;margin:10px 0;padding:10px}#build .origin label{display:block;color:#cbd6e1;margin:6px 0}#build .origin input[type=checkbox]{width:auto;margin-right:8px;accent-color:#ffb554}#build .origin h4{margin:0;color:#ffbe68}#build .origin select{max-width:100%}#build .origin output{font-size:14px}#build .origin summary{cursor:pointer}#build .origin input{font-size:16px}#toolsheet .itemGrid{grid-template-columns:1fr 1fr;gap:10px}#toolsheet label{min-width:0}#toolsheet .itemGrid select,#toolsheet .origin select,#toolsheet .origin input{display:block;width:100%;max-width:none;margin:4px 0}#toolsheet .origin{margin:12px 0}#toolsheet .origin label{display:block;margin:8px 0}#toolsheet .lootCard{padding:10px 12px;background:#202530;border-left:3px solid #dfab5f;margin:10px 0;border-radius:6px}#toolsheet .lootCard strong{color:#ffc777}#toolsheet .origin h4{color:#ffc777;margin:6px 0}#panel .itemMeta{grid-column:1/-1;overflow-wrap:anywhere;color:#9fdcca}#panel .inventoryActions{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}#toolsheet select{min-width:0}#gearSummary{font-size:12px;color:#9edacb}#gearSummary:not(:empty){margin:6px 0}#panel article[data-tier]{border-left:3px solid var(--tier,#556170)}#panel article[data-tier] .itemMeta,.lootCard strong{color:var(--tier,#9fdcca)!important}[data-tier=Bronze]{--tier:#e9a47a}[data-tier=Silver]{--tier:#d3ddec}[data-tier=Gold]{--tier:#ffce67}[data-tier=Platinum]{--tier:#92edff}#toolsheet .itemGrid{margin:8px 0}#toolsheet .itemGrid input{margin-top:5px}#itemEdit textarea{min-height:74px}#gearSummary{max-height:80px;overflow:auto}#toolsheet .origin label select{max-width:100%}</style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
@@ -132,17 +132,17 @@ const tabs=[
 ['Abilities',['Racial abilities','Ability|Uses|*Description',1],['Class abilities','Ability|Uses|*Description',1],['Sponsors','Sponsor|*Benefits',3]],
 ['Companions',['Pet','Pet name|Pet level|Pet health %|Pet size|Pet move|Pet DR|Pet evade|'+stats.map(s=>'Pet '+s).join('|')+'|*Pet attacks|*Special'],['Mount / vehicle','Vehicle|Vehicle health %|Vehicle size|Vehicle move|Vehicle DR|Occupants|*Vehicle accessories|*Vehicle attacks']],
 ['Journal',['Hotlist','Popularity|*Past trauma|*Loose ends|*Regrets|*Notes'],['Personal space','Tier|*Amenities'],['Connections','Deity|*Clubs, societies, guilds'],['Important things I’ve killed','*Kill record'],['Session log','Session|*Reflection',1]]]
-function save(){syncGear();if(typeof hotUndo!=='undefined'&&hotUndo&&hotUndo.after!==JSON.stringify(c))$('hotUndo').hidden=true;try{localStorage.setItem(key,JSON.stringify(list));$('status').textContent='Saved locally'}catch{$('status').textContent='Storage full — export now'}}
+function save(){syncGear();if(mana()&&num(c.Mana)>mana()&&document.activeElement?.dataset?.field!=='Intelligence base'&&document.activeElement?.dataset?.field!=='Intelligence enhanced')c.Mana=String(mana());if(typeof hotUndo!=='undefined'&&hotUndo&&hotUndo.after!==JSON.stringify(c))$('hotUndo').hidden=true;try{localStorage.setItem(key,JSON.stringify(list));$('status').textContent='Saved locally'}catch{$('status').textContent='Storage full — export now'}}
 function button(parent,text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;parent.append(b);return b}
-function score(stat){
+function score(stat,hand){
  for(const suffix of [' enhanced',' base']){
   const n=Number(c[stat+suffix])
-  if(Number.isSafeInteger(n)&&n>0)return n
+  if(Number.isSafeInteger(n)&&n>0)return Math.max(1,n+gearSum('add'+stat,hand))
  }
  return 0
 }
-function modifier(stat){
- const n=score(stat)
+function modifier(stat,hand){
+ const n=score(stat,hand)
  if(!n)return Number(c[stat+' mod'])||(stat==='Dexterity'&&Number(c['DEX mod']))||2
  return 1+[3,6,10,20,50,100,150,200,300].filter(t=>n>=t).length
 }
@@ -161,6 +161,7 @@ function fields(parent,spec,obj){
  i.readOnly=playing&&!['Item','Mana','Quantity','Uses','AI favor','Popularity'].includes(k)&&!long&&!k.includes('buff')&&!k.endsWith('%')
  i.oninput=()=>{obj[k]=i.value
  if(k==='Mana'&&num(i.value)<0)obj[k]=i.value='0';if(k==='Mana'&&mana()&&num(i.value)>mana())obj[k]=i.value=String(mana())
+ if(k==='Rank')syncSpells()
  if(k==='Health %'){setHP(num(i.value));delete c.undoHP;roundBar()}
  
  save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
@@ -169,7 +170,7 @@ function fields(parent,spec,obj){
   if(computed(k)!==undefined){i.readOnly=true;i.style.color='#ffbe68';i.title='Calculated from Enhanced, then Base. Blank stats use saved modifiers or +2.'}
   if(stats.some(x=>k===x+' enhanced'||k===x+' base')){
    i.pattern='[1-9][0-9]*';i.onchange=()=>{i.reportValidity();if(k.startsWith('Intelligence ')&&mana()&&num(c.Mana)>mana()){c.Mana=String(mana());document.querySelector('[data-field="Mana"]').value=c.Mana;save()}};i.inputMode='numeric';i.placeholder=k.endsWith(' enhanced')?'Base':'—'
-   i.title='Enter a positive whole score. Enhanced is the total including bonuses. Leave blank to use Base.'
+   i.title='Enter a positive whole score. Enhanced overrides Base before equipped bonuses. Leave blank to use Base.'
   }
   if(k==='Health %'){i.readOnly=true;i.value=health()}
  }
@@ -209,7 +210,7 @@ function syncGear(){
  for(const [o,k] of locations()){
   const ref=k+' link'
   let item=(c.Inventory||[]).find(x=>o[ref]?x.uid===o[ref]:o[k]&&x.Item?.trim()===o[k].trim())
-  if(item&&left.get(item.uid)>0){
+  if(item&&(!item.slot||item.slot===k)&&left.get(item.uid)>0){
    o[ref]=item.uid;o[k]=item.Item;left.set(item.uid,left.get(item.uid)-1)
   }else{
    if(o[k]&&!o[ref])o[k+' old']=o[k]
@@ -222,6 +223,7 @@ function equipment(parent,obj,k){
  l.className='equip';l.textContent=k==='Torso'?'Chest / Torso':k
  pick.add(new Option(obj[ref]?'Unequip':'Choose item',''))
  for(const item of c.Inventory||[]){
+  if(item.slot&&item.slot!==k||['Potion','Scroll','Consumable'].includes(item.kind))continue
   const used=locations().filter(([o,key])=>o[key+' link']===item.uid&&(obj!==o||key!==k)).length
   const free=stock(item)-used
   if(free>0)pick.add(new Option(item.Item+(free>1?' ×'+free:''),item.uid))
@@ -282,7 +284,15 @@ function refresh(){hotRender()
  if($('drTotal')){
  let evade=modifier('Dexterity')+(+c['Evade buffs']||0)
  $('evadeTotal').value='d20 '+(evade<0?'−':'+')+' '+Math.abs(evade)
- $('drTotal').value=(+c.Armor||0)+(+c['DR buffs']||0)
+ $('drTotal').value=totalDR()
+ if($('gearSummary'))$('gearSummary').textContent=worn().map(x=>itemSummary(x)?x.Item+' · '+itemSummary(x):'').filter(Boolean).join(' / ')
+ for(const stat of stats){
+ const el=document.querySelector('[data-field="'+stat+' enhanced"]')
+ if(el&&gearSum('add'+stat)){
+ el.placeholder=score(stat);el.title='With equipped bonuses: '+score(stat)+'. Enter an override before equipment.'
+ if(playing)el.value=score(stat)
+ }
+ }
  }}
 function draw(all=false){syncGear();syncSpells()
  c.Move??='20';c.Step??='10';if(c.Race?.toLowerCase()==='human')c.Size??='4'
@@ -310,7 +320,11 @@ function draw(all=false){syncGear();syncSpells()
  function render(groups,target){
  for(let [name,spec,limit] of groups){
  let s=document.createElement('section');(target||(stats.includes(name)?rail:battle)).append(s);s.innerHTML='<h2>'+name+'</h2>'
- if(name==='Inventory')button(s,'Gold · '+num(c.gold),wallet)
+ if(name==='Inventory'){
+ const bar=document.createElement('div');bar.className='inventoryActions';s.append(bar)
+ button(bar,'Item library',()=>library(),'on');button(bar,'Gold · '+num(c.gold),wallet)
+ if(!c.round&&(!c.kitDone||!c.lootDone&&num(c.Floor)>=3))button(bar,'Starting gear',equipmentSetup)
+ }
  if(name==='Skills')button(s,'Learn spell',spellPanel)
  if(name==='Vitals'){
 s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:13px system-ui;text-transform:none;letter-spacing:0"></output>'
@@ -318,6 +332,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  for(let n=10;n<=100;n+=10)button(t,n+'%',()=>{setHP(n);delete c.undoHP;save();draw()}).style.background='hsl('+n+' 75% 63%)'
  }
  if(name==='Defense'){
+ const status=document.createElement('div');status.id='gearSummary';s.append(status)
  const bar=document.createElement('div');bar.className='row'
  s.append(bar)
  bar.innerHTML='<input style="width:82px" aria-label="Incoming damage" placeholder="Damage" type="number" min="0" step="1" id="incoming"><select aria-label="Damage adjustment" id="resist"><option value="1">Normal</option><option value=".5">Resist ½</option><option value="2">Vulnerable ×2</option><option value="0">Immune</option><option value="raw">Final damage</option></select>'
@@ -352,6 +367,8 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  else if(name==='Skills')a.classList.add('skills')
  else if(name!=='Attacks')a.classList.add('simple')
  if(name==='Attacks'){
+ const held=worn().find(x=>x.kind==='Weapon'&&o.aid&&x.attackRef===o.aid)
+ if(held&&playing&&o.weaponSkill)a.querySelector('input').value=held.Item===o.weaponSkill?held.Item:held.Item+' ('+o.weaponSkill+')'
  const linked=()=>c.Skills?.find(x=>x.sid&&x.sid===o.sid)
  const hitButton=button(a,'To hit',()=>{
  if(o.weaponSkill){
@@ -381,7 +398,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(n>=0)return hotOpen(n)
  return alert('Retrieve this attack’s item or spell into your Hotlist first.')
  }}
- let skill=linked(),rank=num(skill?skill.Rank:o.Rank),stat=o.hitStat||statName(skill?.Stat)
+ let skill=linked(),rank=skill?ranks(skill):num(o.Rank),stat=o.hitStat||statName(skill?.Stat)
  check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?modifier(stat):0),rank===0,()=>{if(!spend())return false;if(skill)skill.marked='yes';return true},o)
  })
  hitButton.dataset.attackId=o.aid||''
@@ -392,11 +409,16 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  for(let [v,t] of choices)sel.add(new Option(t,v))
  sel.value=o[k]||'';sel.onchange=()=>{o[k]=sel.value;save();draw()};links.append(sel)
  }
- if(linked()){let r=a.querySelectorAll('input')[1];r.value=linked().Rank||0;r.readOnly=true}
+ if(linked()){let r=a.querySelectorAll('input')[1];r.value=ranks(linked());r.readOnly=true}
  a.append(links)
+ }
+ if(name==='Inventory'){
+ a.dataset.tier=o.quality||'Mundane';const meta=document.createElement('small');meta.className='itemMeta';meta.textContent=[worn().includes(o)?'Equipped':'',itemSummary(o)].filter(Boolean).join(' · ');a.append(meta)
+ button(a,'Item details',()=>library(o))
  }
  if(['Skills','Inventory'].includes(name))hotConfig(a,o,name==='Skills')
  if(name==='Skills'){
+ if(ranks(o)!==num(o.Rank)){const total=document.createElement('small');total.className='itemMeta';total.textContent='With gear · rank '+ranks(o);a.append(total)}
  button(a,o.marked?'Marked ✓':'Mark',()=>{o.marked=o.marked?'':'yes';save();draw()})
  if(o.marked)button(a,'Advance',()=>{
  const rank=num(o.Rank)
@@ -416,7 +438,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  $('drawer').close();hotOpen(index)
  })
  else if(name==='Skills')button(a,'Check',()=>{
- let stat=statName(o.Stat),rank=num(o.Rank)
+ let stat=statName(o.Stat),rank=ranks(o)
  if(/passive/i.test(o['Check type'])||(!rank&&/spell/i.test(o['Check type'])))return alert('Passive skills normally have no check. Untrained spells require a scroll.')
  check(o.Skill||'Skill',rank+(stat?modifier(stat):num(o.Modifier)),!rank,()=>{o.marked='yes';return true})
  })
@@ -460,9 +482,14 @@ function damage(){
  const n=$('incoming').valueAsNumber
  if(!Number.isInteger(n)||n<0)return $('incoming').focus()
  let d=popup('Incoming hit · pp. 93–96','<label>Before armor<select id="area"><option value="1">Full damage</option><option value="2">Splash or area Evade</option><option value="4">Both reductions</option></select></label><label>GM override · final damage<input type="number" min="0" id="finalD" placeholder="Optional for mixed types or special effects"></label><p id="preview"></p>')
- const mode=$('resist').value,dr=num(c.Armor)+num(c['DR buffs'])
+ const types=[...new Set(worn().map(x=>x.resistance).filter(Boolean))]
+ const type=itemForm(d,'Incoming type · equipped resistances',['',...types],'',()=>preview())
+ const pierce=itemForm(d,'Armor piercing',['No','Yes'],'No',()=>preview())
+ const manual=$('resist').value
  let net,lost
  function preview(){
+ const dr=pierce.value==='Yes'?worn().reduce((v,x)=>v+(x.anti==='Yes'?num(x.gearDR):0),0):totalDR()
+ const mode=type.value&&manual==='1'?'.5':manual
  let base=Math.floor(n/+$('area').value)
  net=$('finalD').value!==''?Math.max(0,Math.floor(num($('finalD').value))):mode==='raw'?base:Math.floor(Math.max(0,base-dr)*Number(mode))
  lost=Math.min(health()/10,Math.floor(net/modifier('Constitution')))
@@ -564,11 +591,12 @@ function damageRoll(o){
  if(!m||!+m[2])return alert('Enter base dice such as 2d6+3.')
  if(type==='Amazing Success'&&!num(c.Floor))return alert('Enter the floor first.')
  const dice=Array.from({length:(+m[1]||1)*(type==='Critical Hit'?2:1)},()=>die(+m[2]))
- const rank=num(c.Skills?.find(x=>x.sid&&x.sid===o.sid)?.Rank??o.Rank)
+ const source=c.Skills?.find(x=>x.sid&&x.sid===o.sid),rank=source?ranks(source):num(o.Rank)
  if($('rankDie').checked&&rank>=16&&num(c.Floor)<6)return alert('Rank 16+ benefits require floor 6.')
  const extraDie=$('rankDie').checked?rankBonus(rank):0
- const value=extraDie+dice.reduce((a,b)=>a+b,0)+num(m[3])+num(o['Damage mod'])+(o.damageStat?modifier(o.damageStat):0)+(type==='Amazing Success'?num(c.Floor):0)
- message(type+' · ['+dice.join(', ')+']'+(extraDie?' + '+extraDie+' rank':'')+' → '+value+' damage');delete o.outcome;save();d.close()
+ const equipped=worn().find(x=>x.kind==='Weapon'&&x.attackRef&&x.attackRef===o.aid)
+ const value=num(equipped?.extraDamage)+extraDie+dice.reduce((a,b)=>a+b,0)+num(m[3])+num(o['Damage mod'])+(o.damageStat?modifier(o.damageStat):0)+(type==='Amazing Success'?num(c.Floor):0)
+ message(type+' · ['+dice.join(', ')+']'+(extraDie?' + '+extraDie+' rank':'')+' → '+value+' damage'+(type==='Amazing Success'&&equipped?.enchantment?' · '+equipped.enchantment:''));delete o.outcome;save();d.close()
  })
 }
 function guide(){
@@ -715,7 +743,7 @@ function hotConfig(a,o,skill){
  l.textContent=title;for(let v of choices)sel.add(new Option(v,v))
  sel.value=o[k]||choices[0];sel.onchange=()=>{o[k]=sel.value;save();info.remove();hotConfig(a,o,skill);a.lastElementChild.open=true;hotRender()};l.append(sel);grid.append(l)
  }
- choice('kind','Category',skill?['Skill','Spell']:['Item','Consumable','Potion','Scroll','Weapon'])
+ if(!o.slot&&!o.profile)choice('kind','Category',skill?['Skill','Spell']:['Item','Consumable','Potion','Scroll','Weapon'])
  if(skill&&o.kind!=='Spell')return
  if(skill)choice('surcharge','Non-favored +1 mana',['No','Yes'])
  if(o.kind==='Scroll')fields(grid,'Rank|Stat',o)
@@ -759,9 +787,11 @@ function hotOpen(i){
  const details=document.createElement('p')
  details.textContent=[h.type,hotLabel(h),x.Rank?'Rank '+x.Rank:'',heal?'Heal '+heal+' slots · interrupt eligible':'',x.Notes,x['Notes & upgrades'],x.Limits,attack?'Attack · '+attack.Attack+' · '+attack.Dice:'',x.cooldown?'Cooldown '+x.cooldown+' rounds':''].filter(Boolean).join(' · ')
  act.append(details)
- let reason=heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
+ let reason=x.fullMana==='yes'&&(!mana()||num(c.Mana)>=mana())?'No mana to restore':heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
  if(reason){act.append(reason);return}
  function activate(hit){
+ if(x.upgradeTarget&&!c.Inventory?.some(z=>z.uid===x.upgradeTarget&&stock(z)))return alert('The upgrade target is missing.')
+ if(x.permanent!==undefined&&!c.Skills?.some(z=>z.Skill&&z.Skill.toLowerCase()===x.permanent.toLowerCase()))return alert('Select an existing skill in Item details before use.')
  const sick=h.type==='Potion'&&c.round&&c.potionRound&&num(c.round)-num(c.potionRound)<2
  if(sick&&!confirm('Potion sickness risk. Using this now causes Poisoned for 15 seconds. Continue?'))return
  function pay(){
@@ -785,6 +815,9 @@ function hotOpen(i){
  }
  if(h.type==='Potion'&&c.round)c.potionRound=c.round
  if(sick)c.Debuffs=[c.Debuffs,'Poisoned · 15 seconds'].filter(Boolean).join('\n')
+ if(x.cure)delete c['status '+x.cure]
+ if(x.upgradeTarget){const target=c.Inventory.find(z=>z.uid===x.upgradeTarget);target.enchantment=x.enchantment}
+ if(x.permanent){const target=c.Skills.find(z=>z.Skill?.toLowerCase()===x.permanent.toLowerCase());target.Rank=String(Math.min(20,num(target.Rank)+3))}
  if(x.fullMana==='yes')c.Mana=String(mana())
  if(num(x.cooldown)>0)x.wait=String(Math.floor(num(x.cooldown)))
  if(hit&&spell)x.marked='yes'
@@ -793,9 +826,9 @@ function hotOpen(i){
  if(!hit){if(pay())d.close();return}
  if(attack.weaponSkill&&!weaponCheck(attack))return
  const skill=c.Skills?.find(v=>v.sid&&v.sid===attack.sid)
- const rank=num(spell||scroll?x.Rank:skill?skill.Rank:attack.Rank)
+ const rank=spell||scroll?num(x.Rank):skill?ranks(skill,weapon?x:null):num(attack.Rank)
  const stat=attack.hitStat||statName(x.Stat||skill?.Stat)
- pay.hot=true;check(h.name,rank+num(attack['Hit mod'])+(stat?modifier(stat):0),!rank,pay,attack)
+ pay.hot=true;check(h.name,rank+num(attack['Hit mod'])+(stat?modifier(stat,weapon?x:null):0),!rank,pay,attack)
  }
  const price=c.round?' · 1 action':''
  if(attack&&attack.weaponSkill&&!weapon){act.append('Set this entry to Weapon before attacking.');return}
@@ -891,14 +924,14 @@ function spellPanel(){
 }
 function syncSpells(){
  for(const a of c.Attacks||[])if(a.basicSide){
- const rank=num(c.Skills?.find(x=>x.sid===a.sid)?.Rank)
+ const rank=ranks(c.Skills?.find(x=>x.sid===a.sid))
  if(!a.lastDice||a.lastDice===a.Dice){
  const count=a.Attack==='Wrasslin’'?1:1+Number(rank>=5)*(a.Attack==='Pugilism'?2:1)+Number(rank>=10)+Number(rank>=15)*(['Slice Attack','Unarmed Combat'].includes(a.Attack)?2:1)
  a.Dice=a.lastDice=count+'d'+a.basicSide
  }
  }
  for(const a of c.Attacks||[])if(Object.hasOwn(weaponInfo,a.weaponSkill)){
- const rank=num(c.Skills?.find(x=>x.sid===a.sid)?.Rank)
+ const rank=ranks(c.Skills?.find(x=>x.sid===a.sid))
  if(!a.lastDice||a.Dice===a.lastDice)a.lastDice=a.Dice=(1+Math.min(3,Math.floor(rank/5)))+'d'+weaponInfo[a.weaponSkill][0]
  }
  for(const x of c.Skills||[]){
@@ -1003,6 +1036,7 @@ function wizard(){
  const spells=['Dirt Clod','Fire Fingers','Frost Scar','Mind Tickle','Shock Treatment','Soul Collector','Vine Porn']
  const options=[...Object.keys(weaponInfo),...spells,...hand]
  const attack=options[num(data.primary)]
+ h.kit??={};h.rewards??={}
  const skillName=k=>k.split(' (')[0].trim()
  const selected=()=>h.background.flatMap(b=>b?.skills||[])
  const themes=['Other crawlers','Twists of fate','Mobs & bosses','Strange places','Traps & accidents','Interviews']
@@ -1061,7 +1095,8 @@ function wizard(){
  const spec=weaponInfo[attack]
  node('small',spec?spec[3]+' · p. '+spec[2]:spells.includes(attack)?'Starting spell · '+spellInfo[attack][0]+' mana and five full mana potions.':'Includes '+['Iron Punch','Smush','Skullcracker','Toss'][hand.indexOf(attack)]+' and a Bronze Weapon Box.')
  if(spec)field('Weapon name (optional)','primaryItem',null,'')
- for(const k of ['Past trauma','Loose ends','Regrets','Clothing and keepsakes'])field(k+' · optional',k,null,'')
+ startKit(form,h.kit)
+ for(const k of ['Past trauma','Loose ends','Regrets'])field(k+' · optional',k,null,'')
  node('small','Use your own story or consult pp. 113–115. Continue to simulate the tutorial, or save a playable first-floor sheet now.')
  function valid(){
  if(selected().some(k=>skillName(k)===attack))return fail('This attack duplicates a background skill.')
@@ -1106,10 +1141,7 @@ function wizard(){
  table.onchange=()=>{e.table=+table.value;e.names=[];fill()}
  face.onchange=()=>{e.n=+face.value;e.names=[];fill()};fill()
  }
- const loot=row('Starting loot · pp. 116–117')
- field('Table 25 package','loot',['1 · Platinum weapon','2 · Platinum armor','3 · Platinum utility','4 · Platinum consumable'],0,()=>walk(2),loot)
- for(let i=0;i<4;i++)field(tier[scheme[i]]+' '+lootTypes[i]+(i<3?' or spells':''),'reward'+i,null,'',null,loot)
- node('small','Enter your GM-approved rewards. Unresolved rewards stay in your Journal. Apply special effects manually.',loot)
+ lootPanel(form,h.rewards)
  next(()=>{
  for(const [j,e] of h.events.entries())if(e.names.some(n=>!n||/choice/i.test(n))||e.names[0].toLowerCase()===e.names[1].toLowerCase())return fail('Experience '+(j+1)+' needs two distinct, named skills.')
  tutorial=build(true)
@@ -1139,12 +1171,6 @@ function wizard(){
  e.names.forEach((n,i)=>learn(n,e.roll[i]))
  journal.push(themes[e.table]+' · p. '+(120+e.table)+' #'+(e.n+1)+' · '+e.names.join(', '))
  }
- lootTypes.forEach((k,i)=>{
- const n=data['reward'+i]?.trim(),type=tier[scheme[i]]+' '+k
- if(n&&i<3&&Object.hasOwn(spellInfo,n))journal.push('Spell choice · assign '+n+' ranks with GM')
- else if(n)o.Inventory.push({Item:n,Quantity:'1',Notes:type+' · verify reward effects with GM'})
- journal.push(type+' · '+(n||'Choose reward on pp. 116–117'))
- })
  }
  for(const x of o.Skills){
  const k=x.Skill,spec=Object.hasOwn(weaponInfo,k)?weaponInfo[k]:null,spell=spells.includes(k)
@@ -1153,9 +1179,9 @@ function wizard(){
  const a={Attack:k,sid:x.sid,aid:crypto.randomUUID(),hitStat:hit,damageStat:spec?statName(spec[1])||'':spell?hit:k==='Noggin Nocker'?'Constitution':'Strength'}
  x.Stat=hit.slice(0,3);x['Check type']=spell?'Attack spell':'Attack'
  if(spec){
- a.weaponSkill=k;a.Effects=spec[3]+' · p. '+spec[2]
+ a.weaponSkill=k;if(k===attack&&data.primaryItem?.trim())a.Attack=data.primaryItem.trim()+' ('+k+')';a.Effects=spec[3]+' · p. '+spec[2]
  if(k===attack){
- const item={Item:data.primaryItem?.trim()||k,Quantity:'1',kind:'Weapon',uid:crypto.randomUUID(),attackRef:a.aid}
+ const item={Item:data.primaryItem?.trim()||k,slot:'Hands / holding',profile:k,Quantity:'1',kind:'Weapon',uid:crypto.randomUUID(),attackRef:a.aid}
  o.Inventory.push(item);o['Hands / holding link']=item.uid;o['Hands / holding']=item.Item
  }
  }else if(spell){
@@ -1166,8 +1192,9 @@ function wizard(){
  }else{a.basicSide=k==='Pugilism'?'2':'4';a.Effects='See p. '+(animal&&k===basic?177:179)+' for effects and upgrades.'}
  o.Attacks.push(a)
  }
- if(data['Clothing and keepsakes'])journal.push(data['Clothing and keepsakes'])
+ loadItems(o,kitItems(h.kit));o.kitDone='yes'
  o.Notes=journal.join('\n')
+ if(advance){applyLoot(o,h.rewards);if(h.rewards.scheme.every((t,i)=>{const a=h.rewards[['Weapon','Armor','Utility','Consumable'][i]+t];return i===3?a.item==='Decide later':a.choice==='Decide later'}))delete o.lootDone}
  return o
  }
  }
@@ -1610,6 +1637,264 @@ function wizard(){
  drawStep()
 }
 $('wizard').onclick=wizard
+
+const qualities=['Mundane','Bronze','Silver','Gold','Platinum']
+const rareDamage=['Acid','Electric','Force','Holy','Ice','Necrotic','Psychic','Sonic']
+const spellRewards=['Astral Paw','Confusing Fog','Drain Life','Heal Others','Hole','Ice Blast','Lightning Bolt','Magic Missile','Puddle Jumper','Second Chance','Shield','Wisp Armor']
+const upgrades=['Burned','Stiff Legs','Poisoned','Woozy · Club Vanquisher access','Terrified','Stunned','Push 10 ft','Queasy','Blood Trail','Spend Favor for an attack · escalating slot loss, p. 117','Muted','Take Down · excludes bosses']
+const consumables=[
+ ['Healing Potion','Potion',5],['Bandage','Consumable',0,'Blood Trail'],['Torch','Consumable'],['Basic dynamite','Consumable'],
+ ['Poison Antidote','Consumable',0,'Poisoned'],['Good Healing Potion','Potion',6],['Good Goblin Dynamite','Consumable'],
+ ['Gold Standard Healing Potion','Potion',7,'Minor Injury'],['Random spell scroll','Scroll'],['Medicine scratcher','Item'],['Lube scratcher','Item'],['Nebular Roulette scratcher','Item'],['Standard Mana Potion','Potion']
+]
+function item(name,kind='Item',props={}){return {uid:crypto.randomUUID(),Item:name,Quantity:'1',kind,...props}}
+function supply(index,qty=1){
+ const [name,kind,hp,cure]=consumables[index]
+ return item(name,kind,{Quantity:String(qty),restore:String(hp||0),cure:cure||'',fullMana:index===12?'yes':'',Notes:'Core pp. 109, 117 · check any special effects with the GM.'})
+}
+function worn(hand){
+ return locations().map(([o,k])=>hand&&k==='Hands / holding'?hand:c.Inventory?.find(x=>x.uid&&x.uid===o[k+' link'])).filter(Boolean)
+}
+function gearSum(field,hand){return worn(hand).reduce((n,x)=>n+num(x[field]),0)}
+function totalDR(){return num(c.Armor)+num(c['DR buffs'])+gearSum('gearDR')}
+function ranks(x,hand){
+ if(!x)return 0
+ const key=(x.Skill||'').trim().toLowerCase()
+ return Math.max(0,num(x.Rank)+worn(hand).reduce((n,it)=>n+(key&&key===it.skillName?.trim().toLowerCase()?num(it.skillBoost):0),0))
+}
+function itemSummary(x){
+ return [x.quality,x.profile,x.slot,num(x.gearDR)?'DR '+signed(x.gearDR):'',...stats.map(k=>num(x['add'+k])?k+' '+signed(x['add'+k]):''),x.skillName&&num(x.skillBoost)?x.skillName+' '+signed(x.skillBoost):'',num(x.extraDamage)?'Damage '+signed(x.extraDamage):'',x.resistance?'Resist '+x.resistance:'',x.anti==='Yes'?'Anti-piercing':'',x.enchantment].filter(Boolean).join(' · ')
+}
+function signed(v){return (num(v)>0?'+':'')+v}
+function attachItem(o,x){
+ if(x.kind!=='Weapon'||!Object.hasOwn(weaponInfo,x.profile))return
+ const k=x.profile,[,dam,page,use]=weaponInfo[k]
+ o.Skills??=[];o.Attacks??=[]
+ let skill=o.Skills.find(a=>a.Skill?.toLowerCase()===k.toLowerCase())
+ if(!skill){skill={Skill:k,Rank:'0','Check type':'Attack'};o.Skills.push(skill)}
+ skill.sid??=crypto.randomUUID();skill.Stat||=dexWeapons.includes(k)?'Dex':'Str'
+ let a=o.Attacks.find(t=>t.weaponSkill===k&&t.sid===skill.sid)
+ if(!a){a={Attack:k,sid:skill.sid,weaponSkill:k,hitStat:statName(skill.Stat),damageStat:statName(dam)||'',Effects:use+' · p. '+page};o.Attacks.push(a)}
+ a.aid??=crypto.randomUUID();x.attackRef=a.aid
+}
+function loadItems(o,items){
+ o.Inventory??=[]
+ for(const x of items){
+ attachItem(o,x)
+ if(x.skillName&&num(x.skillBoost)>0){
+ o.Skills??=[]
+ if(!o.Skills.some(z=>z.Skill?.trim().toLowerCase()===x.skillName.trim().toLowerCase())){
+ const traits={Climbing:'Str',Lockpicking:'Dex',Fabricate:'Int',Survival:'Con',Streetwise:'Cha',Taunt:'Cha'}
+ o.Skills.push({Skill:x.skillName,Rank:'0',Stat:traits[x.skillName]||'','Check type':x.skillName==='Catcher'?'Passive':'',sid:crypto.randomUUID()})
+ }}
+ o.Inventory.push(x)
+ if(x.wear==='yes'&&slots.includes(x.slot)&&!o[x.slot+' link']){o[x.slot+' link']=x.uid;o[x.slot]=x.Item}
+ }
+}
+function itemForm(root,label,choices,value,change,type='text'){
+ const l=document.createElement('label');l.textContent=label
+ const el=document.createElement(choices?'select':'input');el.setAttribute('aria-label',label)
+ if(choices)for(const v of choices)el.add(new Option(v||'None',v))
+ else el.type=type
+ el.value=value??'';el[choices?'onchange':'oninput']=()=>change(el.value)
+ l.append(el);root.append(l);return el
+}
+function library(original){
+ const d=popup(original?'Item details':'Item library','<div id="itemEdit"></div>')
+ let x=original?{...original}:item(''),host=$('itemEdit')
+ function render(){
+ host.replaceChildren()
+ const grid=document.createElement('div');grid.className='grid itemGrid';host.append(grid)
+ function field(k,n,options,redraw=false,t='text'){
+ return itemForm(grid,n,options,x[k],v=>{x[k]=v;if(redraw)render()},t)
+ }
+ itemForm(grid,'Category',['Item','Clothing','Armor','Accessory','Weapon','Potion','Consumable','Scroll'],x.kind||'Item',kind=>{
+ x.kind=kind;x.slot=kind==='Weapon'?'Hands / holding':kind==='Accessory'?'Accessory':['Armor','Clothing'].includes(kind)?'Torso':''
+ if(kind!=='Weapon'){delete x.profile;delete x.attackRef}
+ if(!['Consumable','Potion'].includes(kind)){delete x.cure;delete x.restore;delete x.fullMana}
+ render()})
+ field('quality','Quality',qualities)
+ if(!original){
+ const select=document.createElement('select');select.setAttribute('aria-label','Item presets');select.style.width='100%';select.style.maxWidth='100%'
+ select.add(new Option('Start from a preset…',''))
+ const options=[...Object.keys(weaponInfo).map(k=>[k,()=>item(k,'Weapon',{profile:k,slot:'Hands / holding'})]),...consumables.map(([k],i)=>[k,()=>supply(i)]).filter(([k])=>k!=='Random spell scroll'),...['Bronze','Silver','Gold','Platinum'].map((q,i)=>[q+' armor',()=>item(q+' armor','Armor',{quality:q,gearDR:String(i+1),anti:i===1?'Yes':'',slot:'Torso',addConstitution:i===3?'5':'',skillName:i===3?'Catcher':'',skillBoost:i===3?'3':''})]),...['Rope · 50 ft','Bicycle','Canoe and paddle','Hang glider'].map(k=>[k,()=>item(k)])]
+ options.forEach(([k],i)=>select.add(new Option(k,String(i))))
+ select.onchange=()=>{if(select.value!==''){x=options[+select.value][1]();x.quality||='Mundane';render()}}
+ host.prepend(select)
+ }
+ if(x.kind==='Weapon'){
+ itemForm(grid,'Weapon skill',['',...Object.keys(weaponInfo)],x.profile||'',v=>{if(!x.Item||x.Item===x.profile)x.Item=v;x.profile=v;render()})
+ }
+ if(['Potion','Consumable'].includes(x.kind)){
+ const subset=consumables.filter(a=>a[1]===x.kind)
+ itemForm(grid,'Load preset',['',...subset.map(a=>a[0])],'',v=>{if(v){const preset=supply(consumables.findIndex(a=>a[0]===v));x={...x,...preset,uid:x.uid,Quantity:x.Quantity};render()}})
+ field('restore','Heal slots',null,false,'number');field('fullMana','Restore all mana',['','yes'])
+ }
+ field('Item','Display name');field('Quantity','Quantity',null,false,'number')
+ if(x.permanent!==undefined)field('permanent','Skill to improve')
+ if(!['Potion','Consumable','Scroll'].includes(x.kind)){
+ if(!['Weapon','Accessory'].includes(x.kind))field('slot','Gear slot',['',...slots,'Accessory'])
+ field('gearDR','Damage resistance',null,false,'number')
+ field('resistance','Type resistance',['',...rareDamage,'Bludgeoning','Fire','Piercing','Poison','Slashing'])
+ field('anti','Anti-piercing',['','Yes'])
+ if(x.kind==='Weapon')field('extraDamage','Damage bonus',null,false,'number')
+ for(const k of stats)field('add'+k,k+' bonus',null,false,'number')
+ field('skillName','Skill name');field('skillBoost','Rank bonus',null,false,'number')
+ }
+ field('enchantment','Enchantment / effect')
+ const notes=document.createElement('textarea');notes.placeholder='Notes, source or special rules';notes.value=x.Notes||'';notes.oninput=()=>x.Notes=notes.value;host.append(notes)
+ let help=document.createElement('small')
+ help.textContent=(x.profile&&weaponInfo[x.profile]?x.profile+' · '+weaponInfo[x.profile][3]+' · p. '+weaponInfo[x.profile][2]+'. ':'')+'Quality is a label. Enter actual bonuses above. Only worn or held gear contributes. Use Hotlist settings for spell rank, attacks and cooldowns.'
+ host.append(help)
+ button(host,original?'Save item':'Add to inventory',()=>{
+ if(!x.Item?.trim()||!Number.isSafeInteger(+x.Quantity)||+x.Quantity<0||(!original&&!+x.Quantity))return alert('Enter a name and a valid quantity.')
+ if(x.kind==='Weapon'&&!x.profile&&!x.attackRef)return alert('Choose a weapon skill.')
+ if(original&&locations().some(([o,k])=>o[k+' link']===x.uid&&x.slot&&x.slot!==k))return alert('Unequip this item before changing its slot.')
+ if(grid.querySelector('input:invalid'))return alert('Use whole numbers for bonuses and quantity.')
+ if(original){attachItem(c,x);for(const k of Object.keys(original))delete original[k];Object.assign(original,x)}
+ else loadItems(c,[x])
+ d.close();updateGame(x.Item+' saved')
+ },'on')
+ }
+ x.Quantity||='1';x.quality||='Mundane';render()
+}
+function startKit(root,state,basic=true){
+ const details=document.createElement('div');details.className='origin';root.append(details)
+ details.innerHTML='<h4>What were you carrying?</h4><small>Pages 113–115 · Clothing fills empty gear slots. Check unusual items with your GM.</small>'
+ for(const [key,label] of [['Head','Headwear'],['Torso','Top or jacket'],['Legs','Legwear'],['Feet','Footwear'],['useful','Useful item'],['weird','Something weird']]){
+ itemForm(details,label,null,state[key],v=>state[key]=v)
+ }
+ itemForm(details,'Weird item quantity',null,state.count||'1',v=>state.count=v,'number')
+}
+function kitItems(state){
+ const out=[]
+ if(state.profile)out.push(item(state.alias?.trim()||state.profile,'Weapon',{profile:state.profile,slot:'Hands / holding',wear:'yes'}))
+ for(const k of ['Head','Torso','Legs','Feet'])if(state[k]?.trim())out.push(item(state[k].trim(),'Clothing',{slot:k,wear:'yes'}))
+ if(state.useful?.trim())out.push(item(state.useful.trim()))
+ if(state.weird?.trim())out.push(item(state.weird.trim(),'Item',{Quantity:String(Math.max(1,Math.floor(num(state.count))))}))
+ return out
+}
+function lootPanel(root,state){
+ const area=document.createElement('div');area.className='origin';root.append(area)
+ const tiers=['Bronze','Silver','Gold','Platinum']
+ function render(){
+ area.replaceChildren();area.innerHTML='<h4>Tutorial loot · pp. 116–117</h4>'
+ const sel=itemForm(area,'Table 25 package',['1 · Platinum weapon','2 · Platinum armor','3 · Platinum utility','4 · Platinum consumable'],'',()=>{state.pack=sel.selectedIndex;render()})
+ sel.selectedIndex=state.pack||0
+ button(area,'Roll d4',()=>{state.pack=die(4)-1;render()}).type='button'
+ state.scheme=[[3,2,1,0],[0,3,2,1],[1,0,3,2],[2,1,0,3]][state.pack||0]
+ for(let i=0;i<4;i++){
+ const t=state.scheme[i],part=['Weapon','Armor','Utility','Consumable'][i]
+ const card=document.createElement('div');card.className='lootCard';card.dataset.tier=tiers[t];area.append(card)
+ const title=document.createElement('strong');title.textContent=tiers[t]+' · '+part;card.append(title)
+ const a=state[part+t]??={}
+ function pick(key,name,options){
+ if(!options.includes(a[key]))a[key]=options[0]
+ itemForm(card,name,options,a[key],v=>{a[key]=v;render()})
+ }
+ function name(label){itemForm(card,label,null,a.name,v=>a.name=v)}
+ if(i!==3)pick('choice',part+' reward',['Decide later',part,'Spells'])
+ if(a.choice==='Decide later')continue
+ if(a.choice==='Spells'){
+ const variants=[['1 spell · 1d4 + 1 potion'],['1 spell · 2d4 + 2 potions','2 spells · 1d4 each'],['3 spells · 1d4 each + 3 potions'],['2 spells · 2d4 each + 4 potions','4 spells · 1d4 each']]
+ pick('variant',part+' spell package',variants[t])
+ const config=[[1,1,1],[1,2,2],[3,1,3],[2,2,4]][t]
+ a.plan=a.variant===variants[t][1]?[t===1?2:4,1,0]:config
+ a.rolls??=Array.from({length:4},()=>[die(12)-1,die(4),die(4),die(2)+1])
+ const hint=document.createElement('small');hint.textContent=a.rolls.slice(0,a.plan[0]).map(([n,r,b])=>spellRewards[n]+' · rank '+(r+(a.plan[1]===2?b:0))).join(' / ')+'. Known spells gain 1d2 + 1. Insufficient mana gives a tome.';card.append(hint);continue
+ }
+ if(i===0){
+ pick('profile','Weapon profile',Object.keys(weaponInfo).filter(k=>t||weaponInfo[k][0]===6))
+ name('Custom weapon name')
+ if(t===3)pick('stat','+3 while held',['Strength','Dexterity'])
+ if(t>=2)pick('effect','Upgrade scroll · Table 26',upgrades)
+ }
+ if(i===1){
+ name('Armor name');pick('slot','Worn on',slots)
+ if(t===2)pick('resist','Resistance',rareDamage)
+ if(t===3)pick('skill','+3 ranks',['Catcher','Taunt'])
+ }
+ if(i===2){
+ if(!t)pick('item','Travel gear',['Rope · 50 ft','Bicycle','Canoe and paddle','Hang glider'])
+ if(t===1)name('Friendship bracelet race')
+ if(t===2)pick('pair','Accessory bonuses',['Strength / Climbing','Dexterity / Lockpicking','Intelligence / Fabricate','Constitution / Survival','Charisma / Streetwise'])
+ if(t===3)name('Skill potion · which skill?')
+ }
+ if(i===3){
+ const options=[[0,1,2,3],[4,5,6],[8,7],[9,10,11]][t]
+ pick('item','Consumable reward',['Decide later',...options.map(n=>consumables[n][0])])
+ if(a.item==='Random spell scroll'){a.scroll??=spellRewards[die(12)-1];card.append('Rank 5 · '+a.scroll)}
+ }
+ const text=document.createElement('small');text.textContent=i===0?['d6 profile · boss Favor 2','+1 rank and damage','+1 rank and upgrade scroll','+2 ranks, +3 stat and upgrade scroll'][t]:i===1?['1 DR','2 DR · anti-piercing','3 DR and resistance','4 DR, +5 Constitution and +3 ranks'][t]:i===2?['Travel equipment','See p. 217 for the race effect','+3 to both while worn','Permanent +3 ranks on use'][t]:'Quantities follow p. 117.'
+ card.append(text)
+ }
+ }
+ render()
+}
+function applyLoot(o,state){
+ const rewards=[],log=[]
+ for(let i=0;i<4;i++){
+ const t=state.scheme[i],part=['Weapon','Armor','Utility','Consumable'][i],a=state[part+t],quality=qualities[t+1]
+ const label=quality+' '+part
+ if(a.choice==='Decide later'||a.item==='Decide later'){log.push(label+' · choose later (p. 116)');continue}
+ if(a.choice==='Spells'){
+ const [count,dice,potions]=a.plan
+ for(const [n,b,c2,extra] of a.rolls.slice(0,count)){
+ const k=spellRewards[n],rank=b+(dice===2?c2:0),[cost,page,tags,range]=spellInfo[k]
+ o.Skills??=[]
+ const prior=o.Skills.find(x=>x.Skill?.toLowerCase()===k.toLowerCase())
+ if(prior){prior.Rank=String(Math.min(10,num(prior.Rank)+extra));log.push(k+' · +'+extra+' ranks');continue}
+ if(num(o['Intelligence enhanced']||o['Intelligence base']||o['Max mana'])<cost){rewards.push(item(k+' tome','Item',{quality,Notes:'Learn later · '+cost+' MP · p. '+page}));continue}
+ const x={Skill:k,Rank:String(rank),kind:'Spell',Stat:'Int',cost:String(cost),sid:crypto.randomUUID(),Limits:range+' · p. '+page,'Check type':tags.includes('Attack')?'Attack spell':'Passive spell'}
+ if(presets.some(v=>v[0]===k))x.preset=k
+ if(tags.includes('Attack')){
+ x.attackRef=crypto.randomUUID();o.Attacks??=[]
+ o.Attacks.push({Attack:k,sid:x.sid,aid:x.attackRef,hitStat:'Intelligence',damageStat:'Intelligence',Effects:x.Limits})
+ }
+ o.Skills.push(x);log.push(k+' · learned at rank '+rank)
+ }
+ if(potions)rewards.push(supply(12,potions))
+ continue
+ }
+ if(i===0){
+ const x=item(a.name?.trim()||a.profile,'Weapon',{quality,profile:a.profile,slot:'Hands / holding',skillName:a.profile,skillBoost:String([0,1,1,2][t]),extraDamage:t===1?'1':'',Notes:t?'Equip to activate bonuses.':'AI Favor 2 against bosses.'})
+ if(t===3)x['add'+a.stat]='3'
+ rewards.push(x)
+ if(t>=2)rewards.push(item('Upgrade scroll · '+x.Item,'Consumable',{quality,upgradeTarget:x.uid,enchantment:a.effect,Notes:'Apply to '+x.Item+' · p. 117'}))
+ }
+ if(i===1)rewards.push(item(a.name?.trim()||quality+' armor','Armor',{slot:a.slot,quality,gearDR:String(t+1),anti:t===1?'Yes':'',resistance:a.resist||'',addConstitution:t===3?'5':'',skillName:a.skill||'',skillBoost:t===3?'3':''}))
+ if(i===2){
+ if(t===0)rewards.push(item(a.item,'Item',{quality}))
+ if(t===1)rewards.push(item('Friendship bracelet · '+(a.name||'choose race'),'Accessory',{slot:'Accessory',quality,Notes:'Review race effects on p. 217.'}))
+ if(t===2){const [stat,skill]=a.pair.split(' / ');rewards.push(item(stat+' charm','Accessory',{slot:'Accessory',quality,['add'+stat]:'3',skillName:skill,skillBoost:'3'}))}
+ if(t===3)rewards.push(item('Skill potion','Potion',{quality,permanent:a.name?.trim()||'',Notes:'Permanent +3 ranks · '+(a.name||'choose skill before use')}))
+ }
+ if(i===3){
+ const index=consumables.findIndex(x=>x[0]===a.item)
+ const x=supply(index,index<=2?10:index===4?2:1);x.quality=quality
+ if(index===8){x.Item=a.scroll+' scroll';x.Rank='5';x.Notes='Cast at rank 5 without mana · resolve '+a.scroll+' on p. '+spellInfo[a.scroll][1]}
+ rewards.push(x)
+ }
+ }
+ loadItems(o,rewards)
+ o.Notes=[o.Notes,'Tutorial loot · '+[...log,...rewards.map(x=>x.Item)].join(' / ')].filter(Boolean).join('\n')
+ o.lootDone='yes'
+}
+function equipmentSetup(){
+ const d=popup('Starting gear · pp. 113–117','<p>Add missing gear only. Leave anything you already received unselected. Existing equipment stays in place.</p>')
+ const kit={},state={}
+ if(!c.kitDone){
+ startKit(d,kit)
+ itemForm(d,'Starting weapon skill (optional)',['',...Object.keys(weaponInfo)],'',v=>kit.profile=v)
+ itemForm(d,'Personal weapon name',null,'',v=>kit.alias=v)
+ }
+ if(c.lootDone!=='yes'&&num(c.Floor)>=3)lootPanel(d,state)
+ button(d,'Add selected gear',()=>{
+ if(!confirm('Add these selections to this crawler? This will keep current inventory and mark the setup complete.'))return
+ loadItems(c,kitItems(kit));if(state.scheme&&state.scheme.some((t,i)=>{const a=state[['Weapon','Armor','Utility','Consumable'][i]+t];return i===3?a.item!=='Decide later':a.choice!=='Decide later'}))applyLoot(c,state)
+ c.kitDone='yes';d.close();updateGame('Equipment added')
+ },'on')
+}
 
 draw()
 </script></html>
