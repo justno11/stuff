@@ -162,11 +162,31 @@ body>nav .utility:hover,body>nav .unread{background:#9fe7de;color:#132024}
 .formulaBand strong{font-size:14px}
 .formulaBand div{padding-left:5px}
 }
+#roundbar:empty{display:none}
+#combatFab,#combatPanel{position:fixed;inset:auto 14px calc(14px + env(safe-area-inset-bottom)) auto;margin:0;box-shadow:0 5px 24px #0008}
+#combatFab{z-index:4;min-height:46px;border-radius:30px;background:#ffb554;color:#17191f;border:1px solid #ffd393;padding:6px 15px}
+#combatFab span{font-size:21px;vertical-align:middle}
+#combatFab:hover{background:#ffd392}
+#combatPanel{bottom:calc(70px + env(safe-area-inset-bottom));width:min(340px,100vw - 28px);max-height:calc(100dvh - 98px);padding:15px;border:1px solid #725337;border-radius:15px;background:#191c23;color:#eeeae2}
+#combatPanel>.row:first-child{justify-content:space-between;color:#ffbf68}
+#combatPanel p,#combatPanel small{font-size:13px;color:#bdc6d1;line-height:1.45}
+#combatPanel small{display:block;margin-top:12px}
+#combatActions strong{width:100%}
+#combatActions button{flex:auto}
+@media screen{body{padding-bottom:86px}footer{padding-right:154px}footer output{overflow-wrap:anywhere;min-width:0}}
+@media print{#combatPanel,#combatFab{display:none}}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
-<nav></nav><div id=roundbar class=row></div><dialog id=toolsheet></dialog><div id=hotTitle class=row><b>HOTLIST</b><button id="hotHelp">How to use</button><small id=held></small><button id=hotUndo hidden>Undo Hotlist</button></div><div id=hot></div><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
+<nav></nav><div id=roundbar class=row></div>
+<button id=combatFab popovertarget=combatPanel><span aria-hidden=true>⚔</span> <b id=combatLabel></b></button>
+<div popover id=combatPanel aria-label="Combat tracker">
+<div class=row><strong>Combat tracker</strong><button popovertarget=combatPanel popovertargetaction=hide aria-label="Close combat tracker">×</button></div>
+<p>Follow the GM’s narration. You control rounds and any actions taken off the sheet.</p>
+<div id=combatActions class=row></div>
+<small>GM declares → React → Resolve hits → Act → Cleanup</small>
+</div><dialog id=toolsheet></dialog><div id=hotTitle class=row><b>HOTLIST</b><button id="hotHelp">How to use</button><small id=held></small><button id=hotUndo hidden>Undo Hotlist</button></div><div id=hot></div><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
 <footer><output id=result aria-live=polite></output></footer>
 <small>Combat tracker charges Attack, Evade and self-Heal. Spend other actions manually. Linked attack mods are additional bonuses. Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
@@ -595,16 +615,20 @@ function roundBar(){
 
  if(c.undoHP)button(bar,'Undo hit',()=>{const [p,t]=JSON.parse(c.undoHP);c['Health %']=String(p);c.timer=t??undefined;delete c.undoHP;updateGame('Hit undone')})
  if(!health())bar.append(num(c.timer)?'Dying · '+c.timer+' left':'Dead')
- if(!c.round)return button(bar,'Start combat',()=>{c.round='1';c.actions='2';updateGame('GM declares attacks → react → resolve → act')})
- bar.append('Round '+c.round+' · '+('●'.repeat(num(c.actions))||'0')+ (c.actions==='1'?' action':' actions'))
- button(bar,'Spend',()=>{if(spend())updateGame('Action spent')})
- button(bar,'Restore',()=>{c.actions=String(Math.min(2,num(c.actions)+1));updateGame('Action restored')})
- button(bar,c.evading?'Evade active':'Evade',()=>rollEvade(false))
- button(bar,'Free Evade',()=>rollEvade(true))
- for(const end of [false,true])button(bar,end?'End combat':'Next round',()=>{
+ const panel=$('combatPanel'),controls=$('combatActions')
+ controls.replaceChildren()
+ $('combatLabel').textContent=c.round?'R'+c.round+' · '+c.actions+' left':'Combat'
+ $('combatFab').title=c.round?'Round '+c.round+' · '+c.actions+' actions remaining':'Optional combat tracker'
+ if(!c.round)return button(controls,'Start combat',()=>{c.round='1';c.actions='2';updateGame('GM declares attacks → react → resolve → act')},'on')
+ const status=document.createElement('strong');controls.append(status);status.append('Round '+c.round+' · '+('●'.repeat(num(c.actions))||'0')+ (c.actions==='1'?' action':' actions'))
+ button(controls,'Spend',()=>{if(spend())updateGame('Action spent')})
+ button(controls,'Restore',()=>{c.actions=String(Math.min(2,num(c.actions)+1));updateGame('Action restored')})
+ button(controls,c.evading?'Evade active':'Evade',()=>{panel.hidePopover();rollEvade(false)})
+ button(controls,'Free Evade',()=>{panel.hidePopover();rollEvade(true)})
+ for(const end of [false,true])button(controls,end?'End combat':'Next round',()=>{
  if(!confirm('Resolve cleanup effects first. '+(end?'End combat?':'Reset actions for next round?')))return
  if(!health())setHP(0,true)
- if(end)delete c.potionRound
+ if(end){panel.hidePopover();delete c.potionRound}
  for(const x of [...(c.Inventory||[]),...(c.Skills||[])])if(num(x.wait)>0)x.wait=String(num(x.wait)-1)
  delete c.undoHP;delete c.evading;c.actions='2';c.round=end?'':String(num(c.round)+1);updateGame(end?'Combat ended':'GM declares attacks')
  })
@@ -870,7 +894,7 @@ function guide(){
  }
  show(0)
 }
-function select(j){idx=j;c=list[j];page=0;draw()}
+function select(j){$('combatPanel').hidePopover();idx=j;c=list[j];page=0;draw()}
 $('roster').onchange=e=>select(+e.target.value)
 function add(x){list.push(x);playing=false;select(list.length-1);save()}
 $('create').onclick=()=>{let Name=prompt('Crawler name');if(Name)add({Name})}
