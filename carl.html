@@ -982,7 +982,7 @@ function wizard(){
  let step=0,source=-1,r=0,v=0,base=[6,3,5,4,2],points=[0,0,0,0,0],mode='Standard array',data={},favor=0
  let tutorial=null,journey=false
  const history={rolls:[],events:[],background:[],loot:0}
- const arrayScores=base;let rolled=null
+ const favorDice=[];const arrayScores=base;let rolled=null
  function node(tag,text='',root=form){const el=document.createElement(tag);el.textContent=text;root.append(el);return el}
  function field(label,key,values,initial,fn,root=form){
  const l=node('label',label,root),el=node(values?'select':'input','',l)
@@ -1113,11 +1113,10 @@ function wizard(){
  next(()=>{
  for(const [j,e] of h.events.entries())if(e.names.some(n=>!n||/choice/i.test(n))||e.names[0].toLowerCase()===e.names[1].toLowerCase())return fail('Experience '+(j+1)+' needs two distinct, named skills.')
  tutorial=build(true)
- const rating=['Dirt Clod','Mind Tickle','Shock Treatment','Slingshot'].includes(attack)?2:['Improvised Weapons','Dagger','Shuriken','Herding Weapons','Fire Fingers','Frost Scar','Soul Collector','Vine Porn'].includes(attack)?1:0
- if(h.primary!==attack){data.rating=String(rating);favor=0;h.primary=attack}
+ if(h.primary!==attack){data.favorAttack=hand.includes(attack)?'':attack;favor=0;h.primary=attack}
  step=1;drawStep()})
  function build(advance){
- const o={Name:data.name.trim(),originType:animal?'Animal':'Human',Race:animal?'Animal':'Human',Size:String(animal?num(data.animalSize??1)+1:4),Level:'1',Floor:'1',Mana:String(base[1]),Popularity:'0','AI favor':animal?'0':'1',Skills:[],Attacks:[],Inventory:[],hotVersion:'1',ready0:'heal'}
+ const o={primaryAttack:attack,Name:data.name.trim(),originType:animal?'Animal':'Human',Race:animal?'Animal':'Human',Size:String(animal?num(data.animalSize??1)+1:4),Level:'1',Floor:'1',Mana:String(base[1]),Popularity:'0','AI favor':animal?'0':'1',Skills:[],Attacks:[],Inventory:[],hotVersion:'1',ready0:'heal'}
  stats.forEach((k,i)=>o[k+' base']=String(base[i]))
  for(const k of ['Past trauma','Loose ends','Regrets'])o[k]=data[k]||''
  const journal=[]
@@ -1248,7 +1247,7 @@ function wizard(){
  if(!step){
  node('p','Start at the third floor, or carry over a tutorial character before level points, race and class bonuses. Your originals stay untouched.')
  const origin=field('Starting sheet','src',['Fresh crawler',...list.map((o,i)=>o.Name||'Crawler '+(i+1))],0,x=>{
- source=+x-1;tutorial=null;journey=false;data.path='0';favor=0;delete data.rating;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
+ source=+x-1;tutorial=null;journey=false;data.path='0';favor=0;delete data.favorAttack;delete history.primary;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
  base=o?stats.map(k=>num(o[k+' base'])):rolled||arrayScores;mode=o?'Tutorial scores':rolled?'Rolled scores':'Standard array';points.fill(0);drawStep()
  })
  list.forEach((o,i)=>{if(num(o.Floor)>=3||o.Class?.trim()){origin.options[i+1].disabled=true;origin.options[i+1].text+=' (already advanced)'}})
@@ -1313,7 +1312,7 @@ function wizard(){
  if(source<0){
  const paths=node('div');paths.className='methods';paths.setAttribute('role','group');paths.setAttribute('aria-label','Tutorial floors')
  for(const [i,title] of ['Quick start','Guided tutorial'].entries()){
- const b=btn(title,()=>{journey=!!i;tutorial=null;drawStep()},paths)
+ const b=btn(title,()=>{journey=!!i;tutorial=null;favor=0;delete data.favorAttack;delete history.primary;drawStep()},paths)
  b.className=journey===!!i?'on':'';b.setAttribute('aria-pressed',journey===!!i)
  }
  if(journey)node('p','Continue to choose four backgrounds and a combat specialty. Start playing at level 1 or simulate the tutorial for a third-floor start.')
@@ -1460,8 +1459,44 @@ function wizard(){
  eligible.sort((a,b)=>points[a]-points[b]||values[a]-values[b]);points[eligible[0]]++
  }drawStep()})
  btn('Reset',()=>{points.fill(0);drawStep()})
- field('Main attack AI Favor rating · p. 115','rating',['0','1','2'],0,x=>{favor=0;drawStep()})
- btn(favor?'AI Favor · '+favor:'Roll AI Favor',()=>{if(!favor){favor=die(2)+(num(data.rating)>0?die(2):0)+(num(data.rating)>1?die(2):0);drawStep()}})
+ const card=node('div','',form);card.className='profile'
+ node('h3','Starting AI Favor',card)
+ node('p','AI Favor is luck you can spend. Your main weapon or spell from the tutorial may earn you extra starting dice. Its skill rank doesn’t affect this roll.',card)
+ const ratings={'Dagger':[1,178],'Improvised Weapons':[1,178],'Shuriken':[1,182],'Herding Weapons':[1,182],'Slingshot':[2,182],'Dirt Clod':[2,204],'Fire Fingers':[1,205],'Frost Scar':[1,205],'Magic Missile':[1,208],'Mind Tickle':[2,208],'Shock Treatment':[2,212],'Soul Collector':[1,212],'Vine Porn':[1,213],'Slice Attack':[1,177],'Unarmed Combat':[1,179],'Pugilism':[2,179],'Foot Soldier':[1,179],'Noggin Nocker':[1,179],'Wrasslin’':[1,179]}
+ const pick=node('select','',node('label','What was your main attack?',card))
+ pick.setAttribute('aria-label','Main attack for starting Favor')
+ pick.add(new Option('No rating listed · base roll',''))
+ const group=(title,names)=>{
+ const g=node('optgroup','',pick);g.label=title
+ for(const name of names)g.append(new Option(name,name))
+ }
+ const prior=previous?.primaryAttack||previous?.Attacks?.find(x=>x.aid&&previous.Inventory?.some(t=>t.uid===previous['Hands / holding link']&&t.attackRef===x.aid))?.Attack
+ const names=[...new Set([...Object.keys(weaponInfo),...Object.keys(spellInfo),...Object.keys(ratings)])]
+ group('Weapons',Object.keys(weaponInfo))
+ group('Spells with bonus dice',Object.keys(ratings).filter(k=>Object.hasOwn(spellInfo,k)))
+ group('Other spells · base roll',Object.keys(spellInfo).filter(k=>!ratings[k]))
+ group('Other attacks · confirm with GM',Object.keys(ratings).filter(k=>!weaponInfo[k]&&!spellInfo[k]))
+ group('Custom or GM ruling',['Custom rating 1','Custom rating 2'])
+ pick.value=data.favorAttack??(names.includes(prior)?prior:'')
+ const summary=node('p','',card),formula=node('output','',card),hint=node('small','',card)
+ formula.setAttribute('aria-live','polite')
+ const rollBtn=btn('Roll AI Favor',()=>{while(favorDice.length<3)favorDice.push(die(2));displayFavor(true)},card)
+ function displayFavor(rolled){
+ const name=pick.value
+ const [rating,page]=ratings[name]||[name==='Custom rating 1'?1:name==='Custom rating 2'?2:0,weaponInfo[name]?.[2]||spellInfo[name]?.[1]]
+ const count=1+rating
+ summary.textContent=(rating?'Rating '+rating+' adds '+rating+' bonus '+(rating===1?'die':'dice')+'.':'No bonus dice.')+(page?' See p. '+page+'.':'')+(page===179||page===177?' Page 115 only names weapons and spells. Confirm eligibility with your GM. Hand-to-hand bonuses can depend on skipping damage effects.':'')
+ const dice=favorDice.slice(0,count)
+ favor=rolled?dice.reduce((a,b)=>a+b,0):0
+ formula.value=rolled?dice.join(' + ')+' = '+favor+' starting Favor':count+'d2 · '+count+'–'+count*2+' starting Favor'
+ hint.textContent='Floor 3 · p. 115. Everyone rolls one d2. Each die gives 1 or 2 points. Change the attack to correct it without rerolling.'
+ rollBtn.hidden=rolled
+ }
+ pick.onchange=()=>{data.favorAttack=pick.value;displayFavor(!!favorDice.length)}
+ displayFavor(!!favorDice.length)
+ const more=node('details','',card);node('summary','How do I use AI Favor?',more)
+ node('p','Spend 1 point to reroll a d20 once per check before the GM announces the outcome. A natural 1 cannot be rerolled. Or spend 1 point once per round for an extra action that isn’t an attack. See p. 112.',more)
+ node('p','The AI also rewards some low-damage attacks. In a fight lasting at least three rounds, use a qualifying attack for more than half your attacks to earn its listed Favor. See pp. 175, 179 and 202.',more)
  validate=()=>{
  if(points.some(x=>!Number.isInteger(x)||x<0)||points.reduce((a,b)=>a+b,0)!==27)return fail('Spend exactly 27 whole points.')
  if((race[0]==='Hobgoblin'&&finals()[4]>10)||(race[0]==='Pocket Kuma'&&finals()[0]>10))return fail('Racial score limit is 10. Reassign points.')
@@ -1578,6 +1613,7 @@ $('wizard').onclick=wizard
 
 draw()
 </script></html>
+
 
 
 
