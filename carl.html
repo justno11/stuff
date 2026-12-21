@@ -353,7 +353,27 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  else if(name!=='Attacks')a.classList.add('simple')
  if(name==='Attacks'){
  const linked=()=>c.Skills?.find(x=>x.sid&&x.sid===o.sid)
- button(a,'To hit',()=>{
+ const hitButton=button(a,'To hit',()=>{
+ if(o.weaponSkill){
+ const equipped=c.Inventory?.find(x=>x.uid===c['Hands / holding link'])
+ const gear=hotSources().filter(x=>x.type==='Weapon'&&x.x.attackRef===o.aid)
+ if(!gear.length){
+ const d=popup('Link '+o.weaponSkill,'<p>Learning this skill does not grant a weapon. Link a compatible item you own, then equip it or prepare it in your Hotlist.</p>')
+ const options=(c.Inventory||[]).filter(x=>stock(x)&&!x.attackRef&&(!x.kind||['Item','Weapon'].includes(x.kind)))
+ for(const x of options)button(d,'Link '+x.Item,()=>{
+ if(!confirm('Does this item use the '+o.weaponSkill+' skill?'))return
+ x.kind='Weapon';x.attackRef=o.aid;d.close();updateGame(x.Item+' linked to '+o.weaponSkill)
+ })
+ if(!options.length)d.append('No unlinked weapons or items. Add one in Inventory.')
+ return
+ }
+ if(!gear.some(x=>x.x===equipped)){
+ const slot=hotKeys.findIndex(k=>gear.some(x=>x.id===c[k]))
+ if(slot>=0)return hotOpen(slot)
+ return alert('Equip the linked weapon or retrieve it into the Hotlist first.')
+ }
+ if(!weaponCheck(o))return
+ }
  if(c.round||hotSources().some(v=>v.type==='Spell'&&v.x.attackRef&&v.x.attackRef===o.aid)){
  const refs=hotSources().filter(v=>v.x.attackRef&&v.x.attackRef===o.aid)
  if(refs.length&&!refs.some(v=>v.type==='Weapon'&&v.x.uid===c['Hands / holding link'])){
@@ -364,6 +384,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  let skill=linked(),rank=num(skill?skill.Rank:o.Rank),stat=o.hitStat||statName(skill?.Stat)
  check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?modifier(stat):0),rank===0,()=>{if(!spend())return false;if(skill)skill.marked='yes';return true},o)
  })
+ hitButton.dataset.attackId=o.aid||''
  button(a,'Damage',()=>damageRoll(o))
  const links=document.createElement('div');links.className='links edit'
  for(const [k,title,choices] of [['sid','Manual rank',(c.Skills||[]).filter(x=>x.Skill).map(x=>[x.sid??=crypto.randomUUID(),x.Skill])],['hitStat','Hit: skill / manual',stats.map(x=>[x,'Hit + '+x])],['damageStat','No damage stat',stats.map(x=>[x,'Damage + '+x])]]){
@@ -385,7 +406,11 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  delete o.marked;updateGame('d20 '+r+' · Rank '+(o.Rank||0))
  })
  }
- if(name==='Skills'&&o.kind==='Spell')button(a,'Cast',()=>{
+ if(name==='Skills'&&o.sid&&c.Attacks?.some(x=>x.weaponSkill&&x.sid===o.sid))button(a,'Attack',()=>{
+ const move=c.Attacks.find(x=>x.weaponSkill&&x.sid===o.sid)
+ $('drawer').close();Array.from(main.querySelectorAll('[data-attack-id]')).find(el=>el.dataset.attackId===move.aid)?.click()
+ })
+ else if(name==='Skills'&&o.kind==='Spell')button(a,'Cast',()=>{
  const index=hotKeys.findIndex(k=>c[k]==='s'+o.sid)
  if(index<0)return alert('Prepare this spell from a Hotlist slot first.')
  $('drawer').close();hotOpen(index)
@@ -765,12 +790,14 @@ function hotOpen(i){
  hotCommit(before,notice);return true
  }
  if(!hit){if(pay())d.close();return}
+ if(attack.weaponSkill&&!weaponCheck(attack))return
  const skill=c.Skills?.find(v=>v.sid&&v.sid===attack.sid)
  const rank=num(spell||scroll?x.Rank:skill?skill.Rank:attack.Rank)
  const stat=attack.hitStat||statName(x.Stat||skill?.Stat)
  pay.hot=true;check(h.name,rank+num(attack['Hit mod'])+(stat?modifier(stat):0),!rank,pay,attack)
  }
  const price=c.round?' · 1 action':''
+ if(attack&&attack.weaponSkill&&!weapon){act.append('Set this entry to Weapon before attacking.');return}
  if(attack)button(act,(weapon?'Swap & attack':'Cast & attack')+price,()=>activate(true),'on')
  if(!attack||weapon)button(act,(weapon?'Ready in hand':spell||scroll?'Cast':'Use')+price,()=>activate(false),'on')
 }
@@ -861,6 +888,10 @@ function spellPanel(){
  }
 }
 function syncSpells(){
+ for(const a of c.Attacks||[])if(Object.hasOwn(weaponInfo,a.weaponSkill)){
+ const rank=num(c.Skills?.find(x=>x.sid===a.sid)?.Rank)
+ if(!a.lastDice||a.Dice===a.lastDice)a.lastDice=a.Dice=(1+Math.min(3,Math.floor(rank/5)))+'d'+weaponInfo[a.weaponSkill][0]
+ }
  for(const x of c.Skills||[]){
  const entry=presets.find(v=>v[0]===x.preset)
  if(!entry?.[4])continue
@@ -889,6 +920,28 @@ const vocations=[
  ['Blizzardmancer',153,[-2,4,0,3,0],{Aiming:2,'Ice Blast':4,'Frost Scar':4},0,0,'Ice resistance. Aiming works with single-target ice spells. Prepare your two spells on the Hotlist.'],
  ['Boring Ol’ Rogue',156,[0,1,0,1,1],{Stealth:3,Dagger:2,'Detect Trap':2,Dodge:2,Lockpicking:2,Ambush:1},0,0,'Darkvision and Desperado Club access. Each melee weapon kill earns gold equal to the floor number.']
 ]
+const classBook=[["Boring Ol\u2019 Arcanist", "Arcanist", 142], ["Alchemist", "Arcanist", 142], ["Douchy Wizard School Wand-Maker", "Arcanist", 142], ["Infernocrafter", "Arcanist", 143], ["Prison Tattoo Artist", "Arcanist", 143], ["Boring Ol\u2019 Barbarian", "Barbarian", 144], ["Gladiator", "Barbarian, Bard", 144], ["Harii", "Barbarian, Rogue", 144], ["Feral Cat Berserker", "Barbarian", 144], ["Shieldmaiden", "Barbarian, Fighter", 144], ["Boring Ol\u2019 Bard", "Bard", 145], ["Artist Alley Mogul", "Bard, Merchant", 145], ["Former Child Actor", "Bard", 145], ["NecroBard", "Bard, Necromancer", 146], ["Poet Laureate", "Bard", 146], ["Professional Roadie", "Bard, Rogue", 146], ["Spellbinder", "Bard", 147], ["Boring Ol\u2019 Cleric", "Cleric", 148], ["Black Inquisitor General", "Cleric, Mage, Paladin", 148], ["Santero", "Cleric", 148], ["Boring Ol\u2019 Druid", "Druid", 148], ["Herbalist", "Arcanist, Druid", 149], ["Lifebringer", "Druid", 149], ["Physicker", "Druid", 149], ["Shepherd", "Druid", 150], ["Boring Ol\u2019 Fighter", "Fighter", 150], ["Pit Fighter", "Fighter", 150], ["Shotgun Messenger", "Fighter", 150], ["Straight-to-DVD Action Hero", "Fighter", 151], ["Sword and Boarder", "Fighter", 151], ["Monster Truck Driver", "Fighter", 152], ["Zulu Warrior", "Fighter", 152], ["Boring Ol\u2019 Mage", "Mage", 152], ["Blizzardmancer", "Mage", 153], ["Crisper", "Mage", 153], ["Fire Spiritualist", "Bard, Mage", 153], ["Forsaken Aerialist", "Mage", 153], ["Necromancer", "Mage, Necromancer", 154], ["Boring Ol\u2019 Monk", "Monk", 154], ["Elemental Monk", "Mage, Monk", 154], ["Prizefighter", "Bard, Monk", 154], ["Spirit Healer", "Druid, Monk", 155], ["Street Monk", "Fighter, Monk", 155], ["Boring Ol\u2019 Paladin", "Paladin", 155], ["Cavalier", "Fighter, Paladin", 156], ["Sacred Paladin", "Paladin", 156], ["Boring Ol\u2019 Rogue", "Rogue", 156], ["Bomb Squad Tech", "Rogue", 156], ["Compensated Anarchist", "Monk, Rogue", 157], ["High Rise Grifter", "Rogue", 157], ["Identity Thief", "Rogue", 157], ["Swashbuckler", "Bard, Fighter, Rogue", 158]]
+const earthJobs=[3, 5, 8, 9, 10, 12, 13, 15, 16, 25, 27, 28, 29, 31, 32, 41, 42, 43, 48, 49, 50, 51]
+const spellInfo={"Air Buddy": [12, 202, "Passive, Favored: Mage", "Self"], "Astral Paw": [12, 203, "Passive", "30 feet"], "Bad Faith": [10, 203, "Attack, Necrotic, Charisma, Favored: Cleric", "40 feet"], "Bang Bro": [5, 203, "Passive", "5 feet"], "Clockwork Triplicate": [26, 203, "Passive", "5 feet"], "Confusing Fog": [6, 204, "Passive", "40 feet"], "Dirt Clod": [1, 204, "Attack, Bludgeoning", "100 feet"], "Drain Life": [14, 204, "Attack, Necrotic", "30 feet"], "Earworm": [6, 204, "Attack, Sonic, Charisma, Favored: Bard", "30ft"], "Fear": [3, 204, "Attack, Mind Control", "25 feet"], "Fireball": [45, 205, "Attack, Fire, Area of Effect", "80 feet"], "Fire Fingers": [3, 205, "Attack, Fire", "Melee"], "Frost Scar": [2, 205, "Attack, Ice", "Melee"], "Grand Illusion": [7, 205, "Intelligence", "40 feet"], "Heal Critter": [8, 206, "Heal, Interrupt, Passive", "30 feet"], "Heal Others": [6, 206, "Heal, Interrupt, Passive", "30 feet"], "Heal Self": [1, 206, "Heal, Interrupt, Passive", "Self only"], "Hole": [12, 206, "Passive", "10 feet"], "Holy Aura": [7, 207, "Attack, Holy, Area of Effect, Charisma, Favored: Cleric & Paladin", "5ft Burst radius"], "Hot Stuff Aura": [8, 207, "Passive, Area of Effect, Favored: Bard", "5ft Burst radius"], "Ice Blast": [9, 207, "Attack, Ice", "40 feet"], "Icicles": [19, 207, "Attack, Ice", "60 feet"], "Intimate Touches": [8, 208, "Heal, Passive, Favored: Cleric & Paladin", "5 feet"], "Lightning Bolt": [15, 208, "Attack, Electric", "100 feet"], "Magic Missile": [5, 208, "Attack, Force", "Within your line of sight"], "Mind Tickle": [2, 208, "Attack, Psychic, Charisma, Favored: Cleric", "40 feet"], "Minion Army": [50, 209, "Intelligence, Area of Effect, Mind Control", "50ft Burst radius"], "Nature\u2019s Breath": [6, 209, "Heal, Interrupt, Passive, Favored: Druid", "5 feet"], "Oakhide": [5, 209, "Passive, Favored: Druid", "Self"], "Paladin\u2019s Smite": [11, 209, "Attack, Holy, Charisma, Favored: Paladin", "30 feet"], "Panty Dropper": [10, 209, "Charisma, Mind Control, Favored: Bard", "10 feet"], "Ping": [5, 210, "Passive, Area of Effect", "1 mile Burst radius"], "Protective Shell": [0, 210, "Interrupt, Passive, Area of Effect", "10ft Burst radius"], "Puddle Jumper": [20, 210, "Passive", "Line-of-sight to the destination surface"], "Rise, Dead Minion!": [10, 211, "Attack, Favored: Necromancer", "30 feet"], "Rootfoot": [5, 211, "Attack, Favored: Druid", "30 feet"], "Second Chance": [10, 211, "Passive", "10 feet"], "Shield": [8, 211, "Interrupt, Passive", "Self"], "Shock Treatment": [2, 212, "Attack, Electric", "30 feet"], "Solsplash": [13, 212, "Attack, Fire, Constitution, Favored: Druid", "30 feet"], "Soul Collector": [4, 212, "Attack, Necrotic", "50 feet"], "Thunderlash": [12, 212, "Attack, Sonic", "50 feet"], "Torch": [1, 212, "Passive", "Self"], "Tripper": [0, 213, "Passive, Area of Effect", "30ft Burst radius"], "Turn Undead": [9, 213, "Attack, Area of Effect, Favored: Bard, Cleric, & Paladin", "10ft Cone"], "Twinkle Toes": [2, 213, "Intelligence, Passive", "5 feet"], "Unnecessary Force": [13, 213, "Attack, Force", "40 feet"], "Vine Porn": [3, 213, "Attack, Piercing, Constitution, Favored: Druid", "20 feet"], "Wall of Fire": [15, 214, "Passive, Fire", "30 feet"], "Water Breathing": [2, 214, "Intelligence, Passive", "Self"], "Web": [6, 214, "Attack, Intelligence", "20ft Cone"], "Wilbur\u2019s Slow-Build Fireblast": [60, 214, "Attack, Fire", "50 feet"], "Wisp Armor": [5, 214, "Passive", "Self"]}
+const extraJobs={"1": ["Boring Ol\u2019 Arcanist", 142, [0, 3, 0, 2, 0], {"Arcane": 5, "Salvage": 3}, 0, 0, "Arcanist table I. Arcane and one craft can reach 20."], "2": ["Alchemist", 142, [0, 3, 3, 0, 0], {"Alchemy": 5, "Infusion": 3}, 0, 0, "Poison immunity. Alchemy table I and rank ceiling 20. Check floor-end advancement on p. 142."], "3": ["Douchy Wizard School Wand-Maker", 142, [1, 5, 0, 1, -2], {"Arcane": 5, "Lore": 2, "Negotiation": 2, "Salvage": 2}, 0, 0, "Choose a tier 1 crafting table. Review wand benefits on pp. 142\u2013143."], "4": ["Infernocrafter", 143, [3, 0, 3, 1, 0], {"Arcane": 5, "Smithing": 3}, 0, 0, "Fire resistance. Arcanist and Smithing tables I. Arcane can reach 20."], "5": ["Prison Tattoo Artist", 143, [0, 2, 3, 3, 0], {"Tattoo Artistry": 5, "Calligraphy": 3, "Dagger": 2}, 0, 0, "Tattoo chair I. Tattoo Artistry can reach 20."], "8": ["Harii", 144, [1, 1, 0, 1, 0], {"Ambush": 4, "Stealth": 4}, 2, 1, "Rage adds one melee damage per empty health slot. Darkvision and Desperado access."], "9": ["Feral Cat Berserker", 144, [2, 0, 0, 2, 2], {"Slice Attack": 3, "Unarmed Combat": 3, "Dodge": 2, "Ambush": 1}, 0, 1, "Darkvision and Rage. Only cat-based races qualify."], "10": ["Shieldmaiden", 144, [3, -2, 0, 3, 3], {"Shield Block": 5}, 2, 1, "Rage and one weapon skill ceiling of 20. Add Strength modifier again on melee damage against males."], "11": ["Boring Ol\u2019 Bard", 145, [0, 0, 0, 0, 3], {"Performance": 3, "Diplomacy": 2, "Good First Impression": 1, "Lore": 1}, 1, 0, "Free saferooms and club access. Bard spell cost rules apply."], "12": ["Artist Alley Mogul", 145, [0, 0, 0, 5, 5], {"Dodge": 2, "Negotiation": 2, "Pathfinder": 2, "Shield": 2}, 0, 0, "Store discount 25%, income bonus 15% and floor interest 10%. Dodge can reach 20."], "13": ["Former Child Actor", 145, [0, 0, 0, 0, 10], {"Character Actor": 3, "Cockroach": 2}, 0, 0, "Manager benefit. Poison and disease immunity. Charisma skill advancement +1."], "14": ["NecroBard", 146, [-2, 3, 3, 0, 3], {"Performance": 4, "Turn Undead": 3, "Panty Dropper": 3}, 0, 0, "Club access and free saferooms. Bard spell costs apply."], "15": ["Poet Laureate", 146, [0, 3, 0, 0, 2], {"Performance": 5, "Earworm": 2, "Heal Others": 2, "Shield": 2}, 0, 0, "Written Performance can reach 20. Choose a patron. Bard spell costs apply."], "16": ["Professional Roadie", 146, [0, 0, 0, 0, 0], {"Performance": 4, "Negotiation": 3, "Iron Stomach": 1, "Repair": 1}, 0, 0, "Guitar specialty. Repair advantage. May switch to sonic damage at combat start."], "17": ["Spellbinder", 147, [0, 2, 0, 0, 2], {"Good First Impression": 2, "Lore": 2, "Performance": 2, "Hot Stuff Aura": 2, "Panty Dropper": 2}, 0, 0, "Check the extra Charisma bonus and daily distraction on p. 147."], "18": ["Boring Ol\u2019 Cleric", 148, [0, 3, 0, 0, 4], {"Religion": 3, "Heal Others": 2, "Shield": 2, "Turn Undead": 2}, 2, 0, "Club Vanquisher and Cleric spell club access."], "19": ["Black Inquisitor General", 148, [3, 3, -2, 0, 1], {"Find Trap": 3, "Trap Engineer": 2, "Religion": 1}, 3, 0, "Darkvision and broad club access. Confirm prior Desperado membership with GM."], "20": ["Santero", 148, [3, -2, 2, 0, 3], {"Heal Others": 2, "Shield": 2, "Soul Collector": 2, "Religion": 2, "Endurance": 1}, 2, 0, "Club Vanquisher and spell club access."], "21": ["Boring Ol\u2019 Druid", 148, [0, 2, 2, 2, 0], {"Nature\u2019s Breath": 3, "Survival": 2}, 0, 0, "Double mana recovery in nature. Druid spell club access."], "22": ["Herbalist", 149, [0, 2, 2, 0, 0], {"Alchemy": 2, "Cooking": 2, "First Aid": 2, "Survival": 2, "Nature\u2019s Breath": 2, "Dirt Clod": 2}, 0, 0, "Double mana recovery in nature."], "23": ["Lifebringer", 149, [0, 1, 2, 0, 0], {"First Aid": 2, "Pathfinder": 2, "Regeneration": 2, "Survival": 2, "Nature\u2019s Breath": 2}, 0, 0, "Daily Regeneration grant. Heal-keyword spells gain one rank except capped starting Heal."], "24": ["Physicker", 149, [0, 3, 3, 0, 0], {"Nature\u2019s Breath": 3, "Oakhide": 3, "Rootfoot": 2, "Solsplash": 2}, 0, 0, "Double outdoor mana regeneration. Daily party DR boost for a scene."], "25": ["Shepherd", 150, [0, 2, 2, 0, 2], {"Animal Handling": 3, "Pathfinder": 2, "Nature\u2019s Breath": 2, "Drain Life": 2}, 0, 0, "Only Herding Weapons in melee. Gain a pet. Herd pets gain 2 DR. Improved sight and mana recovery in nature."], "27": ["Pit Fighter", 150, [1, 2, 0, 3, 0], {"Attack of Opportunity": 3, "Dirty Fighting": 3, "Dodge": 2, "Improvised Weapons": 2}, 0, 2, "Close combat specialist with extra armor protection."], "28": ["Shotgun Messenger", 150, [2, 0, 2, 2, -2], {"Aiming": 2, "Intimidate": 2}, 5, 0, "Desperado and weapon guild access. Apply +1 to muscle-powered movement skills with GM."], "29": ["Straight-to-DVD Action Hero", 151, [3, -2, 3, 3, 3], {"Unarmed Combat": 2, "Driving": 1, "Running": 1, "Performance": 1}, 0, 1, "Manager benefit. Immune to falling damage."], "31": ["Monster Truck Driver", 152, [-2, -2, 4, 2, 0], {"Gear Head": 3, "Driving": 3, "Pathfinder": 3}, 0, 0, "Moving defense and charge benefits on p. 152. Driving must already be rank 5."], "32": ["Zulu Warrior", 152, [3, 0, 3, 3, 0], {"Attack of Opportunity": 2, "Endurance": 2, "Running": 2}, 3, 1, "One weapon skill may advance to rank 20."], "33": ["Boring Ol\u2019 Mage", 152, [-2, 5, 0, -2, 5], {"Lore": 2, "Arcane": 1}, 0, 0, "Lose 3 ranks in trained Strength and Dexterity skills, minimum 1. Check any skills without a linked stat."], "35": ["Crisper", 153, [0, 3, -2, 2, 0], {"Wall of Fire": 3, "Fire Fingers": 3, "Fireball": 2, "Wilbur\u2019s Slow-Build Fireblast": 2, "Lore": 2}, 0, 0, "Fire resistance. Ignore your DR when taking ice or water damage."], "36": ["Fire Spiritualist", 153, [0, 2, 0, 0, 2], {"Holy Aura": 2, "Hot Stuff Aura": 2, "Heal Others": 2, "Intimate Touches": 2}, 0, 0, "Ice vulnerability. Heal Others ceiling 20. Review Ethereal Hug on p. 153."], "37": ["Forsaken Aerialist", 153, [0, 5, 0, 0, -2], {"Drain Life": 3, "Soul Collector": 3, "Alchemy": 1, "Infusion": 1, "Tactics": 1}, 0, 0, "See pp. 153\u2013154 for subtle casting and duration bonuses."], "38": ["Necromancer", 154, [0, 2, -2, 2, -2], {"Soul Collector": 4, "Rise Dead Minion!": 4, "Drain Life": 2, "Second Chance": 2}, 0, 0, "Question a corpse once per rest. Check undead kill recovery on p. 154."], "39": ["Boring Ol\u2019 Monk", 154, [1, 0, 3, 3, 0], {"Unarmed Combat": 3, "Foot Soldier": 1, "Iron Punch": 1, "Powerful Strike": 1, "Pugilism": 1, "Smush": 1}, 0, 0, "Unarmed Combat ceiling 20. Dexterity weapon skills gain one rank."], "40": ["Elemental Monk", 154, [0, 2, 0, 2, 0], {"Unarmed Combat": 3, "Dirt Clod": 1, "Fire Fingers": 1, "Frost Scar": 1}, 0, 0, "Advantage against elementals. Flight, burrowing and underwater breathing. Elemental spell ranks included."], "41": ["Prizefighter", 154, [2, -2, 5, 0, -2], {"Pugilism": 5, "Iron Punch": 5}, 0, 0, "Pugilism ceiling 20. Track gold and kill benefits on pp. 154\u2013155."], "42": ["Spirit Healer", 155, [3, 0, 3, 1, 0], {"Drain Life": 3, "Smush": 3, "Heal Others": 2, "Heal Self": 2}, 0, 0, "Club Vanquisher. Healing grants one extra slot. Heal Others ceiling 20."], "43": ["Street Monk", 155, [1, 0, 0, 2, 1], {"Dirty Fighting": 2, "Streetwise": 2, "Unarmed Combat": 2, "Pugilism": 1}, 0, 3, "Dexterity weapon skills gain one rank."], "44": ["Boring Ol\u2019 Paladin", 155, [0, 0, 0, 0, 3], {"Protective Shell": 3, "Heal Others": 3, "Holy Aura": 3}, 3, 0, "Club Vanquisher. Page 155 prints Charisma twice (+2 and +1). Combined here as +3. Confirm with GM."], "45": ["Cavalier", 156, [2, 0, 2, 0, 0], {"Catcher": 2, "Riding": 2, "Lance": 2, "Shield": 2, "Paladin\u2019s Smite": 2}, 0, 0, "Club Vanquisher. Bonded mount one size larger, Move 40. See p. 156 for protection rules."], "46": ["Sacred Paladin", 156, [3, 0, 0, 0, 2], {"Catcher": 2, "Heal Others": 2, "Paladin\u2019s Smite": 2, "Turn Undead": 2}, 2, 2, "Club Vanquisher and Paladin spell club access."], "48": ["Bomb Squad Tech", 156, [0, -2, 1, 2, 0], {"Bomb Surgeon": 3, "Find Trap": 3, "Explosives Handling": 2, "Goblin Explosives": 2, "Incendiary Device Handling": 2}, 0, 1, "Limb regeneration. Check other qualifying explosive skills with GM."], "49": ["Compensated Anarchist", 157, [0, 1, 0, 0, 5], {"Backfire": 2, "Escape Plan": 2, "Find Trap": 2, "Bomb Surgeon": 1, "Hide in Shadows": 1, "Trap Engineer": 1, "Unarmed Combat": 1, "Fear": 1}, 0, 0, "Desperado access. No stat bonus to edged damage. Damaging spells cost 3 extra mana. Review trap and bomb advancement."], "50": ["High Rise Grifter", 157, [0, 1, 0, 0, 1], {"Deception": 4, "Stealth": 4, "Dagger": 2, "Escape Plan": 2, "Determine Value": 1, "Negotiation": 1}, 0, 0, "Desperado Club access."], "51": ["Identity Thief", 157, [0, 0, 0, 3, 4], {"Deception": 5, "Dagger": 3, "Investigation": 2}, 0, 0, "Desperado Club access. Makeup table III."], "52": ["Swashbuckler", 158, [0, 0, 0, 3, 3], {"Balance": 2, "Dodge": 2, "Performance": 1, "Light on Your Feet": 1}, 0, 0, "Higher ground grants melee advantage. Review Performance and weapon ceiling on p. 158."]}
+vocations.push(...Object.values(extraJobs))
+ancestry.push(['Cat Girl/Cat Boy',130,[0,0,-2,3,3],{'Cat-like Reflexes':2,'Good First Impression':2,'Light on Your Feet':2,'Slice Attack':2},4,0,'Slice may use Charisma for damage. Check feline interactions and the daily ally benefit on p. 130.'])
+const weaponInfo={
+ Club:[6,'Str',178,'Melee'], 'Improvised Weapons':[4,'Str',178,'Object weight from 1 lb through Strength modifier in pounds'],Warhammer:[10,'Str',178,'Two hands'],
+ Axe:[6,'Str',178,'Edged'],Dagger:[4,'Str',178,'Dex to hit, Strength damage'],Longsword:[8,'Str',178,'Edged'],Rapier:[6,'Dex',178,'Dex for both rolls'],
+ Bow:[6,'Str',181,'100 ft · two hands and ammo'],Crossbow:[8,'',181,'50 ft · two hands and ammo'],Handgun:[8,'',181,'150 ft · ammo · reload after major or critical failure'],
+ Javelin:[8,'Str',182,'40 ft'],Shotgun:[10,'',182,'30 ft · two hands and ammo · reload after major or critical failure'],Shuriken:[4,'Str',182,'30 ft'],Slingshot:[2,'Str',182,'30 ft · two hands'],
+ 'Herding Weapons':[4,'Str',182,'10 ft · two hands'],Lance:[12,'Str',182,'10 ft · mounted only · no Attack of Opportunity or Zone of Control'],Polearm:[8,'Str',183,'10 ft · two hands'],Quarterstaff:[6,'Str',183,'10 ft · two hands']
+}
+const dexWeapons=['Dagger','Rapier','Bow','Crossbow','Handgun','Javelin','Shotgun','Shuriken','Slingshot']
+function weaponCheck(a){
+ const skill=a.weaponSkill,rule=weaponInfo[skill]
+ if(!rule)return true
+ if(c.Class==='Shepherd'&&rule[2]!==181&&!['Javelin','Shotgun','Shuriken','Slingshot','Herding Weapons'].includes(skill)){
+ alert('Shepherds can only use Herding Weapons for melee attacks (p. 150).');return false
+ }
+ return confirm(skill+' · p. '+rule[2]+'\n'+rule[3]+'\nConfirm these requirements and the target are valid.')
+}
 function wizard(){
  const d=popup('Build a crawler · Floor 3','<div id="build"></div>')
  const host=$('build'),form=document.createElement('form');host.append(form)
@@ -906,7 +959,23 @@ function wizard(){
  const sign=x=>x>0?'+'+x:String(x)
  function drawStep(){
  form.replaceChildren();d.scrollTop=0
- const race=ancestry[r],job=vocations[v]
+ const race=ancestry[r],job=structuredClone(vocations[v])
+ const id=classBook.findIndex(a=>a[0]===job[0])+1,earth=earthJobs.includes(id)
+ const previous=list[source],stored=previous?.Skills||[]
+ const key='job'+id+'_',req={31:'Driving',41:'Pugilism',49:'Explosives Handling'}[id]
+ const needsGod=[18,19,20,44,45,46].includes(id)
+ const blocked=[18,19,20,44,46].includes(id)?'Desperado Club':[47,50,51].includes(id)?'Club Vanquisher':''
+ const clubKey='Clubs, societies, guilds'
+ const hasClub=blocked&&String(previous?.[clubKey]||'').toLowerCase().includes(blocked.toLowerCase().replace(' club',''))
+ const priorRank=req?num(stored.find(x=>norm(x.Skill||'')===norm(req))?.Rank):0
+ const popNeeded=r===7||[13,49].includes(id)
+ const inputRank=num(data[key+'rank']??priorRank)
+ const needsChoice={1:[['Crafting skill',2],['Second craft',1]],11:[['Spell',2]],19:[['Spell',2]],21:[['First spell',3],['Second spell',2]],33:[['Fire',3],['Force',2],['Sonic',2],['Passive',2],['Passive',2]],44:[['Defense',2]],52:[['Blade',3]]}[id]||[]
+ const choiceName=i=>data[key+'choice'+i]
+ const fighter=['Aiming','Attack of Opportunity','Catcher','Shield Block','Zone of Control']
+ if(id===16)job[2]=[0,1,2,3,4].map(i=>num(data['split'+i]))
+ const restricted=earth&&r===7?'Bune is an alien race. This Earth class requires an Earth race.':id===9&&![1,6,8].includes(r)?'Requires Cat, Cat Girl/Cat Boy or Tigran.':hasClub?'Your tutorial sheet lists '+blocked+'. Choose a compatible class.':''
+ const weaponAllowed=g=>id===30?g==='Edged':id===28?g==='Ranged':id===32?g!=='Ranged':true
  node('small','STEP '+(step+1)+' OF 4    /    LEVEL 10')
  node('h3',['Starting point','Race & class','Spend 27 points','Review crawler'][step])
  const error=node('output');error.setAttribute('role','alert')
@@ -987,11 +1056,11 @@ function wizard(){
  return true}
  }
  if(step===1){
- const catalog=[["Boring Ol\u2019 Arcanist", "Arcanist", 142], ["Alchemist", "Arcanist", 142], ["Douchy Wizard School Wand-Maker", "Arcanist", 142], ["Infernocrafter", "Arcanist", 143], ["Prison Tattoo Artist", "Arcanist", 143], ["Boring Ol\u2019 Barbarian", "Barbarian", 144], ["Gladiator", "Barbarian, Bard", 144], ["Harii", "Barbarian, Rogue", 144], ["Feral Cat Berserker", "Barbarian", 144], ["Shieldmaiden", "Barbarian, Fighter", 144], ["Boring Ol\u2019 Bard", "Bard", 145], ["Artist Alley Mogul", "Bard, Merchant", 145], ["Former Child Actor", "Bard", 145], ["NecroBard", "Bard, Necromancer", 146], ["Poet Laureate", "Bard", 146], ["Professional Roadie", "Bard, Rogue", 146], ["Spellbinder", "Bard", 147], ["Boring Ol\u2019 Cleric", "Cleric", 148], ["Black Inquisitor General", "Cleric, Mage, Paladin", 148], ["Santero", "Cleric", 148], ["Boring Ol\u2019 Druid", "Druid", 148], ["Herbalist", "Arcanist, Druid", 149], ["Lifebringer", "Druid", 149], ["Physicker", "Druid", 149], ["Shepherd", "Druid", 150], ["Boring Ol\u2019 Fighter", "Fighter", 150], ["Pit Fighter", "Fighter", 150], ["Shotgun Messenger", "Fighter", 150], ["Straight-to-DVD Action Hero", "Fighter", 151], ["Sword and Boarder", "Fighter", 151], ["Monster Truck Driver", "Fighter", 152], ["Zulu Warrior", "Fighter", 152], ["Boring Ol\u2019 Mage", "Mage", 152], ["Blizzardmancer", "Mage", 153], ["Crisper", "Mage", 153], ["Fire Spiritualist", "Bard, Mage", 153], ["Forsaken Aerialist", "Mage", 153], ["Necromancer", "Mage, Necromancer", 154], ["Boring Ol\u2019 Monk", "Monk", 154], ["Elemental Monk", "Mage, Monk", 154], ["Prizefighter", "Bard, Monk", 154], ["Spirit Healer", "Druid, Monk", 155], ["Street Monk", "Fighter, Monk", 155], ["Boring Ol\u2019 Paladin", "Paladin", 155], ["Cavalier", "Fighter, Paladin", 156], ["Sacred Paladin", "Paladin", 156], ["Boring Ol\u2019 Rogue", "Rogue", 156], ["Bomb Squad Tech", "Rogue", 156], ["Compensated Anarchist", "Monk, Rogue", 157], ["High Rise Grifter", "Rogue", 157], ["Identity Thief", "Rogue", 157], ["Swashbuckler", "Bard, Fighter, Rogue", 158]]
+ const catalog=classBook
  const weapons={'Bashing':['Club','Improvised Weapons','Warhammer'],'Edged':['Axe','Dagger','Longsword','Rapier'],'Ranged':['Bow','Crossbow','Handgun','Javelin','Shotgun','Shuriken','Slingshot'],'Reach':['Herding Weapons','Lance','Polearm','Quarterstaff']}
- node('small','Choose from your GM’s offers. The wizard applies 6 class presets out of 52 named classes.')
+ node('small','Choose from your GM’s offers. All 52 named classes are available to browse. Requirements are checked before class bonuses.')
  const directory=node('details');node('summary','Browse all 52 classes · pp. 142–158',directory)
- node('small','Gold names have automated presets. For other classes, use + Blank and enter the benefits manually.',directory)
+ node('small','Select a class to preview it. Your GM determines which choices are offered.',directory)
  const search=node('input','',directory);search.type='search';search.placeholder='Search by name or class type';search.setAttribute('aria-label','Search class directory')
  const results=node('div','',directory);results.className='catalog'
  search.oninput=()=>{
@@ -999,7 +1068,7 @@ function wizard(){
  for(const [name,type,page] of catalog){
  if(!(name+' '+type).toLowerCase().includes(search.value.toLowerCase().trim()))continue
  const row=node('p','',results)
- node(vocations.some(x=>x[0]===name)?'strong':'span',name,row)
+ btn(name,()=>{v=vocations.findIndex(x=>x[0]===name);data.job=String(v);drawStep()},row)
  node('small',type+' · p. '+page,row)
  }
  if(!results.children.length)node('p','No matching classes',results)
@@ -1007,7 +1076,7 @@ function wizard(){
  function describe(a,isRace){
  const card=node('div');card.className='profile'
  if(isRace)field('Race','race',ancestry.map(x=>x[0]),r,x=>{r=+x;drawStep()},card)
- else field('Class','job',vocations.map(x=>x[0]),v,x=>{v=+x;if(v===3&&!weapons.Edged.includes(data.weapon))delete data.weapon;drawStep()},card)
+ else field('Class','job',vocations.map(x=>x[0]),v,x=>{v=+x;drawStep()},card)
  const type=isRace?'Size '+a[4]:catalog.find(x=>x[0]===a[0])?.[1]
  node('small',type+' · p. '+a[1],card)
  node('h4','Stat changes',card)
@@ -1027,35 +1096,73 @@ function wizard(){
  if(r===1)field('Cat prerequisite','cat',['Confirm eligibility…','Already a Cat on entry'],0)
  if(r===2)for(const n of [1,2])field('Crafting skill '+n+' (+3)','craft'+n,null,'')
  describe(job,false)
+ const requireText=(k,label)=>field(label,key+k,null,'')
+ if(restricted)node('output',restricted)
+ if(earth)node('small','Earth class · Requires an Earth race. Includes a Silver Earth Box (p. 142).')
+ if(popNeeded)node('small','Requires Popularity 3+. Checked after assigning level points, before race and class bonuses.')
+ const attest={10:'Shieldmaiden · female crawler prerequisite met',13:'Cut! achievement earned',48:'Boom! achievement earned'}[id]
+ if(attest)field(attest,key+'ok',['Confirm with GM…','Confirmed'],0)
+ if(blocked&&!hasClub)field('Club restriction',key+'club',['Confirm eligibility…','No access to '+blocked],0)
+ if(needsGod)field('Deity worshipped',key+'god',null,previous?.Deity||'')
+ if(id===15)requireText('patron','Patron selected with GM')
+ if(id===3)requireText('table','Tier 1 crafting table')
+ if(req){
+ const el=field(req+' rank before class · minimum 5',key+'rank',null,priorRank)
+ el.type='number';el.min=0;el.max=10;el.readOnly=priorRank>0
+ node('small',priorRank?'Read from tutorial skills.':'Enter earned tutorial ranks only. Your class bonus cannot qualify you.')
+ }
+ if(id===16)for(const i of [0,2,4]){
+ const el=field('Split 8 points · '+stats[i],'split'+i,null,'0');el.type='number';el.min=0;el.max=8
+ }
+ needsChoice.forEach(([tag,n],i)=>{
+ const label=tag+' (+'+n+')'
+ if(id===1){requireText('choice'+i,label);return}
+ const choices=id===44?['Catcher','Shield Block']:id===52?['Rapier','Longsword']:Object.keys(spellInfo).filter(k=>id!==33||spellInfo[k][2].includes(tag)).sort()
+ const el=field(label,key+'choice'+i,['Select…',...choices],0)
+ Array.from(el.options).forEach((opt,j)=>opt.value=j?opt.text:'')
+ el.value=choiceName(i)||''
+ })
+
  if(job[4]){
  const panel=node('div');panel.className='choose'
  const amount=job[4]
- const label=node('label',v===3?'Choose one edged weapon skill':'Choose one weapon skill',panel)
+ const label=node('label',id===30?'Choose one edged weapon skill':id===28?'Choose a ranged weapon skill':id===32?'Choose a melee weapon skill':'Choose one weapon skill',panel)
  const pick=node('select','',label);pick.setAttribute('aria-label','Weapon skill')
  pick.add(new Option('Select a skill…',''))
  for(const [group,names] of Object.entries(weapons)){
- if(v===3&&group!=='Edged')continue
+ if(!weaponAllowed(group))continue
  const opt=node('optgroup','',pick);opt.label=group
  for(const name of names)opt.append(new Option(name,name))
  }
  node('small','Your class adds '+amount+' ranks to this skill. This improves your attack check. You still need to obtain the weapon separately.',panel)
  const preview=node('output','',panel);preview.setAttribute('aria-live','polite')
+ const use=node('small','',panel)
  pick.value=data.weapon||''
  pick.onchange=()=>{
  const k=data.weapon=pick.value
+ use.textContent=k?weaponInfo[k][3]+' · p. '+weaponInfo[k][2]+' · Usage requirements apply when attacking.':'' 
  const n=num(list[source]?.Skills?.find(x=>norm(x.Skill||'')===norm(k))?.Rank)
  preview.textContent=k?k+' · Rank '+n+' + '+amount+' → Rank '+Math.min(10,n+amount)+(n+amount>10?' (creation cap)':''):'Example · '+(v===3?'Dagger':'Longsword')+' starts at rank '+amount+' if untrained.'
  }
  pick.onchange()
  }
  if(v===2)for(let i=0;i<2;i++)field('Bonus skill '+(i+1)+' (+2)','pick'+i,fighter,i)
- if(v===5)field('Rogue prerequisite','club',['Confirm eligibility…','No Club Vanquisher access'],0)
+
  validate=()=>{
  if(r===1&&data.cat!=='1')return fail('Only an existing Cat may choose Cat.')
  if(r===2&&(!data.craft1?.trim()||!data.craft2?.trim()||norm(data.craft1)===norm(data.craft2)))return fail('Choose two different crafting skills.')
  if(job[4]&&!data.weapon?.trim())return fail('Choose a weapon skill to receive your class bonus.')
  if(v===2&&num(data.pick0)===num(data.pick1??1))return fail('Choose two different bonus skills.')
- if(v===5&&data.club!=='1')return fail('Rogue requires no Club Vanquisher access.')
+ if(restricted)return fail(restricted)
+ if(blocked&&data[key+'club']!=='1')return fail('Confirm club access first.')
+ if(attest&&data[key+'ok']!=='1')return fail('Confirm the listed prerequisite with your GM.')
+ if(needsGod&&!(data[key+'god']??previous?.Deity)?.trim())return fail('Enter your deity.')
+ if(id===15&&!data[key+'patron']?.trim())return fail('Choose your patron with the GM.')
+ if(id===3&&!data[key+'table']?.trim())return fail('Choose a crafting table.')
+ if(req&&num(data[key+'rank']??priorRank)<5)return fail(req+' rank 5 is required before class bonuses.')
+ if(needsChoice.some((_,i)=>!choiceName(i)?.trim()))return fail('Complete your class choices.')
+ if(id===33&&choiceName(3)===choiceName(4))return fail('Choose two different passive spells.')
+ if(id===16&&[0,2,4].reduce((n,i)=>n+num(data['split'+i]),0)!==8)return fail('Allocate exactly 8 class points.')
  return true}
  }
  if(step===2){
@@ -1069,8 +1176,9 @@ function wizard(){
  el.oninput=()=>{points[i]=+el.value;recalc()}
  node('span',sign(race[2][i]+job[2][i]),grid);totals.push(node('b','',grid))
  })
- const left=node('output')
- function recalc(){left.textContent=(27-points.reduce((a,b)=>a+b,0))+' points left';finals().forEach((n,i)=>totals[i].textContent=n)}
+ const left=node('output');const eligibility=node('small')
+ function recalc(){if(popNeeded){const n=base[4]+points[4];const pop=Math.max(num(previous?.Popularity),2*(1+[3,6,10,20,50,100,150,200,300].filter(t=>n>=t).length));eligibility.textContent='Pre-selection Popularity '+pop+' / 3 required'+(pop<3?' · raise Charisma':' · eligible')}
+ left.textContent=(27-points.reduce((a,b)=>a+b,0))+' points left';finals().forEach((n,i)=>totals[i].textContent=n)}
  recalc()
  btn('Spread evenly',()=>{points=[5,5,5,5,5];for(let n=0;n<2;n++){let f=finals();points[f.indexOf(Math.min(...f))]++}drawStep()})
  btn('Reset',()=>{points.fill(0);drawStep()})
@@ -1079,12 +1187,12 @@ function wizard(){
  validate=()=>{
  if(points.some(x=>!Number.isInteger(x)||x<0)||points.reduce((a,b)=>a+b,0)!==27)return fail('Spend exactly 27 whole points.')
  if(finals().some(x=>x<1))return fail('Raise any final score below 1.')
+ if(popNeeded&&base[4]+points[4]<3&&num(previous?.Popularity)<3)return fail('Popularity 3 required. Raise pre-race Charisma to at least 3.')
  if(!favor)return fail('Roll AI Favor first.')
  return true}
  }
  function finals(){return base.map((x,i)=>x+points[i]+race[2][i]+job[2][i])}
  function norm(t){return t.trim().toLowerCase()}
- const fighter=['Aiming','Attack of Opportunity','Catcher','Shield Block','Zone of Control']
  let draft
  if(step===3){
  draft=source<0?{}:structuredClone(list[source])
@@ -1098,21 +1206,45 @@ function wizard(){
  })
  draft.Mana=String(draft['Intelligence enhanced']||draft['Intelligence base'])
  const cha=base[4]+points[4]
- draft.Popularity=String(2*(1+[3,6,10,20,50,100,150,200,300].filter(t=>cha>=t).length))
+ draft.Popularity=String(Math.max(num(previous?.Popularity),2*(1+[3,6,10,20,50,100,150,200,300].filter(t=>cha>=t).length)))
  node('p',stats.map((k,i)=>k.slice(0,3)+' '+finals()[i]).join(' · '))
+ if(earth)node('small','Silver Earth Box added to Inventory. Resolve the contents with your GM.')
+ if(id===16)node('small','Class points included in the totals above.')
  node('small','Size '+draft.Size+' · DR buffs +'+draft['DR buffs']+' · Favor '+favor+' · Popularity '+draft.Popularity+' · Full mana '+draft.Mana)
- draft.Skills??=[];draft.Attacks??=[]
+ draft.Skills??=[];draft.Attacks??=[];for(const k of ['Skills','Attacks','Racial abilities','Class abilities'])if(draft[k])draft[k]=draft[k].filter(row=>Object.keys(row).some(key=>!['sid','aid'].includes(key)&&row[key]))
  node('h4','Granted ranks · cap 10')
+ if(req&&!priorRank){
+ let prior=draft.Skills.find(x=>norm(x.Skill||'')===norm(req))
+ if(prior)prior.Rank=String(inputRank);else draft.Skills.push({Skill:req,Rank:String(inputRank)})
+ }
+ if(needsGod)draft.Deity=data[key+'god']||previous?.Deity
+ const membership=[8,28,30,47,49,50,51].includes(id)?'Desperado Club':[18,20,42,44,45,46].includes(id)?'Club Vanquisher':''
+ if(membership&&!draft[clubKey]?.includes(membership))draft[clubKey]=[draft[clubKey],membership].filter(Boolean).join(', ')
+ if(id===15)job[6]+=' Patron: '+data[key+'patron']
+ if(id===3)job[6]+=' Table: '+data[key+'table']
+ if(earth){draft.Inventory??=[];draft.Inventory.push({Item:'Silver Earth Box',Quantity:'1',Notes:'Resolve with GM · p. 142. Includes Earth Hobby Potion.'})}
+ if(id===45){draft.Vehicle='Bonded mount';draft['Vehicle size']=String(race[4]+1);draft['Vehicle move']='40'}
+ if(id===25)draft['Pet name']||='Herd companion'
  function grant(name,n){
+ if(name==='Rise Dead Minion!')name='Rise, Dead Minion!'
  name=name.trim()
  let x=draft.Skills.find(x=>norm(x.Skill||'')===norm(name))
  if(!x){x={Skill:name};draft.Skills.push(x)}
  const before=num(x.Rank);x.Rank=String(Math.min(10,before+n))
  node('div',name+' · '+before+' + '+n+' → '+x.Rank+(before+n>10?' (capped)':''))
- if(v===4&&['Ice Blast','Frost Scar'].includes(name)){
- const [,cost,p,desc,sides]=presets.find(a=>a[0]===name)
- Object.assign(x,{kind:'Spell',preset:name,cost:String(cost),Stat:'Int','Check type':'Attack spell',Limits:desc+' · p. '+p,sid:x.sid||crypto.randomUUID(),attackRef:x.attackRef||crypto.randomUUID()})
- if(!draft.Attacks.some(a=>a.aid===x.attackRef))draft.Attacks.push({Attack:name,aid:x.attackRef,sid:x.sid,hitStat:'Int',damageStat:'Int',Effects:x.Limits})
+ const info=spellInfo[name]
+ if(info){
+ const [cost,p,tags,range]=info
+ const fav=tags.split('Favored: ')[1],types=classBook[id-1][1].split(', ')
+ const extra=fav&&!types.some(t=>fav.includes(t))||[11,14,15].includes(id)&&!fav?.includes('Bard')
+ const att=tags.includes('Attack')
+ Object.assign(x,{kind:'Spell',cost:String(cost),surcharge:extra?'Yes':'No',Stat:tags.includes('Charisma')?'Cha':tags.includes('Constitution')?'Con':'Int','Check type':att?'Attack spell':'Passive spell',Limits:range+' · '+tags+' · p. '+p,sid:x.sid||crypto.randomUUID()})
+ const preset=presets.find(a=>a[0]===name)
+ if(preset)x.preset=name
+ if(att){
+ x.attackRef||=crypto.randomUUID()
+ if(!draft.Attacks.some(a=>a.aid===x.attackRef))draft.Attacks.push({Attack:name,aid:x.attackRef,sid:x.sid,hitStat:statName(x.Stat),damageStat:statName(x.Stat),Effects:x.Limits+(preset?'':' · Resolve damage manually using spell entry.')})
+ }
  }
  }
  for(const [a,k] of [[race,'Racial abilities'],[job,'Class abilities']]){
@@ -1127,6 +1259,19 @@ function wizard(){
  chosen['Check type']||='Attack'
  }
  if(v===2){grant(fighter[num(data.pick0)],2);grant(fighter[num(data.pick1??1)],2)}
+ needsChoice.forEach(([,n],i)=>grant(choiceName(i),n))
+ if([39,43].includes(id))dexWeapons.forEach(k=>grant(k,1))
+ if([23,40].includes(id))for(const [k,info] of Object.entries(spellInfo))if((id===23?/\bHeal\b/:/Electric|Fire|Ice/).test(info[2]))grant(k,1)
+ for(const skill of draft.Skills){
+ const name=skill.Skill
+ if(Object.hasOwn(weaponInfo,name)){
+ const [sides,dam,pg,usage]=weaponInfo[name]
+ const hit=dexWeapons.includes(name)?'Dexterity':'Strength'
+ skill.Stat||=hit.slice(0,3);skill.sid||=crypto.randomUUID();skill['Check type']||='Attack'
+ if(!draft.Attacks.some(a=>a.sid===skill.sid||norm(a.Attack||'')===norm(name)))draft.Attacks.push({Attack:name,sid:skill.sid,aid:crypto.randomUUID(),weaponSkill:name,hitStat:hit,damageStat:id===49&&['Rapier','Axe','Dagger','Longsword'].includes(name)?'':statName(dam)||'',Effects:usage+' · p. '+pg+' · Requires an actual item.'})
+ }
+ if(id===33&&num(skill.Rank)>0&&['Strength','Dexterity'].includes(statName(skill.Stat)))skill.Rank=String(Math.max(1,num(skill.Rank)-3))
+ }
  draft.Notes=(draft.Notes||'')+'\nFloor 3 • Review tutorial skills, six experiences and loot (pp. 115–127). Check skill stats, prepare Hotlist and confirm ability exceptions with GM.'
  node('p','Adds a separate crawler. Review the tutorial checklist in Journal and situational benefits in Abilities. Active race or class effects need manual tracking.')
  }
@@ -1144,6 +1289,7 @@ $('wizard').onclick=wizard
 
 draw()
 </script></html>
+
 
 
 
