@@ -51,13 +51,13 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 .equip small{overflow-wrap:anywhere;font-size:11px;margin-top:4px}
 .equip select:disabled{opacity:.85}
 @media(max-width:650px){.hero{grid-template-columns:88px 1fr}#portrait{width:88px;height:88px}#bio,.play #bio{grid-template-columns:repeat(2,minmax(0,1fr))}.equip select{font-size:12px;padding:5px 0}}
-</style>
+#toolsheet{line-height:1.5}#toolsheet button,#toolsheet select{margin:5px 4px 5px 0}#toolsheet details{border-top:1px solid #434854;padding:10px 2px}#toolsheet summary{cursor:pointer;font-weight:bold;color:#ffbe68}#toolsheet details div{white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere}#roundbar{font-size:13px}#verdict{color:#ffbe68;font-weight:bold}.battle article .links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}.links select{max-width:135px}input:invalid{outline:2px solid salmon}</style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=create>+ New crawler</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
-<nav></nav><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
+<nav></nav><div id=roundbar class=row></div><dialog id=toolsheet></dialog><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
 <footer><b>Dice</b><button onclick="roll('d20')">d20</button><input id=dice aria-label="Dice expression" value="2d6+1"><button onclick="roll($('dice').value)">Roll</button><output id=result aria-live=polite></output></footer>
-<small>Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
+<small>Combat tracker charges Attack, Evade and self-Heal. Spend other actions manually. Linked attack mods are additional bonuses. Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
 const $=id=>document.getElementById(id),key='dcc.roster.v1',main=document.querySelector('main'),nav=document.querySelector('nav')
 let list=JSON.parse(localStorage.getItem(key)||'[{}]'),idx=0,c=list[idx],playing=!!list[0].Name,page=0
@@ -96,12 +96,16 @@ function fields(parent,spec,obj){
  l.textContent=k.replace(/^(Strength|Intelligence|Constitution|Dexterity|Charisma) /,'').replace('base','Base').replace('enhanced','Enhanced').replace('mod','Mod');if(long)l.className='wide'
  i.value=obj[k]??(k.endsWith('health %')||k==='Health %'?100:'')
  i.readOnly=playing&&!['Item','Mana','Quantity','Uses','AI favor','Popularity'].includes(k)&&!long&&!k.includes('buff')&&!k.endsWith('%')
- i.oninput=()=>{obj[k]=i.value;save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
+ i.oninput=()=>{obj[k]=i.value
+ if(k==='Mana'&&num(i.value)<0)obj[k]=i.value='0';if(k==='Mana'&&mana()&&num(i.value)>mana())obj[k]=i.value=String(mana())
+ if(k==='Health %'){setHP(num(i.value));delete c.undoHP;roundBar()}
+ 
+ save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
  if(obj===c){
   i.dataset.field=k
   if(computed(k)!==undefined){i.readOnly=true;i.style.color='#ffbe68';i.title='Calculated from Enhanced, then Base. Blank stats use saved modifiers or +2.'}
   if(stats.some(x=>k===x+' enhanced'||k===x+' base')){
-   i.inputMode='numeric';i.placeholder=k.endsWith(' enhanced')?'Base':'—'
+   i.pattern='[1-9][0-9]*';i.onchange=()=>{i.reportValidity();if(k.startsWith('Intelligence ')&&mana()&&num(c.Mana)>mana()){c.Mana=String(mana());document.querySelector('[data-field="Mana"]').value=c.Mana;save()}};i.inputMode='numeric';i.placeholder=k.endsWith(' enhanced')?'Base':'—'
    i.title='Enter a positive whole score. Enhanced is the total including bonuses. Leave blank to use Base.'
   }
   if(k==='Health %'){i.readOnly=true;i.value=health()}
@@ -109,6 +113,8 @@ function fields(parent,spec,obj){
  l.append(i);parent.append(l)
  if(['Quantity','Uses','Mana','Health %','Pet health %','Vehicle health %'].includes(k)){
  let r=document.createElement('div');r.className='row';l.append(r)
+ if(k==='Stat')i.placeholder='STR, DEX…'
+ if(k==='Modifier'){i.title='Uses linked stat when recognized. Enter a manual modifier otherwise.';i.dataset.skillmod='yes'}
  if(k==='Quantity'){i.placeholder='1';i.title='Blank counts as one. Reducing quantity below equipped copies unequips extras.'}
  if(k==='Uses'||k==='Quantity'){
  r.className='counter';r.append(i);i.inputMode='numeric'
@@ -199,6 +205,7 @@ const parts=board.querySelectorAll('g')
  s.append(hint)
 }
 function refresh(){
+ document.querySelectorAll('[data-skillmod]').forEach((el,i)=>{let skill=c.Skills[i],stat=statName(skill.Stat);el.readOnly=!!stat||playing;el.value=stat?modifier(stat):skill.Modifier||''})
  document.querySelectorAll('[data-field]').forEach(el=>{
   const k=el.dataset.field,v=computed(k)
   if(v!==undefined)el.value=v
@@ -214,6 +221,9 @@ function refresh(){
  $('drTotal').value=(+c.Armor||0)+(+c['DR buffs']||0)
  }}
 function draw(all=false){syncGear()
+ c.Move??='20';c.Step??='10';if(c.Race?.toLowerCase()==='human')c.Size??='4'
+ if(!health()&&c.timer==null)c.timer=String(modifier('Constitution'))
+ roundBar()
  document.body.className=playing?'play':'editMode'
  $('play').className=playing?'on':'';$('edit').className=playing?'':'on'
  $('roster').replaceChildren(...list.map((x,j)=>new Option(x.Name||'Crawler '+(j+1),j,false,j===idx)))
@@ -239,21 +249,13 @@ function draw(all=false){syncGear()
  if(name==='Vitals'){
 s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:13px system-ui;text-transform:none;letter-spacing:0"></output>'
  let t=document.createElement('div');t.id='track';s.append(t)
- for(let n=10;n<=100;n+=10)button(t,n+'%',()=>{c['Health %']=n;save();draw()}).style.background='hsl('+n+' 75% 63%)'
+ for(let n=10;n<=100;n+=10)button(t,n+'%',()=>{setHP(n);delete c.undoHP;save();draw()}).style.background='hsl('+n+' 75% 63%)'
  }
  if(name==='Defense'){
  const bar=document.createElement('div');bar.className='row'
  s.append(bar)
- bar.innerHTML='<input style="width:82px" aria-label="Incoming damage" placeholder="Damage" type="number" min="0" step="1" id="incoming"><select aria-label="Damage adjustment" id="resist"><option value="1">Normal</option><option value=".5">Resist ½</option><option value="2">Vulnerable ×2</option><option value="raw">After DR</option></select>'
- button(bar,'Apply hit',()=>{
-  let input=$('incoming'),value=input.valueAsNumber,mode=$('resist').value
-  if(!Number.isSafeInteger(value)||value<0){input.focus();return}
-  let dr=(+c.Armor||0)+(+c['DR buffs']||0)
-  let net=mode==='raw'?value:Math.max(0,value-dr)*Number(mode)
-  const before=health(),after=Math.max(0,before-10*Math.floor(net/modifier('Constitution')))
-  c['Health %']=after;save();draw()
-  $('result').value=net+' damage · '+((before-after)/10)+' slots lost'+(after===0?' · Dying':'')
- })
+ bar.innerHTML='<input style="width:82px" aria-label="Incoming damage" placeholder="Damage" type="number" min="0" step="1" id="incoming"><select aria-label="Damage adjustment" id="resist"><option value="1">Normal</option><option value=".5">Resist ½</option><option value="2">Vulnerable ×2</option><option value="0">Immune</option><option value="raw">Final damage</option></select>'
+ button(bar,'Preview hit',damage)
  }
  if(name==='Conditions')s.className='wide'
  if(target===$('panel')&&(groups.length===1||name.startsWith('Gear ·'))){
@@ -263,7 +265,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(name==='Defense'){
  for(let evade of [true,false]){
  let row=document.createElement('div');row.className='formula';s.append(row)
- if(evade)button(row,'Evade d20',()=>roll('d20',modifier('Dexterity')+(+c['Evade buffs']||0)))
+ if(evade)button(row,'Evade d20',()=>rollEvade(false))
  else row.innerHTML='<strong title="Damage resistance">Resist</strong>'
  fields(row,evade?'DEX mod':'Armor',c)
  row.insertAdjacentHTML('beforeend','<b>+</b>')
@@ -273,7 +275,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  continue
  }
  if(!limit){let g=document.createElement('div');g.className='grid';s.append(g);fields(g,spec,c)
- if(stats.includes(name))s.prepend(button(s,'Check',()=>roll('d20',modifier(name))))
+ if(stats.includes(name))s.prepend(button(s,'Check',()=>check(name,modifier(name))))
  continue}
  s.className='wide';let rows=c[name]??=[{}]
  rows.forEach((o,i)=>{
@@ -283,8 +285,37 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(spec.includes('Quantity')||spec.includes('Uses'))a.classList.add('counted')
  else if(name==='Skills')a.classList.add('skills')
  else if(name!=='Attacks')a.classList.add('simple')
- if(name==='Attacks'){button(a,'To hit',()=>roll('d20',(+o.Rank||0)+(+o['Hit mod']||0)));button(a,'Damage',()=>roll(o.Dice,o['Damage mod']))}
- if(name==='Skills')button(a,'Check',()=>roll('d20',(+o.Rank||0)+(+o.Modifier||0)))
+ if(name==='Attacks'){
+ const linked=()=>c.Skills?.find(x=>x.sid&&x.sid===o.sid)
+ button(a,'To hit',()=>{
+ let skill=linked(),rank=num(skill?skill.Rank:o.Rank),stat=o.hitStat||statName(skill?.Stat)
+ check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?modifier(stat):0),rank===0,()=>{if(!spend())return false;if(skill)skill.marked='yes';return true},o)
+ })
+ button(a,'Damage',()=>damageRoll(o))
+ const links=document.createElement('div');links.className='links edit'
+ for(const [k,title,choices] of [['sid','Manual rank',(c.Skills||[]).filter(x=>x.Skill).map(x=>[x.sid??=crypto.randomUUID(),x.Skill])],['hitStat','Hit: skill / manual',stats.map(x=>[x,'Hit + '+x])],['damageStat','No damage stat',stats.map(x=>[x,'Damage + '+x])]]){
+ let sel=document.createElement('select');sel.add(new Option(title,''));sel.title=title
+ for(let [v,t] of choices)sel.add(new Option(t,v))
+ sel.value=o[k]||'';sel.onchange=()=>{o[k]=sel.value;save();draw()};links.append(sel)
+ }
+ if(linked()){let r=a.querySelectorAll('input')[1];r.value=linked().Rank||0;r.readOnly=true}
+ a.append(links)
+ }
+ if(name==='Skills'){
+ button(a,o.marked?'Marked ✓':'Mark',()=>{o.marked=o.marked?'':'yes';save();draw()})
+ if(o.marked)button(a,'Advance',()=>{
+ const rank=num(o.Rank)
+ if(rank>=20||rank>=15&&!confirm('Does a specific rule allow rank 16–20?'))return
+ if(!confirm(rank<=4?'Two hours of play completed?':'Floor completed?'))return
+ let r=die(20);if(r>=rank)o.Rank=String(rank+1)
+ delete o.marked;updateGame('d20 '+r+' · Rank '+(o.Rank||0))
+ })
+ }
+ if(name==='Skills')button(a,'Check',()=>{
+ let stat=statName(o.Stat),rank=num(o.Rank)
+ if(/passive/i.test(o['Check type'])||(!rank&&/spell/i.test(o['Check type'])))return alert('Passive skills normally have no check. Untrained spells require a scroll.')
+ check(o.Skill||'Skill',rank+(stat?modifier(stat):num(o.Modifier)),!rank,()=>{o.marked='yes';return true})
+ })
  button(a,'Remove',()=>{if(confirm('Remove this entry?')){rows.splice(i,1);save();draw()}},'edit')
  })
  if(limit===1||rows.length<limit)button(s,'+ Add '+({Inventory:'item',Skills:'skill',Attacks:'attack','Class abilities':'class ability','Racial abilities':'racial ability',Sponsors:'sponsor',Accessories:'accessory'}[name]||'entry'),()=>{rows.push({});save();draw()
@@ -295,12 +326,144 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  }}
 $('closeDrawer').onclick=()=>$('drawer').close()
 $('drawer').onclick=e=>{if(e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()}
+function statName(x){return stats.find(t=>[t.toLowerCase(),t.slice(0,3).toLowerCase()].includes(String(x).trim().toLowerCase()))}
 function roll(expr,bonus=0){
  let m=/^(\d{0,2})d(\d{1,4})([+-]\d+)?$/i.exec(String(expr).replaceAll(' ',''))
  if(!m||+m[2]<1||m[1]==='0')return $('result').value='Use dice like 2d6+3'
  let rolls=Array.from({length:+m[1]||1},()=>1+Math.floor(Math.random()*m[2])),b=(+bonus||0)+(+m[3]||0)
  $('result').value='['+rolls.join(', ')+'] '+(b>=0?'+':'')+b+' = '+rolls.reduce((a,v)=>a+v,b);$('notice').value=$('result').value}
 $('play').onclick=()=>{playing=true;draw()};$('edit').onclick=()=>{playing=false;draw()}
+const num=x=>Number(x)||0, die=n=>1+Math.floor(Math.random()*n)
+function message(t){$('result').value=$('notice').value=t}
+function popup(title,html){
+ const d=$('toolsheet')
+ d.oninput=null;d.innerHTML='<header><h2></h2><button onclick="this.closest(\'dialog\').close()">Close ×</button></header>'+html
+ d.querySelector('h2').textContent=title
+ if(!d.open)d.showModal()
+ d.scrollTop=0
+ return d
+}
+function updateGame(t){save();draw();message(t)}
+function setHP(p,hurt=false){
+ const old=health()
+ c['Health %']=String(Math.max(0,Math.min(100,p)))
+ if(health())delete c.timer
+ else if(old||c.timer==null)c.timer=String(modifier('Constitution'))
+ else if(hurt)c.timer=String(Math.max(0,num(c.timer)-1))
+}
+function mana(){return num(computed('Max mana'))}
+function damage(){
+ const n=$('incoming').valueAsNumber
+ if(!Number.isInteger(n)||n<0)return $('incoming').focus()
+ let d=popup('Incoming hit · pp. 93–96','<label>Before armor<select id="area"><option value="1">Full damage</option><option value="2">Splash or area Evade</option><option value="4">Both reductions</option></select></label><label>GM override · final damage<input type="number" min="0" id="finalD" placeholder="Optional for mixed types or special effects"></label><p id="preview"></p>')
+ const mode=$('resist').value,dr=num(c.Armor)+num(c['DR buffs'])
+ let net,lost
+ function preview(){
+ let base=Math.floor(n/+$('area').value)
+ net=$('finalD').value!==''?Math.max(0,Math.floor(num($('finalD').value))):mode==='raw'?base:Math.floor(Math.max(0,base-dr)*Number(mode))
+ lost=Math.min(health()/10,Math.floor(net/modifier('Constitution')))
+ $('preview').textContent=n+' incoming · '+(mode==='raw'||$('finalD').value?'manual mitigation':dr+' DR · ×'+mode)+' → '+net+' damage. Lose '+lost+' slots → '+(health()-10*lost)+'% health.'+(!health()&&net?' Dying countdown −1.':'')
+ }
+ d.oninput=preview;preview()
+ button(d,'Confirm damage',()=>{
+ c.undoHP=JSON.stringify([health(),c.timer]);setHP(health()-lost*10,net>0);d.close();updateGame(net+' damage · '+lost+' slots lost')
+ })
+}
+function recovery(){
+ const d=popup('Recovery · pp. 93–96','<p>Check healing restrictions and clear applicable conditions in your notes.</p>')
+ for(let [name,h,m] of [['Heal · 2 mana, self',2,-2],['Receive 1 slot',1,0],['Safe hour',1,5],['Short rest · 2 hours',5,Math.floor(mana()/2)],['Long rest · 8 hours',10,mana()],['Full day · 30 hours',10,mana()]]){
+ button(d,name,()=>{
+ if(m<0&&(!health()||num(c.Mana)<2||health()===100||!spend()))return
+ setHP(health()+10*h);c.Mana=String(Math.min(mana(),num(c.Mana)+m));delete c.undoHP;d.close();updateGame(name+' · '+health()+'% health')
+ }).disabled=m<0&&(!health()||num(c.Mana)<2||health()===100)
+ }
+}
+function spend(){
+ if(!health()){alert('Dying crawlers cannot act.');return false}
+ if(!c.round)return true
+ if(!num(c.actions)){alert('No actions left this round.');return false}
+ c.actions=String(num(c.actions)-1);return true
+}
+function roundBar(){
+ const bar=$('roundbar');bar.replaceChildren()
+ button(bar,'Quick rules',guide,'on')
+ button(bar,'Recovery',recovery)
+ if(c.undoHP)button(bar,'Undo hit',()=>{const [p,t]=JSON.parse(c.undoHP);c['Health %']=String(p);c.timer=t??undefined;delete c.undoHP;updateGame('Hit undone')})
+ if(!health())bar.append(num(c.timer)?'Dying · '+c.timer+' left':'Dead')
+ if(!c.round)return button(bar,'Start combat',()=>{c.round='1';c.actions='2';updateGame('GM declares attacks → react → resolve → act')})
+ bar.append('Round '+c.round+' · '+('●'.repeat(num(c.actions))||'0')+ (c.actions==='1'?' action':' actions'))
+ button(bar,'Spend',()=>{if(spend())updateGame('Action spent')})
+ button(bar,'Restore',()=>{c.actions=String(Math.min(2,num(c.actions)+1));updateGame('Action restored')})
+ button(bar,c.evading?'Evade active':'Evade',()=>rollEvade(false))
+ button(bar,'Free Evade',()=>rollEvade(true))
+ for(const end of [false,true])button(bar,end?'End combat':'Next round',()=>{
+ if(!confirm('Resolve cleanup effects first. '+(end?'End combat?':'Reset actions for next round?')))return
+ if(!health())setHP(0,true)
+ delete c.undoHP;delete c.evading;c.actions='2';c.round=end?'':String(num(c.round)+1);updateGame(end?'Combat ended':'GM declares attacks')
+ })
+}
+function rollEvade(free){
+ check(free?'Free Evade':'Evade',modifier('Dexterity')+num(c['Evade buffs']),false,()=>{if(!free&&c.round&&!c.evading){if(!spend())return false;c.evading='yes'}return true})
+}
+function outcome(raw,total,target){
+ if(raw===20)return 'Critical Hit'
+ if(raw===1)return 'Critical Fail'
+ if(target==='')return 'Ask GM'
+ let m=total-Number(target)
+ return m>=10?'Amazing Success':m>=0?'Standard Success':m>=-2?'Near Miss':m>=-9?'Standard Fail':'Major Fail'
+}
+function check(name,bonus,untrained=false,pay=()=>true,attack=null){
+ if(!health())return alert('Dying crawlers cannot act.')
+ const f=num(c.Floor)
+ let d=popup(name+' · d20 '+(bonus>=0?'+':'')+bonus,`<div class="grid"><label>Difficulty<input type=number id=dc placeholder="Hidden"></label><label>Other bonus<input type=number id=extra value=0></label><label>Advantage sources<input type=number min=0 id=adv value=0></label><label>Disadvantage sources<input type=number min=0 id=dis value="${untrained?1:0}"></label></div><p>Physical dice optional. Enter one die, or two when advantage or disadvantage remains.</p><input id=manual placeholder="e.g. 4 16"><p id=verdict></p>`)
+ if(f)for(const [k,v] of [['Stat',10+f],['Unopposed',10+2*f],['Opposed / mob',10+f]])button(d,k,()=>{let x=k==='Opposed / mob'?prompt('Opposing modifier, if known'):0;if(x!==null)$('dc').value=v+num(x)})
+ button(d,'Roll check',e=>{
+ let side=Math.sign(num($('adv').value)-num($('dis').value)),count=side?2:1
+ let dice=$('manual').value.trim()?$('manual').value.trim().split(/[, ]+/).map(Number):Array.from({length:count},()=>die(20))
+ if(dice.length!==count||dice.some(x=>!Number.isInteger(x)||x<1||x>20))return $('verdict').textContent='Enter '+count+' valid d20 result(s).'
+ if(!pay())return
+ let raw=side>0?Math.max(...dice):Math.min(...dice),total=raw+bonus+num($('extra').value),result=outcome(raw,total,$('dc').value)
+ let text='['+dice.join(', ')+'] → '+raw+' → '+total+' · '+result
+ $('verdict').textContent=text;e.target.disabled=true
+ if(attack)attack.outcome=result
+ updateGame(text)
+ if(attack)button(d,'Resolve damage',()=>damageRoll(attack))
+ })
+}
+function rankBonus(rank){
+ if(rank===1)return 1
+ if(rank<2||rank>20)return 0
+ if(rank<14)return die(2*Math.floor(rank/2))
+ if(rank<16)return die(8)+die(6)
+ if(rank<18)return die(8)+die(8)
+ return die(10)+die(rank===20?10:8)
+}
+function damageRoll(o){
+ let d=popup('Confirm attack result','<select id=hitType><option>Standard Success</option><option>Amazing Success</option><option>Critical Hit</option><option>Miss</option></select><p>Critical doubles base dice only. Amazing adds the current floor.</p><label><input type=checkbox style="width:auto" id=rankDie> Add rank damage dice only if granted (p. 176)</label>')
+ $('hitType').value=['Critical Hit','Amazing Success','Standard Success'].includes(o.outcome)?o.outcome:!o.outcome||o.outcome==='Ask GM'?'Standard Success':'Miss'
+ button(d,'Resolve',()=>{
+ const type=$('hitType').value,m=/^(\d{0,2})d(\d{1,4})([+-]\d+)?$/i.exec(String(o.Dice).replaceAll(' ',''))
+ if(type==='Miss'){message('Miss · no damage');d.close();return}
+ if(!m||!+m[2])return alert('Enter base dice such as 2d6+3.')
+ if(type==='Amazing Success'&&!num(c.Floor))return alert('Enter the floor first.')
+ const dice=Array.from({length:(+m[1]||1)*(type==='Critical Hit'?2:1)},()=>die(+m[2]))
+ const rank=num(c.Skills?.find(x=>x.sid&&x.sid===o.sid)?.Rank??o.Rank)
+ if($('rankDie').checked&&rank>=16&&num(c.Floor)<6)return alert('Rank 16+ benefits require floor 6.')
+ const extraDie=$('rankDie').checked?rankBonus(rank):0
+ const value=extraDie+dice.reduce((a,b)=>a+b,0)+num(m[3])+num(o['Damage mod'])+(o.damageStat?modifier(o.damageStat):0)+(type==='Amazing Success'?num(c.Floor):0)
+ message(type+' · ['+dice.join(', ')+']'+(extraDie?' + '+extraDie+' rank':'')+' → '+value+' damage');delete o.outcome;save();d.close()
+ })
+}
+function guide(){
+ let d=popup('Quick rules · floors 3–5','<input id=findRule placeholder="Search actions, conditions, checks…" aria-label="Search rules"><p><b>No initiative.</b> The GM declares targets. React now, resolve incoming hits, then use your remaining actions. Two actions total. Each allows a Step.</p>')
+ let sections=[["Combat actions \u00b7 pp. 63\u201364, 79\u201387", "Attack \u00b7 Crawler phase\nMake one attack; free weapon swap from Hotlist\n\nEvade \u00b7 Reaction\nRoll separately against each incoming attack this round\n\nIntervene \u00b7 Reaction or crawler phase\nAdd 1d6 to ally's eligible check after roll\n\nCatcher \u00b7 Reaction\nRequires appropriate passive skill; intercept hit intended for adjacent ally; cannot Evade the caught hit\n\nHeal \u00b7 Reaction or crawler phase\nUse eligible healing spell/item; reaction heals before mob damage\n\nTaunt \u00b7 Reaction\nInt-opposed Taunt skill check to redirect a mob's attacks; may then Evade with another action\n\nCast non-attack spell \u00b7 Crawler phase\nSpend mana, apply spell effect\n\nMake a check \u00b7 Crawler phase\nAttempt a utility skill or stat check; GM-required reactive checks usually don't cost an action\n\nLook for Clues \u00b7 Crawler phase\nUnopposed suitable investigation/perception check for boss or environmental information\n\nCall a Play \u00b7 Crawler phase\nRoll 2d6, keep higher; add to ally's specified skill check, or to damage if the check succeeds without it\n\nMove \u00b7 Crawler phase\nMove allowance + Step\n\nRetrieve \u00b7 Crawler phase\nTransfer inventory item/spell to hand or Hotlist; cannot use within that action\n\nUse Hotlist Item \u00b7 Crawler phase\nActivate a prepared consumable or swap/readied item\n\nHelp \u00b7 Non-combat\nAssist eligible check before the roll"], ["Evade \u00b7 pp. 79\u201385", "Pay once per round. Roll separately for every incoming attack. Without Evade you normally take the hit. A disadvantaged mob grants a free attempt first.\n\nSuccess avoids a single target hit or halves area damage. Amazing or critical also grants advantage on your next attack against that mob.\n\nMajor fail adds the floor to damage and a minor injury. Critical fail doubles incoming damage and gives a major injury. Apply these before entering damage."], ["Core model and terminology [pp. 55\u201361, 109\u2013112]", "F = current dungeon floor number, not character level. The five attributes each have a raw score and a modifier. The abbreviations Str, Int, Con, Dex and Cha refer to modifiers, not raw scores.\n\nAttribute | Used for\n\nStrength (STR) | Physical power, most melee attacks, lifting\nIntelligence (INT) | Knowledge, perception, most magic; raw enhanced score determines maximum mana\nConstitution (CON) | Endurance, health slot strength, dying countdown\nDexterity (DEX) | Agility, most physical ranged attacks, evasion\nCharisma (CHA) | Social influence and certain spells\n\nStore the unenhanced score (permanent progression, race/class, permanent transformations) separately from the enhanced score (base plus active equipment, spell and other score changes). Derive the modifier from the enhanced score. Separate bonuses to scores from bonuses to checks; adding 2 to Dexterity is not adding 2 to the Dex modifier.\n\nEnhanced score | Modifier\n\n1\u20132 | +1\n3\u20135 | +2\n6\u20139 | +3\n10\u201319 | +4\n20\u201349 | +5\n50\u201399 | +6\n100\u2013149 | +7\n150\u2013199 | +8\n200\u2013299 | +9\n300+ | +10\n\nUse integer arithmetic and round fractions down unless an explicit exception says otherwise (p. 56). The table does not define a score of zero; flag an out-of-range value for review rather than silently inventing a modifier.\n\nDerived sheet values\n\nField | Calculation\n\nSkill check bonus | Associated stat modifier + skill rank + applicable check bonuses\nStat check bonus | Stat modifier + applicable check bonuses\nCrawler Evade bonus | Dex modifier + direct Evade bonuses/penalties\nMaximum mana | Enhanced Intelligence score\nHealth slot value | Con modifier (unless specific effect overrides)\nNormal crawler maximum health capacity | 10 \u00d7 Con modifier\nCurrent health percent | 10 \u00d7 remaining health slots\nDR | Armor DR + applicable other DR bonuses\nDefault movement allowance | 20 ft\nDefault Step | 10 ft\nDefault size | Human = 4 (Medium)\nHotlist capacity | 10 distinct slots\nExternal buff selection limit | 3\n\nTooltip: \"Your attribute score measures your overall capability. The modifier is the smaller number used for most rolls. Intelligence is an exception for maximum mana: use the full enhanced score.\""], ["Checks [pp. 58\u201362, 173]", "Players roll; the GM usually supplies a static Difficulty instead of rolling a competing d20. For ordinary checks:\n\n\ntotal = selectedD20 + statModifier + applicableSkillRank + otherModifiers\nmargin = total - difficulty\n\n\nSkill rank is zero for a pure stat check. A trained skill uses its listed attribute; don't choose the highest modifier automatically.\n\nCheck type | Baseline Difficulty\n\nUnopposed skill | 10 + 2 \u00d7 F\nOpposed skill | 10 + opposing relevant stat modifier + F\nPure stat | 10 + F\nAttack | Target mob's Evade Difficulty, normally 10 + mob Dex + F\nCrawler Evade | Declared mob attack's listed Difficulty\n\nThe GM can substitute another opposing value such as size or spell rank and adjust difficulty for the circumstances. Skill descriptions can provide a more specific formula. No opposing d20 is normally rolled. The character sheet should support a GM-entered target number (or a hidden difficulty with outcome supplied by the GM); don't reveal hidden mob stats by default.\n\nAttack and utility skills at rank 0 may be tried at disadvantage. Spells cannot be cast untrained except through scrolls. Passive skills cannot be used untrained, and generally don't have a check once acquired. A routine task with no meaningful consequence needn't involve a check.\n\nAdvantage and disadvantage\nCount applicable sources on each side, cancel pairs, then roll one d20 if equal, two and keep high if advantage remains, or two and keep low if disadvantage remains. Never roll three or more d20s simply because more sources exist. Raw die for critical results is the selected die, not the total.\n\nFor mobs, advantage raises the applicable static difficulty by 5; disadvantage reduces it by 5. A disadvantaged mob attack also gives the target an action-free Evade check. Failure on that free check can be followed by the normal paid Evade action.\n\nResult classification\n\nApply the natural-die result first; the margin category does not stack with it.\n\nCondition | Result | Basic meaning\n\nNatural 20 | Critical Hit | Best outcome\nMargin >= 10 | Amazing Success | Additional benefit\nMargin 0\u20139 | Standard Success | Task accomplished\nMargin -1 or -2 | Near Miss Fail | Can potentially be rescued by intervention\nMargin -3 through -9 | Standard Fail | Task fails or GM allows a complication\nMargin <= -10 | Major Fail | Additional negative consequence\nNatural 1 | Critical Fail | Worst outcome\n\nAward the narrative consequences according to the skill and situation, not solely numerical margin. On a Major or Critical Fail, the crawler cannot retry that skill within the same scene. For escalating difficulties, grant qualifying lower-tier outcomes along with the best achieved tier. The GM normally reports the result category rather than the exact margin, apart from Near Miss.\n\nParty checks: each member makes their own check; exceptional successes can convert another member's failure into success, while major/critical failures can turn a companion's success into failure (pp. 59\u201360). Resolve assignments with GM input.\n\nAssistance and AI Favor\n\n- Help: spend one action before a companion's non-combat skill roll. Add 1d6 if trained in the applicable skill; otherwise 1d2. Not available for pure stat checks.\n- Intervene: spend an action to contribute 1d6 to a companion's d20 check after its result is announced. Not for stat checks; useful for rescuing a Near Miss, including an attack or Evade. Keep natural-die classification separate.\n- AI Favor: spend one to reroll a d20 before the GM reports the result, at most once per check; cannot reroll a natural 1 this way. Alternatively spend one to gain an extra non-Attack action, at most once per round.\n\nTooltip: \"Roll high! Add your skill rank and the relevant modifier. A tie with Difficulty succeeds. Advantage means keep the higher of two dice; disadvantage means keep the lower.\""], ["Combat flow and actions [pp. 63\u201364, 79\u201387, 112]", "There is no initiative roll in normal crawler-versus-mob combat. The round lasts ten seconds; each crawler normally has two shared-budget actions. Combat order repeats:\n\n1. GM declares mob movement, attacks and targets.\n2. Crawlers choose reaction actions, consuming the same round's action budget.\n3. Resolve the declared mob attacks and other effects.\n4. Crawlers use remaining actions in any order, interleaving between party members if useful.\n5. Resolve end-of-round effects; determine whether the encounter continues; reset action budgets for the next round.\n\nIf crawlers achieve surprise, each receives one bonus action before the first regular round. No banked or readied actions carry into the next round. Normal mobs generally get one Move and one other action; elites/bosses generally get one action per crawler, including incapacitated members in the initial party, unless their stat block overrides this. PvP is optional and off by default; if enabled, its special initiative rule is d20 + Dex (p. 87).\n\nEvery action allows a Step, normally 10 ft, subject to status effects and restrictions. A dedicated Move action allows movement up to Move plus Step (normally 30 ft). A free Step during an interrupt does not automatically avoid an already declared area attack.\n\nAction | Timing | Effect\n\nAttack | Crawler phase | Make one attack; free weapon swap from Hotlist\nEvade | Reaction | Roll separately against each incoming attack this round\nIntervene | Reaction or crawler phase | Add 1d6 to ally's eligible check after roll\nCatcher | Reaction | Requires appropriate passive skill; intercept hit intended for adjacent ally; cannot Evade the caught hit\nHeal | Reaction or crawler phase | Use eligible healing spell/item; reaction heals before mob damage\nTaunt | Reaction | Int-opposed Taunt skill check to redirect a mob's attacks; may then Evade with another action\nCast non-attack spell | Crawler phase | Spend mana, apply spell effect\nMake a check | Crawler phase | Attempt a utility skill or stat check; GM-required reactive checks usually don't cost an action\nLook for Clues | Crawler phase | Unopposed suitable investigation/perception check for boss or environmental information\nCall a Play | Crawler phase | Roll 2d6, keep higher; add to ally's specified skill check, or to damage if the check succeeds without it\nMove | Crawler phase | Move allowance + Step\nRetrieve | Crawler phase | Transfer inventory item/spell to hand or Hotlist; cannot use within that action\nUse Hotlist Item | Crawler phase | Activate a prepared consumable or swap/readied item\nHelp | Non-combat | Assist eligible check before the roll\n\nA crawler may attack twice if they spend neither action on other activities. Healing via First Aid uses a check in the crawler phase, not necessarily a reaction. For special skills, explicit rules override these defaults.\n\nEvade \u2014 crucial distinction\n\nThe character sheet's Evade value is a rolled defense, not player Armor Class.\n\n\nevadeTotal = selectedD20 + dexModifier + evadeBonuses + penalties\n\n\nSpend one action to activate Evade for the round; roll separately against every incoming attack. No skill rank is added. Compare each to the attack's fixed Difficulty taken from the monster's stat block. Without Evade (or a free check from a special effect), the attack normally hits automatically.\n\nEvade result | Consequence\n\nStandard Success | Avoid ordinary single-target damage\nAmazing Success or Critical Hit | Avoid ordinary damage; advantage on next attack check against that mob\nNear Miss or Standard Fail | Take normal attack damage unless successful intervention rescues it\nMajor Fail | Add F to incoming damage; minor injury after combat\nCritical Fail | Double incoming damage; major injury after combat\n\nSuccessful Evade against an area effect halves damage rather than avoiding it entirely. Apply damage mitigation after that. If a mob has disadvantage, offer the free Evade first (see section 2).\n\nTooltip: \"Evade costs one of your two actions, but lets you roll defense against every incoming attack this round. If you don't evade, you normally take the hit.\""], ["Attacking [pp. 79\u201385, 173\u2013176, 202]", "Keep attacks linked to skills, so changes in rank and attributes update the attack automatically.\n\n\ntoHitBonus = skillRank + listedAttackStatMod + applicableHitBonuses\nattackTotal = selectedD20 + toHitBonus\nmobEvade = 10 + mobDexMod + F + mobSpecificModifiers\n\n\nUse the target's actual stat block if different. Default melee range is 5 ft; Reach is normally 10 ft. Ranged attacks beyond maximum range automatically fail. Attack stat is generally Str for melee, Dex for physical ranged, Int for spells. Damage stat can differ from the hit stat or be absent; store the weapon/spell's actual damage modifier rule. Skill rank is not normally added to damage directly.\n\nAttack result | Damage calculation\n\nStandard Success | Base dice + listed damage stat modifier + applicable damage bonuses\nAmazing Success | Normal damage + F\nCritical Hit | Roll twice the base damage dice; then add normal stat modifier and other bonuses once\nFailure | Normally no damage; skill-specific exceptions or GM consequence\n\nRank-threshold upgrades at 5, 10, 15 can increase base dice. These upgraded base dice are included when doubling base dice on a critical. Separate bonus dice identified as Rank Damage Dice are not doubled. Apply other special multipliers to total damage as specified. Do not also add Amazing Success's floor bonus to a natural 20.\n\nSituational modifiers\n\nAdvantage: attacker unseen by target; helpful terrain; attacking target at least four size categories larger.\nDisadvantage: target unseen, ranged attack or ranged spell inside enemy melee reach, cover for non-melee attack, harsh environmental conditions, attacking target at least four size categories smaller. A larger melee attacker that hits despite this latter size disadvantage adds its own size value to damage (p. 85). Reach cannot pass through blocked occupied spaces under its listed rule.\nSize categories 1\u20138: Tiny, Small, Petite, Medium, Large, Huge, Colossal, Gargantuan.\n\nArea effects (abstract game mechanics)\n\nAn area attack uses one attack check against the selected target in range and one damage roll. Other affected creatures take the same applicable damage; splash zones take half. Successful crawler Evade halves damage independently, yielding one-quarter for an evaded splash hit. Apply resistance separately to each victim. Most misses do nothing; attacks with explicit scatter rules use the skill's own resolution (pp. 83\u201384, 200). GM determines actual affected targets from positioning.\n\nTooltip: \"To hit is rank plus the attack's attribute modifier. Damage is a different formula: roll the attack's damage dice and add the specified damage modifier. A natural 20 doubles base dice, not your entire damage total.\"\n\nRank damage die lookup (only if an effect specifically grants it) [p. 176]\n\nRank | Extra dice\n\n1 | +1\n2\u20133 | 1d2\n4\u20135 | 1d4\n6\u20137 | 1d6\n8\u20139 | 1d8\n10\u201311 | 1d10\n12\u201313 | 1d12\n14\u201315 | 1d8 + 1d6\n16\u201317 | 2d8\n18\u201319 | 1d10 + 1d8\n20 | 2d10\n\nRank 16+ benefits do not become available before floor 6. Rank damage dice do not form part of the base damage dice for critical doubling."], ["Health, mitigation and dying [pp. 93\u201396, 111]", "Normal crawler health is exactly ten slots. Store remaining whole slots, not an accumulating current hit-point total. Every occupied slot has strength equal to the crawler's Con modifier. Creatures may have different slot counts; use the mob's stat block rather than forcing all enemies to ten slots.\n\nPer attack, in order:\n1. Resolve Evade, attack result, damage bonuses/multipliers and area reductions.\n2. Subtract flat DR (not below zero). Certain special effects bypass DR.\n3. Apply relevant type resistance (half damage), then vulnerability (double damage), then immunity (zero affected damage and associated effects).\n4. Convert remaining damage to whole slots; discard leftover damage.\n\nMultiple damage types split damage evenly by type for type-dependent effects. Flat DR is applied once per attack, not once per component. The book does not explicitly settle every odd mixed-type rounding/apportionment edge case: expose a GM override rather than pretending a house convention is official.\n\n\nnetDamage = max(0, mitigatedDamage)\nslotsLost = min(currentSlots, floor(netDamage / slotValue))\ncurrentSlots = currentSlots - slotsLost\nhealthPercent = currentSlots * 10        // normal crawler only\n\n\nFor uniform mob slots, the same slot arithmetic applies with the actual capacity. If any special rule specifies direct loss of slots, apply that directly instead of converting from damage.\n\nExample: Con mod 4, DR 2, incoming 13 ordinary damage. Net 11; lose two slots, discard 3; from full health to 80%. Each attack is separate: do not pool small hits or leftover damage.\n\nDamage types: acid, bludgeoning, electric, fire, force, holy, ice, necrotic, piercing, poison, psychic, slashing, sonic. A type alone does not automatically add a condition.\n\nDying\n\nAt zero slots, a crawler gains Dying, cannot act, move, speak, or use HUD. Initialize countdown to Con modifier. Subtract one at round cleanup and whenever a dying crawler would take another instance of damage. Reaching zero countdown means death. Any healing of at least one slot saves the crawler from Dying. If restored in the same round's crawler phase, remaining unused actions are available. Ordinary mobs die immediately at zero slots; GM-controlled crawlers use dying rules.\n\nRecovery\n\nHealing is measured in whole slots, capped at capacity; mana is capped at maximum.\n\nRecovery | Health | Mana\n\nStarting Heal spell | +2 slots | Costs 2 mana\nHour outside stress/combat | +1 slot | +5 mana\nShort rest, 2 hours in saferoom | +5 slots | +floor(maxMana / 2)\nLong rest, 8 hours in saferoom | Full | Full\nFull dungeon day, 30 hours | Full | Full\n\nLong rest clears Fatigued. Long-term injuries can require longer rest. The standard Heal spell is self-only, rank 1 maximum and can be an interrupt. Other healing abilities follow their own target and rank rules.\n\nTooltip: \"Your health changes in 10% chunks. Constitution determines damage needed to lose each chunk. Armor reduces damage first. Leftover damage smaller than one chunk disappears, so small separate hits don't add up.\""], ["Mana, spells and equipment [pp. 64, 98\u201399, 111\u2013112, 202]", "- Maximum mana is enhanced Intelligence, not Int mod. Track current mana independently, and update the cap when Intelligence changes.\n- Casting normally consumes one action and the listed mana cost; verify enough mana first. Attack spells require a check against Evade; non-attack passive spells resolve their effects without one. Spell description overrides defaults.\n- Favored-class spells cost other classes one additional mana. Scrolls instead cast at their fixed rank, spend no mana, and are consumed after use.\n- Spells and combat-ready consumables need a Hotlist entry. Default capacity is ten; retrieval from inventory costs an action in combat. Free access outside combat. Swapping a readied weapon while attacking costs no extra action.\n- Potions cannot be safely consumed more often than every other round; premature consumption causes potion sickness (Poisoned for 15 seconds).\n- Only equipped gear provides its effects; inventory items do not. One item per normal gear slot, up to ten accessories; gloves separate from held items, a shield occupies one hand, two-handed weapons occupy both. Belt and cape each limited to one. Store source-specific modifiers.\n- Cooldowns start with use even if an attack misses; item/skill entry controls duration. Support round, scene, hour, day (30 in-world hours), multiple-day and floor cooldowns."], ["Status effects [pp. 95\u201397]", "Use a condition record containing source, stacking flag, expiry or trigger, and typed effects (stat/check changes, action restrictions, movement changes, damage, or manual resolution). Unless explicitly stackable, do not duplicate a debuff. Internal buffs modify the crawler; external buffs trigger on events and can be selected up to three at once. Resolve cleanup in the order most beneficial to the crawler.\n\nCommon conditions for sheet tooltips:\n- Blinded: disadvantage on sight-dependent skill checks.\n- Held: movement and Steps prohibited, but Evade allowed; attacks against victim gain advantage.\n- Paralyzed: no actions.\n- Shocked: forfeit next action.\n- Stunned: next check at disadvantage.\n- Queasy: next action's roll at disadvantage, if applicable.\n- Staggered: next action cannot be Move; attacks at disadvantage for that action; no Step.\n- Woozy: omit Dex modifier from attack and Evade checks.\n- Fatigued: stackable -1 to checks, halved movement, cleared by long rest.\n- Terrified: cannot Move or Step; attacks at disadvantage.\n- Take Down: prone; attacks against victim have advantage; Step to stand.\n- Enraged: only Move and Attack.\n- Stiff Legs: no Step.\n- The Taint: cannot be healed.\n- Ongoing damage conditions: process at end of round. Ignore flat DR, but apply type mitigation. If the damage would reduce a crawler to zero health, offer a free Con check (10 + F); on success, remove condition and avoid that damage.\n- Minor injury: -2 on all checks, short rest to clear; repeated injury of same severity becomes long-term, requiring long rest.\n- Major injury: -5 on all checks, long rest to clear; repeated injury of same severity becomes long-term, requiring 30-hour rest.\n\nFor full damage expressions, durations, cure conditions and unusual interactions, use the actual condition definitions in Table 11 (p. 97), ability description or GM-provided catalog. Do not invent a default expiry. A mob debuff that would impose disadvantage lowers its applicable static difficulty by 5 (and grants free Evade for its disadvantaged attack); a numeric penalty lowers the relevant difficulty."], ["Skills and progression [pp. 57\u201358, 129, 169\u2013171, 173\u2013176]", "- Skill rank 0 = untrained. Store rank separately from attribute modifier. A skill can have different check types depending on its use. Support attack, opposed, unopposed and passive.\n- Normal rank cap is 15; race/class may authorize up to 20. During race/class selection, cap at 10; benefits at ranks 16+ wait for floor 6.\n- Upgrades normally occur at 5, 10, 15. Add cumulative bonuses; replacement range/duration and removed limitations supersede earlier values.\n- Mark an eligible skill once when attempted, whether success or failure. Passive skills normally not marked. Hand-to-hand attack and associated damage effect: mark only one per use.\n- Advancement checks: d20 alone versus current rank (apply explicitly relevant advancement modifiers); on tie or higher, gain one rank. Marked ranks <=4 are checked after each two hours of play; ranks >=5 at end of each floor. Remove resolved marks. Grinding is a separate progression process.\n- Level cap 250. Gain levels from play milestones, quest and boss outcomes; not conventional XP. From floor 3 onward each gained level gives 3 permanent stat points, allocated in a saferoom. Accrued levels from tutorial floors become assignable at floor 3. Do not add skill ranks when leveling."]]
+ for(const [title,body] of sections){
+ const r=document.createElement('details'),h=document.createElement('summary'),p=document.createElement('div')
+ h.textContent=title;r.append(h,p);p.textContent=body;r.open=title.startsWith('Combat actions');d.append(r)
+ }
+ $('findRule').oninput=e=>{let q=e.target.value.toLowerCase().trim();for(let r of d.querySelectorAll('details')){r.hidden=!r.textContent.toLowerCase().includes(q);r.open=!!q&&!r.hidden}}
+}
+
 function select(j){idx=j;c=list[j];page=0;draw()}
 $('roster').onchange=e=>select(+e.target.value)
 function add(x){list.push(x);playing=false;select(list.length-1);save()}
@@ -315,3 +478,4 @@ $('file').onchange=async e=>{try{let {dcc,c:x}=JSON.parse(await e.target.files[0
 window.onbeforeprint=()=>{draw(true);document.querySelectorAll('textarea').forEach(t=>t.style.height=t.scrollHeight+'px')};window.onafterprint=()=>draw()
 draw()
 </script></html>
+
