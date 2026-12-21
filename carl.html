@@ -114,7 +114,7 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 #build .catalog p{font-size:14px;padding:7px;margin:0;border-bottom:1px solid #39414f}
 #build .catalog strong{color:#ffbe68}
 #build .profile select,#build .choose select{font-size:16px;font-weight:600;padding:9px}
-</style>
+#build .origin{border:1px solid #384451;background:#1b2029;border-radius:8px;margin:10px 0;padding:10px}#build .origin label{display:block;color:#cbd6e1;margin:6px 0}#build .origin input[type=checkbox]{width:auto;margin-right:8px;accent-color:#ffb554}#build .origin h4{margin:0;color:#ffbe68}#build .origin select{max-width:100%}#build .origin output{font-size:14px}#build .origin summary{cursor:pointer}#build .origin input{font-size:16px}</style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
@@ -785,6 +785,7 @@ function hotOpen(i){
  }
  if(h.type==='Potion'&&c.round)c.potionRound=c.round
  if(sick)c.Debuffs=[c.Debuffs,'Poisoned · 15 seconds'].filter(Boolean).join('\n')
+ if(x.fullMana==='yes')c.Mana=String(mana())
  if(num(x.cooldown)>0)x.wait=String(Math.floor(num(x.cooldown)))
  if(hit&&spell)x.marked='yes'
  hotCommit(before,notice);return true
@@ -859,6 +860,7 @@ function wallet(){
  })
 }
 const presets=[
+ ['Mind Tickle',2,208,'40 ft · psychic',2],['Shock Treatment',2,212,'30 ft · electric',2],['Soul Collector',4,212,'50 ft · necrotic',4],['Vine Porn',3,213,'20 ft · piercing',4],
  ['Ice Blast',9,207,'40 ft · ice',8],
  ['Frost Scar',2,205,'Melee · ice',4],
  ['Dirt Clod',1,204,'100 ft · bludgeoning',2],
@@ -888,6 +890,13 @@ function spellPanel(){
  }
 }
 function syncSpells(){
+ for(const a of c.Attacks||[])if(a.basicSide){
+ const rank=num(c.Skills?.find(x=>x.sid===a.sid)?.Rank)
+ if(!a.lastDice||a.lastDice===a.Dice){
+ const count=a.Attack==='Wrasslin’'?1:1+Number(rank>=5)*(a.Attack==='Pugilism'?2:1)+Number(rank>=10)+Number(rank>=15)*(['Slice Attack','Unarmed Combat'].includes(a.Attack)?2:1)
+ a.Dice=a.lastDice=count+'d'+a.basicSide
+ }
+ }
  for(const a of c.Attacks||[])if(Object.hasOwn(weaponInfo,a.weaponSkill)){
  const rank=num(c.Skills?.find(x=>x.sid===a.sid)?.Rank)
  if(!a.lastDice||a.Dice===a.lastDice)a.lastDice=a.Dice=(1+Math.min(3,Math.floor(rank/5)))+'d'+weaponInfo[a.weaponSkill][0]
@@ -942,10 +951,37 @@ function weaponCheck(a){
  }
  return confirm(skill+' · p. '+rule[2]+'\n'+rule[3]+'\nConfirm these requirements and the target are valid.')
 }
+const originTables=[[["Latchkey Kid", ["Streetwise (Cha)", "Perception (Int)", "Stealth (Dex)"]], ["Crafty Kid", ["Fabricate (Int)", "Repair (Int)", "Salvage (Int)"]], ["Excitable Kid", ["Escape Artist (Dex)", "Endurance (Con)", "Running (Dex)"]], ["Gymnast", ["Endurance (Con)", "Jumping (Str)", "Performance (Cha)"]], ["Military Brat", ["Deception (Cha)", "Streetwise (Cha)", "Tactics (Int)"]], ["MMO Kid", ["Fabricate (Int)", "Engineering (Int)", "Tactics (Int)"]], ["Only Child", ["Good First Impression (Cha)", "Investigation (Int)", "Negotiation (Cha)"]], ["Outdoor Kid", ["Animal Handling (Cha)", "Climbing (Str)", "Swimming (Str)"]], ["Problem Child", ["Intimidate (Str)", "Deception (Cha)", "Pugilism (Dex)"]], ["Scamp", ["Hide in Shadows (Dex)", "Jumping (Str)", "Throwing (Str)"]], ["Teacher\u2019s Pet", ["Catcher (None)", "Perception (Int)", "Good First Impression (Cha)"]], ["Wild Child", ["Stealth (Dex)", "Survival (Con)", "Running (Dex)"]]], [["Family Farm", ["Animal Handling (Cha)", "Fabricate (Int)", "Tracking (Int)"]], ["Drama Nerd", ["Fabricate (Int)", "Deception (Cha)", "Performance (Cha)"]], ["Drop-Out", ["Chopper Pilot (Dex)", "Streetwise (Cha)", "Survival (Con)"]], ["Greek Life", ["Negotiation (Cha)", "Intimidate (Str)", "Taunt (Cha)"]], ["Influencer", ["Negotiation (Cha)", "Persuasion (Cha)", "Performance (Cha)"]], ["Jock", ["Endurance (Con)", "Jumping (Str)", "Throwing (Str)"]], ["McJob", ["Determine Value (None)", "Negotiation (Cha)", "Repair (Int)"]], ["Popular", ["Good First Impression (Cha)", "Perception (Int)", "Persuasion (Cha)"]], ["Religious", ["Catcher (None)", "First Aid (Int)", "Persuasion (Cha)"]], ["Student Government", ["Deception (Cha)", "Persuasion (Cha)", "Investigation (Int)"]], ["Nerd", ["Investigation (Int)", "Repair (Int)", "Fabricate (Int)"]], ["Weirdo", ["Streetwise (Cha)", "Intimidate (Str)", "Fabricate (Int)"]]], [["Criminal", ["Deception (Cha)", "Stealth (Dex)", "Streetwise (Cha)"]], ["Service Industry", ["Dagger (Dex)", "Endurance (Con)", "Sleight of Hand (Dex)"]], ["Small Business Owner", ["Determine Value (None)", "Negotiation (Cha)", "Perception (Int)"]], ["Medical", ["Sleight of Hand (Dex)", "Detect Lies (Int)", "First Aid (Int)"]], ["Law Enforcement", ["Detect Lies (Int)", "Handgun (Dex)", "Investigation (Int)"]], ["Gig Worker", ["Driving (Dex)", "Escape Artist (Str)", "Negotiation (Cha)"]], ["Teacher", ["Detect Lies (Int)", "Perception (Int)", "Performance (Int)"]], ["Office Drone", ["Dumpster Diving (Int)", "Endurance (Con)", "Investigation (Int)"]], ["Entertainer", ["Deception (Cha)", "Good First Impression (Cha)", "Performance (Cha)"]], ["Unhoused", ["Dumpster Diving (Int)", "Streetwise (Cha)", "Survival (Con)"]], ["Middle Manager", ["Deception (Cha)", "Intimidate (Str)", "Negotiation (Cha)"]], ["Military", ["Handgun (Dex)", "Survival (Con)", "Tactics (Int)"]]], [["Collector", ["Fabricate (Int)", "Determine Value (None)", "Investigation (Int)"]], ["Cosplay", ["Fabricate (Int)", "Performance (Cha)", "Salvage (Int)"]], ["Drinker", ["Deception (Cha)", "Intimidate (Str)", "Streetwise (Cha)"]], ["Gamer", ["Aiming (Dex)", "Perception (Int)", "Tactics (Int)"]], ["Gym Rat", ["Running (Dex)", "Endurance (Con)", "Swimming (Str)"]], ["Hunting", ["Tracking (Int)", "Shotgun (Dex)", "Stealth (Dex)"]], ["Music", ["Perception (Int)", "Performance (Cha)", "Sleight of Hand (Dex)"]], ["Motorsports", ["Driving (Dex)", "Repair (Int)", "Salvage (Int)"]], ["Climber", ["Climbing (Str)", "Jumping (Str)", "Endurance (Con)"]], ["Pop Culture", ["Determine Value (None)", "Investigation (Int)", "Perception (Int)"]], ["Tinkering", ["Engineering (Int)", "Repair (Int)", "Salvage (Int)"]], ["Travel", ["Endurance (Con)", "Negotiation (Cha)", "Streetwise (Cha)"]]], [["Abandoned", ["Hide in Shadows (Dex)", "Endurance (Con)", "Survival (Con)"]], ["Farmed", ["Escape Artist (Dex)", "Climbing (Str)", "Light on Your Feet (Dex)"]], ["Litter-Raised", ["Animal Handling (Cha)", "Detect Lies (Int)", "Back Claw (Str)"]], ["Pampered", ["Negotiation (Cha)", "Good First Impression (Cha)", "Persuasion (Cha)"]], ["Runt", ["Hide in Shadows (Dex)", "Escape Artist (Dex)", "Stealth (Dex)"]], ["Stray", ["Back Claw (Str)", "Streetwise (Cha)", "Survival (Con)"]]], [["Clever", ["Investigation (Int)", "Detect Lies (Int)", "Dodge (None)"]], ["Free Range", ["Escape Artist (Dex)", "Survival (Con)", "Tracking (Int)"]], ["Pack Mentality", ["Animal Handling (Cha)", "Persuasion (Cha)", "Tactics (Int)"]], ["Mischievous", ["Deception (Cha)", "Persuasion (Cha)", "Sleight of Hand (Dex)"]], ["Watcher", ["Ambush (Int)", "Investigation (Int)", "Perception (Int)"]], ["Well-Trained", ["Light on Your Feet (Dex)", "Catcher (None)", "Performance (Cha)"]]], [["Chow Hound", ["Dumpster Diving (Int)", "Investigation (Int)", "Intimidate (Str)"]], ["Cuddly", ["Good First Impression (Cha)", "Persuasion (Cha)", "Negotiation (Cha)"]], ["Curious", ["Climbing (Str)", "Perception (Int)", "Swimming (Str)"]], ["Hunter", ["Hide in Shadows (Dex)", "Stealth (Dex)", "Tracking (Int)"]], ["Playful", ["Persuasion (Cha)", "Dodge (None)", "Intimidate (Str)"]], ["Social", ["Animal Handling (Cha)", "Taunt (Cha)", "Perception (Int)"]]], [["Guard", ["Catcher (None)", "Perception (Int)", "Taunt (Cha)"]], ["Pile of Floof", ["Escape Artist (Dex)", "Deception (Cha)", "Persuasion (Cha)"]], ["Scrapper", ["Light on Your Feet (Dex)", "Streetwise (Cha)", "Survival (Con)"]], ["Show Animal", ["Good First Impression (Cha)", "Light on Your Feet (Dex)", "Performance (Cha)"]], ["Support Animal", ["Determine Value (None)", "First Aid (Int)", "Perception (Int)"]], ["Working", ["Animal Handling (Cha)", "Endurance (Con)", "Perception (Int)"]]]]
+const eventTables=[[["Basic Science", "Calligraphy", "Engineering", "Mathematical Modeling"], ["Aiming", "Catcher", "Perception", "Lightning Rod"], ["Fabricate", "Repair", "Smithing", "Sleep Anywhere"], ["Explosives Handling", "Bomb Surgeon", "Edged Weapon Skill of Choice", "Bomb\u2019s Away"], ["Endurance", "Hot Stuff Aura", "Wrasslin\u2019", "Porn Star"], ["Animal Handling", "Heal Critter", "Running", "Make Scents"], ["Cooking", "Deception", "Lore", "Homey"], ["Handgun", "Intimidate", "Streetwise", "Impersonation"], ["Diplomacy", "Leadership", "Tactics", "Authoritative"], ["Good First Impression", "Persuasion", "Mind Tickle", "No Skulls"], ["Escape Artist", "Ropework", "Sleight of Hand", "Profiler"], ["Detect Lies", "Double Tap", "Weapon Skill of your choice", "A Certain Reputation"]], [["Negotiation", "Performance", "Earworm", "People Pleaser"], ["Endurance", "Improvised Explosive Device", "Salvage", "Got All My Fingers"], ["First Aid", "Dodge", "Repair", "Steel Bladder"], ["Ambush", "Hand-to- Hand Combat Skill of your choice", "Balance", "All PR is Good PR"], ["Acute Ears", "Hide in Shadows", "Stealth", "Living Statue"], ["Deception", "Diplomacy", "Good First Impression", "Teacher\u2019s Pet"], ["First Aid", "Riding", "Animal Handling", "Old Yeller"], ["Dumpster Diving", "Tracking", "Cartography", "Corpse Chaser"], ["Arcane", "Attack of your choice", "Utility of your choice", "Ill-Gotten Gains"], ["Chopper Pilot", "Escape Artist", "Goblin Explosives", "Cool Guys Don\u2019t Look at Explosions"], ["Alchemy", "Dagger", "Tattoo Artistry", "Human Canvas"], ["Alchemy", "Infusion", "Salvage", "Game Breaker"]], [["Animal Handling", "Weapon Skill of Your Choice", "Shield Block", "Jouster"], ["Balance", "Climbing", "Jumping", "Billy Goat Gruff"], ["Polearm", "Tactics", "Zone of Control", "Slow and Steady"], ["Regeneration", "Stealth", "First Aid", "Bragging Rights"], ["Leadership", "Religion", "Attack of your choice", "Riddler"], ["Investigation", "Noggin Nocker", "Catcher", "Reflective Medicine"], ["Balance", "Foot Soldier", "Quarterstaff", "Meditative Murderer"], ["Attack of Opportunity", "Rapier", "Taunt", "Potty Mouth"], ["Pugilism", "Detect Traps", "Investigation", "Hands-On"], ["Ambush", "Double Tap", "Stealth", "Slothful Assassin"], ["Catcher", "Perception", "Warhammer", "Boarding Party"], ["Improvised Weapons", "Iron Stomach", "Intimidate", "No Funny Business"]], [["Balance", "Climbing", "Running", "King of the Jungle Gym"], ["Basic Science", "Engineering", "Shock Treatment", "Very Fishy"], ["Investigation", "Ropework", "Jumping", "Free Falling"], ["Arcane", "Alchemy", "Lore", "Secondhand Magic"], ["Bomb Surgeon", "Repair", "Salvage", "Minesweeper"], ["Smithing", "Throwing", "Dumpster Diving", "I Have the High Ground"], ["Aiming", "Survival", "Tactics", "All Steamed Up"], ["Cartography", "Tracking", "Lockpicking", "Master of the Model Universe"], ["Balance", "Fire Fingers", "Escape Artist", "Fire Walker"], ["Weapon Skill of your choice", "Deception", "Acute Ears", "Hammer a Machine"], ["Aiming", "Perception", "Torch", "Night Owl"], ["Trap Engineer", "Ambush", "Endurance", "Bubbly Murderer"]], [["Weapon Skill of your choice", "Acute Ears", "Detect Traps", "Hindsight is 20/20"], ["Regeneration", "Dodge", "First Aid", "Pincushion"], ["Running", "Endurance", "Oakhide", "Boulder Run"], ["Climbing", "Jumping", "Escape Artist", "Acrobat\u2019s Instinct"], ["Bomb Surgeon", "Trap Engineer", "Smithing", "Trap Killer"], ["Incendiary Device Handling", "Heal", "Hide in Shadows", "Still Have All My Fingers"], ["Tactics", "Basic Science", "Detect Lies", "Trust Issues"], ["First Aid", "Goblin Explosives", "Diplomacy", "Mother Teresa"], ["Alchemy", "Detect Trap", "Javelin", "Natural Immunity"], ["Jumping", "Ropework", "Puddle Jumper", "Slacklining"], ["Explosives Handling", "Incendiary Device Handling", "Regeneration", "Fire in the Hole"], ["Investigation", "Lockpicking", "Noggin Nocker", "Hard Headed"]], [["Deception", "Diplomacy", "Persuasion", "Brown Noser"], ["Detect Trap", "Escape Artist", "Trap Engineer", "Practice Makes Perfect"], ["Detect Lies", "Double Tap", "Leadership", "Social Butterfly"], ["Endurance", "Shield Block", "Taunt", "Sticks and Stones"], ["Calligraphy", "Cooking", "Tattoo Artistry", "Artist\u2019s Way"], ["Chopper Pilot", "Driving", "Religion", "Missionary"], ["Alchemy", "Basic Science", "Streetwise", "Dealer"], ["Hide in Shadows", "Stealth", "Sleight of Hand", "Timing"], ["Detect Lies", "Gambling", "Sleight of Hand", "Poker Face"], ["Good First Impression", "Performance", "Persuasion", "Star Power"], ["Bow", "Crossbow", "Slingshot", "Corporate Sellout"], ["Cooking", "Deception", "Iron Stomach", "Talented Tongue"]]]
+ancestry.push(
+['Amazonian',129,[6,0,0,3,0],{Bow:2,Endurance:2,Pugilism:2},4,2,'One free weapon training each floor. Requires a rank 5 Strength or Dexterity skill.'],
+['Arachnid',129,[0,0,0,5,0],{Web:3,Climbing:2,Perception:2,Performance:2},4,0,'Climb at normal speed. Stringed instrument specialty. Web costs half mana.'],
+['Changbi Demon',130,[3,0,3,5,-2],{Ambush:3,Club:3},4,0,'Creepy Chains use Club. Contact acid, no breathing, vulnerable to holy damage. Cannot worship a deity.'],
+['Changeling',131,[0,2,0,0,3],{Ambush:2,Deception:2,'Escape Artist':1},5,0,'Advantage on silent deception. Copy forms and stats under the rules on p. 131. Avoid mimics.'],
+['Crocodilian',131,[4,0,3,0,0],{Pugilism:2,'Powerful Strike':2},5,3,'Physical intimidation advantage. After a meal add 1 to skill checks for one hour. Fatigue hinders Charisma.'],
+['Doppelgänger',132,[3,0,4,0,0],{Deception:1,Endurance:1},4,2,'Retain original size until shifting. Escape Artist advantage. See p. 132 for form changes.'],
+['High Elf',133,[0,4,0,4,4],{Intimidation:2,Lore:1},4,0,'Add 1d4 to Evade manually. Faster mana recovery in nature. Two Charisma skills can reach 20.'],
+['City Elf',134,[0,0,0,0,0],{'Good First Impression':3,Negotiation:2,Streetwise:2},4,0,'Divide six points among Int, Dex and Cha. First Charisma check in a new settlement has advantage.'],
+['Frost Maiden',134,[0,2,0,2,2],{Persuasion:2},3,0,'Add 1d4 ice to melee. Advantage on Int and Con stat checks. Flight for 1 minute per scene. Game Guide acts as Manager.'],
+['Obsidian Butterfly',136,[0,2,-4,3,0],{Intimidate:2,'Slice Attack':2},4,0,'Rank 5 edged weapon required. Wings extend spell reach. Optional Charisma health and extra Evade die need manual resolution.'],
+['Lajabless',136,[0,0,0,0,0],{},4,0,'Manually adjust enhanced scores and costs. Day adds 5 Int and halves Strength and mana costs. Night adds 5 Strength and doubles Strength and costs. Advantage on Ambush and Intimidation.'],
+['Primal',137,[-1,-1,-1,-1,-1],{},4,0,'Keep original race benefits before subtracting 1 from all scores. Skills can reach 20.'],
+['Rat Hooligan',137,[0,0,1,2,0],{'Escape Plan':2,Stealth:2,Bite:1,Survival:1},3,0,'Resist hunger and thirst with advantage. Speak with house rats. Bite may use Dexterity damage.'],
+['Sasquatch',138,[6,-3,6,2,-1],{'Foot Soldier':3,Smush:3},5,0,'Requires Smush rank 5. Smush can reach 20.'],
+['Tetrakai',138,[0,0,0,6,-2],{Pugilism:2,'Wrasslin’':2,Axe:1,Dagger:1,Longsword:1,Rapier:1},4,0,'Four hands. Track additional held items manually.'],
+['Caprid',139,[-2,3,0,0,3],{'Find Crawler':3,Investigation:3,Leadership:3},5,0,'Find Crawler and Persuasion can reach 20. See p. 139 for popularity triggers.'],
+['Grulke',139,[2,0,0,3,-2],{'Zone of Control':2},4,0,'Requires Jumping or Light on Your Feet rank 5. Tongue Lashing scales with floor. Equip the breastplate for 2 armor.'],
+['Hobgoblin',140,[0,0,0,1,-5],{Regeneration:1,'Explosives Handling':3,'Goblin Explosives':3,'Incendiary Device Handling':3,'Find Trap':3,'Trap Engineer':3},4,0,'Charisma cap 10. Trap and explosive skills gain 3 ranks and can reach 20. Check additional custom skills with GM.'],
+['Pocket Kuma',140,[-4,0,-4,5,5],{Bite:2,Dodge:2,'Slice Attack':2,Ambush:1},2,0,'Strength cap 10. Charisma advantage, darkvision and no falling damage. Halve Strength melee damage. Vulnerable to bludgeoning.'],
+['Pterolykos',141,[0,0,0,2,4],{Bite:3,Performance:3,Tracking:3,Diplomacy:1},4,0,'Flight for 50 seconds each scene. Disadvantage hiding emotions or presence. Charisma critical hits grant popularity.'],
+['Skyfowl',141,[-1,0,-1,3,3],{'Slice Attack':2},4,0,'Charisma-based skills gain 2 ranks. Check unlinked skills manually. Flight for 3 minutes per scene, or 10 seconds for Clerics.'])
+
 function wizard(){
  const d=popup('Build a crawler · Floor 3','<div id="build"></div>')
  const host=$('build'),form=document.createElement('form');host.append(form)
  let step=0,source=-1,r=0,v=0,base=[6,3,5,4,2],points=[0,0,0,0,0],mode='Standard array',data={},favor=0
+ let tutorial=null,journey=false
+ const history={rolls:[],events:[],background:[],loot:0}
  const arrayScores=base;let rolled=null
  function node(tag,text='',root=form){const el=document.createElement(tag);el.textContent=text;root.append(el);return el}
  function field(label,key,values,initial,fn,root=form){
@@ -957,11 +993,191 @@ function wizard(){
  }
  function btn(label,fn,parent=form){let b=button(parent,label,fn);b.type='button';return b}
  const sign=x=>x>0?'+'+x:String(x)
+ function walk(part){
+ const h=history,animal=!!num(data.animal),stages=animal?['Youth','Training','Quirk','Adult']:['Childhood','Adolescence','Career','Hobby']
+ const tables=animal?originTables.slice(4):originTables.slice(0,4)
+ const ranks=animal?[1,1,2,3]:[1,1,3,2]
+ const row=(title)=>{let box=node('div');box.className='origin';node('h4',title,box);return box}
+ const basic=animal?'Slice Attack':'Unarmed Combat'
+ const hand=['Pugilism','Foot Soldier','Noggin Nocker','Wrasslin’']
+ const spells=['Dirt Clod','Fire Fingers','Frost Scar','Mind Tickle','Shock Treatment','Soul Collector','Vine Porn']
+ const options=[...Object.keys(weaponInfo),...spells,...hand]
+ const attack=options[num(data.primary)]
+ const skillName=k=>k.split(' (')[0].trim()
+ const selected=()=>h.background.flatMap(b=>b?.skills||[])
+ const themes=['Other crawlers','Twists of fate','Mobs & bosses','Strange places','Traps & accidents','Interviews']
+ const lootTypes=['Weapon','Armor','Utility item','Consumable']
+ const tier=['Bronze','Silver','Gold','Platinum']
+ const scheme=[[3,2,1,0],[0,3,2,1],[1,0,3,2],[2,1,0,3]][num(data.loot)]
+ form.replaceChildren();form.onsubmit=e=>e.preventDefault();d.scrollTop=0
+ node('small','TUTORIAL   /   '+(part+1)+' OF 3')
+ node('h3',['Life before the dungeon','Starting combat skills','From floor 1 to floor 3'][part])
+ const errors=node('output')
+ function fail(t){errors.textContent=t;errors.scrollIntoView({block:'center'})}
+ const next=fn=>{const nav=node('div');nav.className='row';btn('Back',()=>{if(part)walk(part-1);else{step=0;drawStep()}},nav);btn('Continue',fn,nav).className='on'}
+ if(!part){
+ field('Original crawler','animal',['Human','Animal'],0,()=>{h.background=[];walk(0)})
+ if(animal)field('Original size','animalSize',['Tiny','Small','Petite','Medium','Large'],1)
+ node('small','Choose two different skills from each chapter of your life. No repeats. Pages 103–107.')
+ const count=node('output')
+ function tally(){count.textContent=selected().length+' / 8 selected'}
+ function section(j){
+ const box=row(stages[j]+' · rank '+ranks[j])
+ const b=h.background[j]??={idx:0,skills:[]}
+ function show(){
+ while(box.children.length>1)box.lastChild.remove()
+ const select=node('select','',box);select.setAttribute('aria-label',stages[j])
+ tables[j].forEach(([n],i)=>select.add(new Option(n,i)));select.value=b.idx
+ function change(n){b.idx=n;b.skills=[];show();tally()}
+ select.onchange=()=>change(+select.value)
+ btn('Roll d'+tables[j].length,()=>change(die(tables[j].length)-1),box)
+ for(const title of tables[j][b.idx][1]){
+ const l=node('label','',box),input=node('input','',l);input.type='checkbox';input.checked=b.skills.includes(title);l.append(title)
+ input.onchange=()=>{
+ errors.textContent=''
+ if(input.checked){
+ if(b.skills.length===2||selected().some(k=>skillName(k)===skillName(title))||skillName(title)===basic){input.checked=false;return fail('Choose two per group, without repeating a background or your automatic '+basic+' skill.')}
+ b.skills.push(title)
+ }else b.skills=b.skills.filter(k=>k!==title)
+ tally()}
+ }
+ }
+ show()
+ }
+ stages.forEach((_,i)=>section(i));tally()
+ btn('Fill eight random skills',()=>{
+ let used=new Set([basic])
+ h.background=tables.map(table=>{
+ const candidates=table.map(([_,choices],idx)=>({idx,skills:choices.filter(k=>!used.has(skillName(k)))})).filter(x=>x.skills.length>=2)
+ const b=candidates[die(candidates.length)-1];if(b.skills.length===3)b.skills.splice(die(3)-1,1)
+ b.skills.forEach(k=>used.add(skillName(k)));return b
+ });walk(0)})
+ next(()=>selected().length===8?walk(1):fail('Choose two skills from every group.'))
+ return
+ }
+ if(part===1){
+ node('p',basic+' starts at rank 3. Choose a second attack at rank 3. A spell requires starting Intelligence 4 or higher. Pages 108–109.')
+ field('Primary attack','primary',options,0,()=>{favor=0;walk(1)})
+ const spec=weaponInfo[attack]
+ node('small',spec?spec[3]+' · p. '+spec[2]:spells.includes(attack)?'Starting spell · '+spellInfo[attack][0]+' mana and five full mana potions.':'Includes '+['Iron Punch','Smush','Skullcracker','Toss'][hand.indexOf(attack)]+' and a Bronze Weapon Box.')
+ if(spec)field('Weapon name (optional)','primaryItem',null,'')
+ for(const k of ['Past trauma','Loose ends','Regrets','Clothing and keepsakes'])field(k+' · optional',k,null,'')
+ node('small','Use your own story or consult pp. 113–115. Continue to simulate the tutorial, or save a playable first-floor sheet now.')
+ function valid(){
+ if(selected().some(k=>skillName(k)===attack))return fail('This attack duplicates a background skill.')
+ if(spells.includes(attack)&&base[1]<4)return fail('Go back and set Intelligence to 4 or more, or choose a different attack.')
+ return true}
+ btn('Save floor 1 crawler',()=>{
+ if(!valid())return
+ const o=build(false)
+ try{localStorage.setItem(key,JSON.stringify([...list,o]))}catch{return fail('Insufficient storage. Export your characters first.')}
+ d.close();add(o)})
+ next(()=>{if(valid())walk(2)})
+ return
+ }
+ if(!h.rolls.length)h.rolls=Array.from({length:10},(_,j)=>die(4)+(j===9?die(4):0))
+ const up=row('Skill growth · p. 115')
+ node('small','Primary attack gains 2d4 ranks. The other nine skills each gain 1d4. Rolls stay fixed when you go back.',up)
+ const listRoll=node('details','',up);node('summary','Review ten rolls',listRoll)
+ ;[...selected().map(skillName),basic,attack].forEach((n,i)=>node('div',n+' +'+h.rolls[i],listRoll))
+ node('p','Six experiences · pp. 119–125. Pick two skills per event. Edit a suggested name to use a custom skill approved by your GM.')
+ const known=new Set([...selected().map(skillName),basic,attack])
+ btn('Randomize all six events',()=>{if(confirm('Replace all six event choices? Skill dice will stay the same.')){h.events=h.events.map(e=>({table:die(6)-1,n:die(12)-1,roll:e.roll,names:[]}));walk(2)}})
+ for(let j=0;j<6;j++){
+ const e=h.events[j]??={table:j,n:die(12)-1,roll:[die(4),die(2)],names:[]}
+ const box=row('Experience '+(j+1))
+ const table=node('select','',box);table.setAttribute('aria-label','Theme '+(j+1));themes.forEach((t,i)=>table.add(new Option(t,i)));table.value=e.table
+ const face=node('select','',box);face.setAttribute('aria-label','Event '+(j+1))
+ const panel=node('div','',box)
+ function fill(){
+ panel.replaceChildren();face.replaceChildren()
+ eventTables[e.table].forEach((skills,i)=>face.add(new Option('p. '+(120+e.table)+' · #'+(i+1)+' · '+skills.slice(0,2).join(', '),i)));face.value=e.n
+ const choices=eventTables[e.table][e.n]
+ node('small',choices.join(' · '),panel)
+ const dl=node('datalist','',panel);dl.id='event'+j
+ for(const k of new Set([...choices,...known]))dl.append(new Option(k,k))
+ for(const i of [0,1]){
+ const l=node('label',(i?'d2':'d4')+' → +'+e.roll[i]+' ranks',panel)
+ const input=node('input','',l);input.setAttribute('list',dl.id)
+ e.names[i]??=choices.find(k=>!/choice/i.test(k)&&!e.names.includes(k))||''
+ input.value=e.names[i];input.placeholder='Enter a specific skill';input.oninput=()=>e.names[i]=input.value.trim()
+ }
+ }
+ table.onchange=()=>{e.table=+table.value;e.names=[];fill()}
+ face.onchange=()=>{e.n=+face.value;e.names=[];fill()};fill()
+ }
+ const loot=row('Starting loot · pp. 116–117')
+ field('Table 25 package','loot',['1 · Platinum weapon','2 · Platinum armor','3 · Platinum utility','4 · Platinum consumable'],0,()=>walk(2),loot)
+ for(let i=0;i<4;i++)field(tier[scheme[i]]+' '+lootTypes[i]+(i<3?' or spells':''),'reward'+i,null,'',null,loot)
+ node('small','Enter your GM-approved rewards. Unresolved rewards stay in your Journal. Apply special effects manually.',loot)
+ next(()=>{
+ for(const [j,e] of h.events.entries())if(e.names.some(n=>!n||/choice/i.test(n))||e.names[0].toLowerCase()===e.names[1].toLowerCase())return fail('Experience '+(j+1)+' needs two distinct, named skills.')
+ tutorial=build(true)
+ const rating=['Dirt Clod','Mind Tickle','Shock Treatment','Slingshot'].includes(attack)?2:['Improvised Weapons','Dagger','Shuriken','Herding Weapons','Fire Fingers','Frost Scar','Soul Collector','Vine Porn'].includes(attack)?1:0
+ if(h.primary!==attack){data.rating=String(rating);favor=0;h.primary=attack}
+ step=1;drawStep()})
+ function build(advance){
+ const o={Name:data.name.trim(),originType:animal?'Animal':'Human',Race:animal?'Animal':'Human',Size:String(animal?num(data.animalSize??1)+1:4),Level:'1',Floor:'1',Mana:String(base[1]),Popularity:'0','AI favor':animal?'0':'1',Skills:[],Attacks:[],Inventory:[],hotVersion:'1',ready0:'heal'}
+ stats.forEach((k,i)=>o[k+' base']=String(base[i]))
+ for(const k of ['Past trauma','Loose ends','Regrets'])o[k]=data[k]||''
+ const journal=[]
+ function learn(name,rank,stat='',note=''){
+ let x=o.Skills.find(y=>y.Skill.toLowerCase()===name.toLowerCase())
+ if(!x){x={Skill:name,Stat:stat,sid:crypto.randomUUID(),'Notes & upgrades':note};o.Skills.push(x)}
+ x.Rank=String(Math.min(10,num(x.Rank)+rank))
+ if(!x.Stat)x.Stat=stat
+ return x
+ }
+ h.background.forEach((b,j)=>{
+ const tag=tables[j][b.idx][0];journal.push(stages[j]+' · '+tag)
+ b.skills.forEach((k,i)=>{let stat=k.match(/\((\w+)\)$/)[1];const x=learn(skillName(k),ranks[j]+(advance?h.rolls[2*j+i]:0),stat==='None'?'':stat,tag);if(stat==='None')x['Check type']='Passive'})
+ })
+ learn(basic,3+(advance?h.rolls[8]:0),animal?'Dex':'Str')
+ learn(attack,3+(advance?h.rolls[9]:0))
+ if(hand.includes(attack)){learn(['Iron Punch','Smush','Skullcracker','Toss'][hand.indexOf(attack)],3);o.Inventory.push({Item:'Bronze Weapon Box',Quantity:'1',Notes:'Resolve with GM · p. 109'})}
+ if(advance){
+ for(const e of h.events){
+ e.names.forEach((n,i)=>learn(n,e.roll[i]))
+ journal.push(themes[e.table]+' · p. '+(120+e.table)+' #'+(e.n+1)+' · '+e.names.join(', '))
+ }
+ lootTypes.forEach((k,i)=>{
+ const n=data['reward'+i]?.trim(),type=tier[scheme[i]]+' '+k
+ if(n&&i<3&&Object.hasOwn(spellInfo,n))journal.push('Spell choice · assign '+n+' ranks with GM')
+ else if(n)o.Inventory.push({Item:n,Quantity:'1',Notes:type+' · verify reward effects with GM'})
+ journal.push(type+' · '+(n||'Choose reward on pp. 116–117'))
+ })
+ }
+ for(const x of o.Skills){
+ const k=x.Skill,spec=Object.hasOwn(weaponInfo,k)?weaponInfo[k]:null,spell=spells.includes(k)
+ if(!spec&&!spell&&k!==basic&&!hand.includes(k))continue
+ const hit=spell?spellInfo[k][2].includes('Charisma')?'Charisma':spellInfo[k][2].includes('Constitution')?'Constitution':'Intelligence':dexWeapons.includes(k)||k==='Slice Attack'?'Dexterity':'Strength'
+ const a={Attack:k,sid:x.sid,aid:crypto.randomUUID(),hitStat:hit,damageStat:spec?statName(spec[1])||'':spell?hit:k==='Noggin Nocker'?'Constitution':'Strength'}
+ x.Stat=hit.slice(0,3);x['Check type']=spell?'Attack spell':'Attack'
+ if(spec){
+ a.weaponSkill=k;a.Effects=spec[3]+' · p. '+spec[2]
+ if(k===attack){
+ const item={Item:data.primaryItem?.trim()||k,Quantity:'1',kind:'Weapon',uid:crypto.randomUUID(),attackRef:a.aid}
+ o.Inventory.push(item);o['Hands / holding link']=item.uid;o['Hands / holding']=item.Item
+ }
+ }else if(spell){
+ const [cost,p,tags,range]=spellInfo[k]
+ Object.assign(x,{kind:'Spell',preset:k,cost:String(cost),attackRef:a.aid,Limits:range+' · p. '+p})
+ a.Effects=x.Limits
+ if(k===attack){o.ready1='s'+x.sid;const uid=crypto.randomUUID();o.Inventory.push({Item:'Standard Mana Potion',uid,Quantity:'5',kind:'Potion',fullMana:'yes'});o.ready2='i'+uid}
+ }else{a.basicSide=k==='Pugilism'?'2':'4';a.Effects='See p. '+(animal&&k===basic?177:179)+' for effects and upgrades.'}
+ o.Attacks.push(a)
+ }
+ if(data['Clothing and keepsakes'])journal.push(data['Clothing and keepsakes'])
+ o.Notes=journal.join('\n')
+ return o
+ }
+ }
+
  function drawStep(){
  form.replaceChildren();d.scrollTop=0
- const race=ancestry[r],job=structuredClone(vocations[v])
+ const race=structuredClone(ancestry[r]),job=structuredClone(vocations[v])
  const id=classBook.findIndex(a=>a[0]===job[0])+1,earth=earthJobs.includes(id)
- const previous=list[source],stored=previous?.Skills||[]
+ const previous=source<0?tutorial:list[source],stored=previous?.Skills||[]
  const key='job'+id+'_',req={31:'Driving',41:'Pugilism',49:'Explosives Handling'}[id]
  const needsGod=[18,19,20,44,45,46].includes(id)
  const blocked=[18,19,20,44,46].includes(id)?'Desperado Club':[47,50,51].includes(id)?'Club Vanquisher':''
@@ -974,7 +1190,55 @@ function wizard(){
  const choiceName=i=>data[key+'choice'+i]
  const fighter=['Aiming','Attack of Opportunity','Catcher','Shield Block','Zone of Control']
  if(id===16)job[2]=[0,1,2,3,4].map(i=>num(data['split'+i]))
- const restricted=earth&&r===7?'Bune is an alien race. This Earth class requires an Earth race.':id===9&&![1,6,8].includes(r)?'Requires Cat, Cat Girl/Cat Boy or Tigran.':hasClub?'Your tutorial sheet lists '+blocked+'. Choose a compatible class.':''
+ const restricted=race[0]==='Changbi Demon'&&needsGod?'Changbi Demons cannot worship a deity. Choose another class.':earth&&race[1]>=139?'Alien races cannot select Earth classes.':id===9&&![1,6,8].includes(r)?'Requires Cat, Cat Girl/Cat Boy or Tigran.':hasClub?'Your tutorial sheet lists '+blocked+'. Choose a compatible class.':''
+ const raceName=race[0],priorSize=num(previous?.Size)||4
+ const raceReq={'Amazonian':'Strength or Dexterity skill','Obsidian Butterfly':'Edged weapon','Grulke':'Jumping or Light on Your Feet','Hobgoblin':'Explosives Handling and a trap skill','Sasquatch':'Smush'}[raceName]
+ const spellsNeeded=raceName==='Lajabless'?2:raceName==='Obsidian Butterfly'?1:0
+ const allSpells=Object.keys(spellInfo).sort()
+ const city=[1,3,4]
+ if(raceName==='City Elf')city.forEach(j=>race[2][j]=num(data['city'+j]))
+ if(raceName==='Doppelgänger')race[4]=priorSize
+ if(raceName==='Primal'){
+ const original=ancestry[num(data.primal)]
+ race[2]=original[2].map(x=>x-1);race[3]=original[3];race[4]=original[4];race[6]+=' '+original[0]+' · '+original[6]
+ }
+ const raceMatches=x=>num(x.Rank)>=5
+ const eligible=stored.filter(raceMatches)
+ const eligibleRank=({'Amazonian':eligible.some(x=>['Strength','Dexterity'].includes(statName(x.Stat))||Object.hasOwn(weaponInfo,x.Skill)),'Grulke':eligible.some(x=>['Jumping','Light on Your Feet'].includes(x.Skill)),'Sasquatch':eligible.some(x=>x.Skill==='Smush'),'Hobgoblin':eligible.some(x=>x.Skill==='Explosives Handling')&&eligible.some(x=>/trap/i.test(x.Skill)),'Obsidian Butterfly':eligible.some(x=>['Rapier','Longsword','Axe','Dagger'].includes(x.Skill))})[raceName]
+ function raceOptions(){
+ if(raceReq) {
+ if(eligibleRank)node('small','✓ Tutorial ranks meet the requirement · '+raceReq)
+ else field(raceReq+' · rank 5+','req'+r,['Requirement not met','GM confirms qualifying tutorial ranks'],0)
+ }
+ if(raceName==='City Elf')city.forEach(j=>{const e=field('Split 6 points · '+stats[j],'city'+j,null,0);e.type='number';e.min=0;e.max=6})
+ if(raceName==='Primal')field('Original race','primal',['Human','Cat'],0,drawStep)
+ if(raceName==='Grulke'){
+ field('Skill bonus +3','grSkill',['Jumping','Light on Your Feet'],0)
+ field('Reach weapon +2','grWeapon',['Herding Weapons','Lance','Polearm','Quarterstaff'],0)
+ }
+ if(raceName==='Lajabless')field('Racial weapon +3','raceWeapon',Object.keys(weaponInfo),0)
+ for(let j=0;j<spellsNeeded;j++)field('Racial spell '+(j+1)+' (+2)','spell'+r+j,['Choose a spell…',...allSpells],0)
+ }
+ function raceIssue(){
+ if(raceReq&&!eligibleRank&&data['req'+r]!=='1')return 'Requires rank 5+ before selection · '+raceReq
+ if(raceName==='City Elf'&&city.reduce((n,j)=>n+num(data['city'+j]),0)!==6)return 'Divide exactly six City Elf points.'
+ if(raceName==='Primal'&&data.primal==='1'&&previous?.originType==='Human')return 'Use your original race for Primal.'
+ if(r===1&&previous?.originType==='Human')return 'A human starter cannot remain a Cat.'
+ if(spellsNeeded&&!num(data['spell'+r+0]))return 'Select the racial spell.'
+ if(spellsNeeded===2&&(!num(data['spell'+r+1])||data['spell'+r+0]===data['spell'+r+1]))return 'Choose two different racial spells.'
+ }
+ function raceGrants(o,g){
+ for(let j=0;j<spellsNeeded;j++)g(allSpells[num(data['spell'+r+j])-1],2)
+ if(raceName==='Lajabless')g(Object.keys(weaponInfo)[num(data.raceWeapon)],3)
+ if(raceName==='Arachnid'){const web=o.Skills.find(x=>x.Skill==='Web');if(web)web.cost='3'}
+ if(raceName==='Skyfowl')for(const x of o.Skills)if(statName(x.Stat)==='Charisma'&&x.Skill)g(x.Skill,2)
+ if(raceName==='Grulke'){
+ g(['Jumping','Light on Your Feet'][num(data.grSkill)],3);g(['Herding Weapons','Lance','Polearm','Quarterstaff'][num(data.grWeapon)],2)
+ o.Inventory??=[];o.Inventory.push({Item:'Battalion breastplate',Quantity:'1',Notes:'Add 2 armor while equipped.'})
+ o.Attacks.push({Attack:'Tongue Lashing',Rank:'3',hitStat:'Dexterity',damageStat:'Strength',Dice:'1d8',Effects:'30 ft · bludgeoning · rank equals floor. See p. 139.'})
+ }
+ }
+
  const weaponAllowed=g=>id===30?g==='Edged':id===28?g==='Ranged':id===32?g!=='Ranged':true
  node('small','STEP '+(step+1)+' OF 4    /    LEVEL 10')
  node('h3',['Starting point','Race & class','Spend 27 points','Review crawler'][step])
@@ -984,7 +1248,7 @@ function wizard(){
  if(!step){
  node('p','Start at the third floor, or carry over a tutorial character before level points, race and class bonuses. Your originals stay untouched.')
  const origin=field('Starting sheet','src',['Fresh crawler',...list.map((o,i)=>o.Name||'Crawler '+(i+1))],0,x=>{
- source=+x-1;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
+ source=+x-1;tutorial=null;journey=false;data.path='0';favor=0;delete data.rating;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
  base=o?stats.map(k=>num(o[k+' base'])):rolled||arrayScores;mode=o?'Tutorial scores':rolled?'Rolled scores':'Standard array';points.fill(0);drawStep()
  })
  list.forEach((o,i)=>{if(num(o.Floor)>=3||o.Class?.trim()){origin.options[i+1].disabled=true;origin.options[i+1].text+=' (already advanced)'}})
@@ -1046,7 +1310,15 @@ function wizard(){
  paint()
  if(!fixed&&!rolled)btn('Roll starting scores',()=>{rolled=base=stats.map(()=>die(5)+1);drawStep()})
  }
- node('p','Tutorial checklist · pp. 115–127. Resolve your background, ten starting skills, tutorial rank rolls, six experiences and loot with the GM. You can finish those on the sheet.')
+ if(source<0){
+ const paths=node('div');paths.className='methods';paths.setAttribute('role','group');paths.setAttribute('aria-label','Tutorial floors')
+ for(const [i,title] of ['Quick start','Guided tutorial'].entries()){
+ const b=btn(title,()=>{journey=!!i;tutorial=null;drawStep()},paths)
+ b.className=journey===!!i?'on':'';b.setAttribute('aria-pressed',journey===!!i)
+ }
+ if(journey)node('p','Continue to choose four backgrounds and a combat specialty. Start playing at level 1 or simulate the tutorial for a third-floor start.')
+ }
+ if(!journey)node('p','Tutorial checklist · pp. 115–127. Resolve your background, ten starting skills, tutorial rank rolls, six experiences and loot with the GM. You can finish those on the sheet.')
  validate=()=>{
  if(source>=0&&origin.options[source+1].disabled)return fail('Choose a tutorial character without a class.')
  if(!data.name?.trim())return fail('Give your new crawler a name.')
@@ -1092,7 +1364,7 @@ function wizard(){
  const benefits=!isRace&&v===1?['Rage · Add 1 melee damage for each empty health slot.','Showmanship · Once per combat after a kill, make an unopposed Performance check. Amazing Success or better earns 1 Popularity.','Mastery · One weapon skill can eventually reach rank 20.']:a[6].split(/(?<=\.) /)
  for(const benefit of benefits)node('p',benefit,card)
  }
- describe(race,true)
+ describe(race,true);raceOptions()
  if(r===1)field('Cat prerequisite','cat',['Confirm eligibility…','Already a Cat on entry'],0)
  if(r===2)for(const n of [1,2])field('Crafting skill '+n+' (+3)','craft'+n,null,'')
  describe(job,false)
@@ -1149,6 +1421,7 @@ function wizard(){
  if(v===2)for(let i=0;i<2;i++)field('Bonus skill '+(i+1)+' (+2)','pick'+i,fighter,i)
 
  validate=()=>{
+ if(raceIssue())return fail(raceIssue())
  if(r===1&&data.cat!=='1')return fail('Only an existing Cat may choose Cat.')
  if(r===2&&(!data.craft1?.trim()||!data.craft2?.trim()||norm(data.craft1)===norm(data.craft2)))return fail('Choose two different crafting skills.')
  if(job[4]&&!data.weapon?.trim())return fail('Choose a weapon skill to receive your class bonus.')
@@ -1180,12 +1453,18 @@ function wizard(){
  function recalc(){if(popNeeded){const n=base[4]+points[4];const pop=Math.max(num(previous?.Popularity),2*(1+[3,6,10,20,50,100,150,200,300].filter(t=>n>=t).length));eligibility.textContent='Pre-selection Popularity '+pop+' / 3 required'+(pop<3?' · raise Charisma':' · eligible')}
  left.textContent=(27-points.reduce((a,b)=>a+b,0))+' points left';finals().forEach((n,i)=>totals[i].textContent=n)}
  recalc()
- btn('Spread evenly',()=>{points=[5,5,5,5,5];for(let n=0;n<2;n++){let f=finals();points[f.indexOf(Math.min(...f))]++}drawStep()})
+ btn('Spread evenly',()=>{points.fill(0)
+ for(let n=0;n<27;n++){
+ const values=finals()
+ const eligible=[0,1,2,3,4].filter(j=>!(j===0&&raceName==='Pocket Kuma'&&values[j]>=10)&&!(j===4&&raceName==='Hobgoblin'&&values[j]>=10))
+ eligible.sort((a,b)=>points[a]-points[b]||values[a]-values[b]);points[eligible[0]]++
+ }drawStep()})
  btn('Reset',()=>{points.fill(0);drawStep()})
  field('Main attack AI Favor rating · p. 115','rating',['0','1','2'],0,x=>{favor=0;drawStep()})
  btn(favor?'AI Favor · '+favor:'Roll AI Favor',()=>{if(!favor){favor=die(2)+(num(data.rating)>0?die(2):0)+(num(data.rating)>1?die(2):0);drawStep()}})
  validate=()=>{
  if(points.some(x=>!Number.isInteger(x)||x<0)||points.reduce((a,b)=>a+b,0)!==27)return fail('Spend exactly 27 whole points.')
+ if((race[0]==='Hobgoblin'&&finals()[4]>10)||(race[0]==='Pocket Kuma'&&finals()[0]>10))return fail('Racial score limit is 10. Reassign points.')
  if(finals().some(x=>x<1))return fail('Raise any final score below 1.')
  if(popNeeded&&base[4]+points[4]<3&&num(previous?.Popularity)<3)return fail('Popularity 3 required. Raise pre-race Charisma to at least 3.')
  if(!favor)return fail('Roll AI Favor first.')
@@ -1195,7 +1474,7 @@ function wizard(){
  function norm(t){return t.trim().toLowerCase()}
  let draft
  if(step===3){
- draft=source<0?{}:structuredClone(list[source])
+ draft=previous?structuredClone(previous):{}
  for(const key of ['round','actions','timer','undoHP','evading','potionRound'])delete draft[key]
  Object.assign(draft,{Name:data.name.trim(),Race:race[0],Class:job[0],Level:'10',Floor:'3',Size:String(race[4]),'AI favor':String(favor),Move:String((num(draft.Move)||20)+(r===6?10:0)),'DR buffs':String(num(draft['DR buffs'])+race[5]+job[5])})
  node('h4',draft.Name+' · '+race[0]+' / '+job[0])
@@ -1232,7 +1511,7 @@ function wizard(){
  if(!x){x={Skill:name};draft.Skills.push(x)}
  const before=num(x.Rank);x.Rank=String(Math.min(10,before+n))
  node('div',name+' · '+before+' + '+n+' → '+x.Rank+(before+n>10?' (capped)':''))
- const info=spellInfo[name]
+ const info=Object.hasOwn(spellInfo,name)?spellInfo[name]:null
  if(info){
  const [cost,p,tags,range]=info
  const fav=tags.split('Favored: ')[1],types=classBook[id-1][1].split(', ')
@@ -1251,6 +1530,7 @@ function wizard(){
  draft[k]??=[];draft[k].push({Ability:a[0]+' · p. '+a[1],Description:a[6]})
  for(const [name,n] of Object.entries(a[3]))grant(name,n)
  }
+ raceGrants(draft,grant)
  if(r===2){grant(data.craft1,3);grant(data.craft2,3)}
  if(job[4]){
  grant(data.weapon,job[4])
@@ -1272,13 +1552,22 @@ function wizard(){
  }
  if(id===33&&num(skill.Rank)>0&&['Strength','Dexterity'].includes(statName(skill.Stat)))skill.Rank=String(Math.max(1,num(skill.Rank)-3))
  }
+ if(tutorial)for(const x of draft.Skills)if(Object.hasOwn(spellInfo,x.Skill)&&x.kind!=='Spell')grant(x.Skill,0)
+ if(previous?.originType==='Animal'&&!(r===1||raceName==='Pocket Kuma')&&!(raceName==='Primal'&&data.primal==='1')){
+ for(const x of draft.Skills)if(['Slice Attack','Bite','Back Claw'].includes(x.Skill)&&!race[3][x.Skill]&&!job[3][x.Skill]){
+ x['Notes & upgrades']='Inactive outside animal form · p. 128'
+ x['Check type']='Passive'
+ draft.Attacks=draft.Attacks.filter(a=>a.sid!==x.sid)
+ }
+ }
  draft.Notes=(draft.Notes||'')+'\nFloor 3 • Review tutorial skills, six experiences and loot (pp. 115–127). Check skill stats, prepare Hotlist and confirm ability exceptions with GM.'
  node('p','Adds a separate crawler. Review the tutorial checklist in Journal and situational benefits in Abilities. Active race or class effects need manual tracking.')
  }
  const controls=node('div');controls.className='row'
- if(step)btn('Back',()=>{step--;drawStep()},controls)
+ if(step)btn('Back',()=>{if(step===1&&journey){walk(2);return}step--;drawStep()},controls)
  const next=node('button',step===3?'Create crawler':'Continue',controls);next.className='on'
  form.onsubmit=e=>{e.preventDefault();if(!validate())return
+ if(!step&&journey&&source<0){walk(0);return}
  if(step<3){step++;drawStep();return}
  try{localStorage.setItem(key,JSON.stringify([...list,draft]))}catch{return fail('Insufficient browser storage. Export your characters before making space.')}
  d.close();add(draft)}
