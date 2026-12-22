@@ -241,6 +241,12 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 .spellTier.earned{border-color:#7cd6c6;color:#acf1e4;background:#17302e}
 .spellTier.upcoming{border-color:#ffb554;color:#ffddb0}
 #panel article.simple label[hidden]{display:none}
+.rankNews{grid-column:1/-1;background:#142327;border:1px solid #396a68;border-radius:10px;padding:14px;margin:10px 0;overflow-wrap:anywhere;font:14px/1.45 system-ui}
+.rankNews .row{justify-content:space-between;color:#93e0d0;margin-bottom:6px;letter-spacing:.07em}
+.rankNews strong{font-size:18px;color:#fff4db}
+.rankNews .unlock{margin:12px 0;border-left:3px solid #ffb554;padding:6px 10px;background:#25272b}
+.rankNews .unlock b{color:#ffca80}
+.rankNews p{margin:9px 0;color:#d1d6de}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -587,12 +593,14 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  if(name==='Skills'){
  if(ranks(o)!==num(o.Rank)){const total=document.createElement('small');total.className='itemMeta';total.textContent='With gear · rank '+ranks(o);a.append(total)}
  button(a,o.marked?'Marked ✓':'Mark',()=>{o.marked=o.marked?'':'yes';save();draw()})
- if(o.marked)button(a,'Advance',()=>{
+ if(o.marked)button(a,'Advance',()=>advanceSkill(o))
+ const field=a.querySelector('input[data-field="Rank"]')||a.querySelectorAll('input')[1]
+ let prior=num(o.Rank)
+ field.addEventListener('change',()=>{
  const rank=num(o.Rank)
- if(rank>=20||rank>=15&&!confirm('Does a specific rule allow rank 16–20?'))return
- if(!confirm(rank<=4?'Two hours of play completed?':'Floor completed?'))return
- const v=prompt('Enter your physical d20. Meet or beat rank '+rank+' to improve.');if(v===null)return;const r=Number(v);if(!Number.isInteger(r)||r<1||r>20)return alert('Enter a whole number from 1 to 20.');if(r>=rank)o.Rank=String(rank+1)
- delete o.marked;updateGame('d20 '+r+' · Rank '+(o.Rank||0))
+ a.querySelector('.rankNews')?.remove()
+ if(Number.isInteger(rank)&&rank>prior&&rank<=20&&o.Skill)rankNews(a,o,prior)
+ prior=rank
  })
  }
  if(name==='Skills'&&o.removedAttack)button(a,'Restore attack',()=>{
@@ -1260,7 +1268,8 @@ function hotOpen(i){
  if(spell&&['Grand Illusion','Panty Dropper','Minion Army'].includes(x.Skill)){
  pay.hot=true;check(x.Skill,num(x.Rank)+modifier(statName(x.Stat)||'Intelligence'),false,pay);return
  }
- if(pay())d.close();return}
+ const showRanks=x.permanent?captureRanks():null
+ if(pay()){d.close();showRanks?.()}return}
  if(attack.weaponSkill&&!weaponCheck(attack))return
  const skill=c.Skills?.find(v=>v.sid&&v.sid===attack.sid)
  const rank=spell||scroll?num(x.Rank):skill?ranks(skill,weapon?x:null):num(attack.Rank)
@@ -1802,6 +1811,81 @@ const skillCards={
 const cardKey=name=>String(name||'').trim().toLowerCase().replace(/[’']/g,'').replace(/[- ]+/g,' ')
 const cardNames=new Map(Object.keys(skillCards).map(k=>[cardKey(k),k]))
 cardNames.set('intimidation','Intimidate')
+function upgradeText(value){
+ const phrases={Specialty:'Choose a specialty and gain advantage when crafting it.',Craft1:'Craft your specialty with a +1 bonus level.',Craft2:'Craft your specialty up to +2 in half the time.'}
+ return (phrases[value]||value).replace('Team','Untrained party members ignore the usual disadvantage for this skill.').replace(/^(\+\d+d\d+)/,'$1 base damage')
+}
+function rankNews(parent,x,old){
+ const rank=num(x.Rank),spell=x.kind==='Spell'
+ const name=spell?Object.keys(spellBook).find(n=>spellKey(n)===spellKey(x.preset||x.Skill)):cardNames.get(cardKey(x.Skill))
+ const entry=spell?spellProgress[name]:skillCards[name]
+ const page=spell?spellBook[name]?.[1]:entry?.[0]||backgroundHelp[name]?.[0]||weaponInfo[name]?.[2]
+ const card=guideText(parent,'section','','rankNews wide')
+ card.setAttribute('role','status')
+ const title=guideText(card,'div','','row')
+ guideText(title,'small',spell?'SPELL UPGRADED':'SKILL UPGRADED')
+ if(parent!==$('toolsheet'))button(title,'×',()=>card.remove()).setAttribute('aria-label','Dismiss upgrade')
+ guideText(card,'strong',(x.Skill||'Skill')+' · Rank '+old+' → '+rank)
+ const boost=ranks(x)-rank
+ if(boost)guideText(card,'p','With gear · Rank '+ranks(x)+' ('+signed(boost)+' from equipment)')
+ if(!entry){guideText(card,'p',x['Notes & upgrades']||'Check your notes for any new benefits.');return}
+ const levels=[5,10,15]
+ function benefit(i){
+ const effect=spell?entry[i+1]:upgradeText(entry[i+2])
+ if(!spell&&name==='Catcher')return effect+' Total interception bonus +'+levels[i]+' DR.'
+ if(!spell&&name==='Dodge')return effect+' Total Dodge bonus +'+[2,4,6][i]+' Evade.'
+ return effect
+ }
+ for(const [i,n] of levels.entries()){
+ if(n<=old||n>rank)continue
+ const block=guideText(card,'div','','unlock')
+ guideText(block,'b','Rank '+n+' unlocked')
+ guideText(block,'div',benefit(i))
+ }
+ const next=levels.findIndex(n=>n>rank)
+ if(next!==-1){
+ const n=levels[next],text=benefit(next)
+ guideText(card,'p',(n<=ranks(x)?'Active with gear':'Next upgrade')+' · Rank '+n+' — '+text)
+ }else guideText(card,'p','All standard upgrades unlocked.')
+ if(page)guideText(card,'small','Core Rulebook · p. '+page)
+}
+function advanceSkill(x){
+ const old=num(x.Rank)
+ if(!Number.isInteger(old)||old<0||old>=20)return alert('Advancement requires a whole rank below 20.')
+ const d=popup('Advance · '+(x.Skill||'Skill'),'')
+ guideText(d,'p',(old<5?'After two hours of play':'At the end of the floor')+' · p. 169')
+ guideText(d,'strong','Roll a physical d20 · Meet or beat '+old,'mathPlan')
+ guideText(d,'p','Use base rank. Apply only bonuses specific to advancement. Recording the result clears the mark.')
+ const exception=old>=15?passiveChoice(d,'A specific rule permits this rank above 15'):null
+ const die=physicalField(d,'Physical d20',1,20,'',()=>{})
+ const extra=itemForm(d,'Advancement modifier',null,'0',()=>{},'number')
+ button(d,'Record advancement',()=>{
+ if(!die.reportValidity()||!extra.reportValidity())return
+ if(exception&&!exception.checked){exception.required=true;return exception.reportValidity()}
+ const total=die.valueAsNumber+num(extra.value)
+ const gained=total>=old
+ if(gained)x.Rank=String(old+1)
+ delete x.marked
+ const result='d20 '+die.value+adjustment(num(extra.value))+' · '+total+' vs rank '+old
+ updateGame(result)
+ const out=popup(gained?'Rank gained':'Rank unchanged','')
+ guideText(out,'p',result+' · Mark cleared')
+ if(gained)rankNews(out,x,old)
+ else guideText(out,'p',(x.Skill||'Skill')+' stays at rank '+old+'.')
+ button(out,'Done',()=>out.close(),'on').focus()
+ },'on')
+ die.focus()
+}
+function captureRanks(){
+ const before=new Map((c.Skills||[]).map(x=>[x,num(x.Rank)]))
+ return ()=>{
+ const gains=[...before].filter(([x,n])=>num(x.Rank)>n)
+ if(!gains.length)return
+ const d=popup('Rank gained','')
+ for(const [x,old] of gains)rankNews(d,x,old)
+ button(d,'Done',()=>d.close(),'on').focus()
+ }
+}
 function skillReference(article,o){
  if(o.kind==='Spell')return
  const details=document.createElement('details')
@@ -1852,8 +1936,7 @@ function skillReference(article,o){
  const row=line(body,'div','','tier '+(active?'earned':n===next?'upcoming':'later'))
  const title=line(row,'strong','Rank '+n)
  line(title,'small',active?'Unlocked':n===next?'Next':'Locked')
- const phrases={Specialty:'Choose a specialty and gain advantage when crafting it.',Craft1:'Craft your specialty with a +1 bonus level.',Craft2:'Craft your specialty up to +2 in half the time.'}
- const effect=(phrases[tiers[i]]||tiers[i]).replace('Team','Untrained party members ignore the usual disadvantage for this skill.').replace(/^(\+\d+d\d+)/,'$1 base damage')
+ const effect=upgradeText(tiers[i])
  line(row,'span',effect)
  }
  line(body,'small','Core Rulebook · p. '+(ref[0]||weapon[2])+' · Upgrade summaries')
@@ -3081,8 +3164,9 @@ function equipmentSetup(){
  button(d,'Add selected gear',()=>{
  if([...d.querySelectorAll('input')].some(el=>!el.reportValidity()))return
  if(!confirm('Add these selections to this crawler? This will keep current inventory and mark the setup complete.'))return
+ const showRanks=captureRanks()
  loadItems(c,kitItems(kit));if(state.scheme&&state.scheme.some((t,i)=>{const a=state[['Weapon','Armor','Utility','Consumable'][i]+t];return i===3?a.item!=='Decide later':a.choice!=='Decide later'}))applyLoot(c,state)
- c.kitDone='yes';d.close();updateGame('Equipment added')
+ c.kitDone='yes';d.close();updateGame('Equipment added');showRanks()
  },'on')
 }
 function unpackInvite(input){
