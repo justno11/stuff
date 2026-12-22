@@ -200,7 +200,22 @@ body>nav .utility:hover,body>nav .unread{background:#9fe7de;color:#132024}
 .skillReference .tier small{display:block;font:12px system-ui;color:inherit}
 .skillReference .earned{border-color:#69cbbb;background:#18312e;color:#b1ebdf}
 .skillReference .upcoming{border-color:#ffb554;color:#ffe1bc}
-.skillReference .rankWarning{color:#ffbf68}
+.skillReference .appliedSkill{color:#9fe7de}.skillReference .rankWarning{color:#ffbf68}
+button.calcInfo,.formula button.calcInfo{border-radius:50%;width:24px;height:24px;padding:0;color:#9fe7de;background:#192c32;border:1px solid #426168;font:bold 15px Georgia;align-self:end;margin-bottom:4px}
+button.calcInfo:hover,.formula button.calcInfo:hover{background:#9fe7de;color:#142328}
+.distance{position:relative;min-width:0}
+.distance .calcInfo{position:absolute;right:4px;bottom:1px}
+.distance input{padding-right:30px}
+.distance small,.formula small{color:#9fe7de;font-size:11px}
+.formula:has(.calcInfo){grid-template-columns:1.2fr 1fr auto 1fr auto 1.5fr 24px}
+.formula output{white-space:normal;line-height:1.3;padding:6px 0}
+.calcLine{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #353d47;padding:10px 2px}
+.calcLine strong{text-align:right;color:#9fe7de}
+.calcTotal,.calcTotal strong{font-weight:bold;color:#ffbf68}
+#toolsheet .passiveChoice{display:flex;align-items:center;gap:10px;margin:9px 0;cursor:pointer}
+#toolsheet .passiveChoice input{width:18px;height:18px;accent-color:#ffb554}
+.passiveChoice:has(:disabled){opacity:.6}
+@media(max-width:600px){.formula:has(.calcInfo){gap:4px}.formula small{display:block;font-size:10px}.distance input{padding-left:3px}}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -269,6 +284,12 @@ function fields(parent,spec,obj){
   if(k==='Health %'){i.readOnly=true;i.value=health()}
  }
  l.append(i);parent.append(l)
+ if(obj===c&&(k==='Move'||k==='Step')){
+ const wrap=document.createElement('div');wrap.className='distance'
+ parent.append(wrap);wrap.append(l)
+ if(!playing)l.firstChild.textContent='Base '+k
+ const feet=document.createElement('small');feet.id='feet'+k;wrap.append(feet);calcButton(wrap,k)
+ }
  if(['Quantity','Uses','Mana','Health %','Pet health %','Vehicle health %'].includes(k)){
  let r=document.createElement('div');r.className='row';l.append(r)
  if(k==='Stat')i.placeholder='STR, DEX…'
@@ -377,7 +398,16 @@ function refresh(){hotRender()
 
  document.querySelectorAll('#track button').forEach((b,i)=>b.classList.toggle('off',(i+1)*10>health()))
  if($('drTotal')){
- let evade=hitMod('Dexterity')+(+c['Evade buffs']||0)
+ const parts=evadeParts(),evade=tallyParts(parts)
+ for(const key of ['Move','Step']){
+ const field=main.querySelector('[data-field="'+key+'"]')
+ if(!field)continue
+ const feet=tallyParts(movement(key))
+ if(playing)field.value=feet
+ $('feet'+key).textContent=playing?'':feet+' ft'
+ }
+ $('autoEvade').textContent=parts.length>2?' '+signed(tallyParts(parts.slice(2)))+' skills':''
+ $('autoDR').textContent=gearSum('gearDR')?' '+signed(gearSum('gearDR'))+' gear':''
  $('evadeTotal').value=plan(evade-penalty(),-adverseCount())
  $('drTotal').value=totalDR()
  if($('gearSummary'))$('gearSummary').textContent=worn().map(x=>itemSummary(x)?x.Item+' · '+itemSummary(x):'').filter(Boolean).join(' / ')
@@ -450,7 +480,8 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  fields(row,evade?'DEX mod':'Armor',c)
  row.insertAdjacentHTML('beforeend','<b>+</b>')
  fields(row,evade?'Evade buffs':'DR buffs',c)
- row.insertAdjacentHTML('beforeend','<b>=</b><label>'+(evade?'Evade':'DR total')+'<output id="'+(evade?'evadeTotal':'drTotal')+'"></output></label>')
+ row.insertAdjacentHTML('beforeend','<b>=</b><label>'+(evade?'Evade':'DR total')+'<small id="'+(evade?'autoEvade':'autoDR')+'"></small><output id="'+(evade?'evadeTotal':'drTotal')+ '"></output></label>')
+ calcButton(row,evade?'Evade':'DR')
  }
  continue
  }
@@ -537,7 +568,8 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  else if(name==='Skills')button(a,'Check',()=>{
  let stat=statName(o.Stat),rank=ranks(o)
  if(/passive/i.test(o['Check type'])||(!rank&&/spell/i.test(o['Check type'])))return alert('Passive skills normally have no check. Untrained spells require a scroll.')
- check(o.Skill||'Skill',rank+(stat?modifier(stat):num(o.Modifier)),!rank,()=>{o.marked='yes';return true})
+ const running=cardKey(o.Skill)==='running'?Math.floor(tallyParts(movement('Move'))/10):0
+ check((o.Skill||'Skill')+(running?' · +'+running+' from Move':''),rank+(stat?modifier(stat):num(o.Modifier))+running,!rank,()=>{o.marked='yes';return true})
  })
  if(name==='Attacks'){
  const remove=button(a,'×',()=>{
@@ -597,15 +629,24 @@ function damage(){
  const types=[...new Set(worn().map(x=>x.resistance).filter(Boolean))]
  const type=itemForm(d,'Incoming type · equipped resistances',['',...types],'',()=>preview())
  const pierce=itemForm(d,'Armor piercing',['No','Yes'],'No',()=>preview())
+ const cat=trained('Cat-Like Reflexes'),catcher=Math.min(3,Math.floor(trained('Catcher')/5))*5
+ const caught=catcher?passiveChoice(d,'Catcher · intercepted direct hit (+'+catcher+' DR)'):null
+ const area=cat>=10?passiveChoice(d,'Area damage · Cat-Like Reflexes (halve again before DR)'):null
+ const surprise=cat>=5?passiveChoice(d,'Surprise attack · Cat-Like Reflexes (−'+cat+' damage)'):null
  const manual=$('resist').value
  let net,lost
  function preview(){
- const dr=pierce.value==='Yes'?worn().reduce((v,x)=>v+(x.anti==='Yes'?num(x.gearDR):0),0):totalDR()
+ if(caught&&area){
+ caught.disabled=area.checked||$('area').value!=='1'
+ if(caught.disabled)caught.checked=false
+ area.disabled=caught.checked
+ }else if(caught){caught.disabled=$('area').value!=='1';if(caught.disabled)caught.checked=false}
+ const dr=pierce.value==='Yes'?worn().reduce((v,x)=>v+(x.anti==='Yes'?num(x.gearDR):0),0):totalDR()+(caught?.checked?catcher:0)
  const mode=type.value&&manual==='1'?'.5':manual
- let base=Math.floor(n/+$('area').value)
+ const base=Math.floor(Math.max(0,n-(surprise?.checked?cat:0))/+$('area').value/(area?.checked?2:1))
  net=$('finalD').value!==''?Math.max(0,Math.floor(num($('finalD').value))):mode==='raw'?base:Math.floor(Math.max(0,base-dr)*Number(mode))
  lost=Math.min(health()/10,Math.floor(net/modifier('Constitution')))
- $('preview').textContent=n+' incoming · '+(mode==='raw'||$('finalD').value?'manual mitigation':dr+' DR · ×'+mode)+' → '+net+' damage. Lose '+lost+' slots → '+(health()-10*lost)+'% health.'+(!health()&&net?' Dying countdown −1.':'')
+ $('preview').textContent=n+' incoming · '+(base!==n?base+' before DR · ':'')+(mode==='raw'||$('finalD').value?'manual mitigation':dr+' DR · ×'+mode)+' → '+net+' damage. Lose '+lost+(lost===1?' slot':' slots')+' → '+(health()-10*lost)+'% health.'+(!health()&&net?' Dying countdown −1.':'')
  }
  d.oninput=preview;preview()
  button(d,'Confirm damage',()=>{
@@ -650,7 +691,7 @@ function roundBar(){
  const status=document.createElement('strong');controls.append(status);status.append('Round '+c.round+' · '+('●'.repeat(num(c.actions))||'0')+ (c.actions==='1'?' action':' actions'))
  button(controls,'Spend',()=>{if(spend())updateGame('Action spent')})
  button(controls,'Restore',()=>{c.actions=String(Math.min(2,num(c.actions)+1));updateGame('Action restored')})
- button(controls,c.evading?'Evade active':'Evade',()=>{panel.hidePopover();rollEvade(false)})
+ button(controls,c.evading?'Evade active':trained('Dodge')>=15?'Evade · 0 actions':'Evade',()=>{panel.hidePopover();rollEvade(false)})
  button(controls,'Free Evade',()=>{panel.hidePopover();rollEvade(true)})
  for(const end of [false,true])button(controls,end?'End combat':'Next round',()=>{
  if(!confirm('Resolve cleanup effects first. '+(end?'End combat?':'Reset actions for next round?')))return
@@ -661,7 +702,10 @@ function roundBar(){
  })
 }
 function rollEvade(free){
- check(free?'Free Evade':'Evade',hitMod('Dexterity')+num(c['Evade buffs']),false,()=>{if(!free&&c.round&&!c.evading){if(!spend())return false;c.evading='yes'}return true},null,true)
+ const dodge=trained('Dodge')
+ check(free?'Free Evade':'Evade',tallyParts(evadeParts()),false,()=>{
+ if(!free&&c.round&&!c.evading){if(dodge<15&&!spend())return false;c.evading='yes'}
+ return true},null,true)
 }
 function outcome(raw,total,target){
  if(raw===20)return 'Critical Hit'
@@ -674,14 +718,25 @@ function check(name,bonus,untrained=false,pay=()=>true,attack=null,evading=false
  if(!health())return alert('Dying crawlers cannot act.')
  const f=num(c.Floor)
  let d=popup(name,`<div class="grid"><label>Difficulty<input type=number id=dc placeholder="Hidden"></label><label>Other bonus<input type=number id=extra value=0></label><label>Advantage sources<input type=number min=0 id=adv value=0></label><label>Disadvantage sources<input type=number min=0 id=dis value="${untrained?1:0}"></label></div><p id=mathPlan class=mathPlan></p><label>Physical d20 results · leave blank to track only<input id=manual placeholder="Leave blank to track only"></label><p id=verdict aria-live=polite></p>`)
+ const conditional=[]
+ if(evading){
+ const dodge=trained('Dodge'),cat=trained('Cat-Like Reflexes')
+ const info=document.createElement('p')
+ info.textContent=(name==='Free Evade'?'Free check':dodge>=15?'Free · Dodge rank 15':c.evading?'Already active':'One action covers this round')+' · Step '+tallyParts(movement('Step',true))+' ft'
+ d.querySelector('.grid').before(info)
+ if(dodge>=10)conditional.push(passiveChoice(d,'Spell or ranged attack · Dodge advantage'))
+ if(cat>=15)conditional.push(passiveChoice(d,'Would apply Held · Cat-Like Reflexes advantage'))
+ for(const el of conditional)$('mathPlan').before(el.parentNode)
+ }
+ const sideOfCheck=()=>Math.sign(num($('adv').value)+conditional.filter(el=>el.checked).length-num($('dis').value))
  const adverse=adverseCount(attack)
  $('extra').value=-penalty();$('dis').value=num($('dis').value)+adverse
- const preview=()=>{$('mathPlan').textContent=plan(bonus+num($('extra').value),num($('adv').value)-num($('dis').value));$('manual').placeholder=num($('adv').value)===num($('dis').value)?'One die, e.g. 14':'Two dice, e.g. 4 16'}
+ const preview=()=>{$('mathPlan').textContent=plan(bonus+num($('extra').value),sideOfCheck());$('manual').placeholder=!sideOfCheck()?'One die, e.g. 14':'Two dice, e.g. 4 16'}
  d.oninput=preview;preview()
  if(penalty()||adverse||untrained)d.querySelector('label').parentNode.before('Conditions, spell and rank adjustments are included. Adjust sources for exceptions.')
  if(f)for(const [k,v] of [['Stat',10+f],['Unopposed',10+2*f],['Opposed / mob',10+f]])button(d,k,()=>{let x=k==='Opposed / mob'?prompt('Opposing modifier, if known'):0;if(x!==null)$('dc').value=v+num(x)})
  button(d,attack?'Record attack':'Record check',e=>{
- let side=Math.sign(num($('adv').value)-num($('dis').value)),count=side?2:1
+ let side=sideOfCheck(),count=side?2:1
  let dice=$('manual').value.trim()?$('manual').value.trim().split(/[, ]+/).map(Number):[]
  if([...d.querySelectorAll('input')].some(el=>!el.reportValidity()))return
  if(dice.length&&dice.length!==count||dice.some(x=>!Number.isInteger(x)||x<1||x>20))return $('verdict').textContent='Enter '+count+' valid d20 result(s).'
@@ -853,10 +908,10 @@ function guide(){
  return {name,when,text}
  })
  const notes={
- Evade:'Spend one action now. Roll d20 + Dex + Evade bonuses separately against each incoming attack this round. A tie succeeds.',
+ Evade:(trained('Dodge')>=15?'Dodge rank 15 makes Evade free.':'Spend one action now.')+' Roll separately against each incoming attack this round. A tie succeeds.',
  Heal:'Use an eligible spell or item before damage lands. Starting Heal costs 2 mana and restores 2 of your own slots. First Aid normally waits for your turn.',
  Intervene:'After an ally rolls, add 1d6 to an eligible check. This can rescue a Near Miss on an attack or Evade. Excludes pure stat checks.',
- Move:'Move up to your Move allowance plus a Step. Normally 20 + 10 = 30 ft.',
+ Move:'Move up to '+tallyParts(movement('Move'))+' ft plus a '+tallyParts(movement('Step'))+' ft Step.',
  Retrieve:'Bring an item or spell from inventory to your hand or Hotlist. Using it takes another action.',
  Attack:'Roll d20 + skill rank + attack stat modifier + bonuses against the target’s Evade. A Hotlist weapon swap is free with the attack.'
  }
@@ -1119,7 +1174,10 @@ const effects={
 'Woozy':'Exclude Dex from attack and Evade checks through next round.'
 }
 const active=k=>num(c['status '+k])
-function penalty(){return active('Fatigued')+active('Sore as Shit')+2*(active('Minor Injury')+active('Long-Term Minor Injury'))+5*(active('Major Injury')+active('Long-Term Major Injury'))}
+function checkPenalties(){
+ return [['Fatigued',1],['Sore as Shit',1],['Minor Injury',2],['Long-Term Minor Injury',2],['Major Injury',5],['Long-Term Major Injury',5]].filter(([k])=>active(k)).map(([k,n])=>[k,-n*active(k)])
+}
+function penalty(){return -tallyParts(checkPenalties())}
 function statusPanel(){
  const d=popup('Conditions · p. 97','<p>Mark effects here to apply check penalties, Stunned, Shit-Faced, Staggered, Woozy and Terrified. Other effects, movement, damage and expiry are reminders for manual resolution. Free-text notes stay separate.</p><input id="effectSearch" placeholder="Find a condition" aria-label="Find a condition"><div id="effectList"></div>')
  for(const [k,desc] of Object.entries(effects).sort(([a],[b])=>active(b)-active(a))){
@@ -1473,6 +1531,18 @@ function skillReference(article,o){
  const [page,about,...tiers]=skillCards[name],weapon=weaponInfo[name]
  const ref=backgroundHelp[name]||[page,about]
  const text=ref[1]||('Attack · '+(dexWeapons.includes(name)?'Dexterity':'Strength')+' to hit. Base damage 1d'+weapon[0]+(weapon[1]?' + '+weapon[1]+' modifier.':'.'))
+ if(rank){
+ const effects=[]
+ const bonus=tallyParts(evadeParts().filter(([source])=>source.startsWith(name+' · ')))
+ if(bonus)effects.push('+'+bonus+' Evade')
+ const speed=tallyParts(movement('Move').filter(([source])=>source.startsWith(name+' · ')))
+ if(speed)effects.push('+'+speed+' ft Move before conditions')
+ if(name==='Dodge'&&rank>=5)effects.push('+5 ft Step on Evade')
+ if(name==='Dodge'&&rank>=15)effects.push('Evade costs no action')
+ if(effects.length)line(body,'p','Included on sheet · '+effects.join(' · '),'appliedSkill')
+ if(!bonus&&(['Rapier','Quarterstaff'].includes(name)&&rank>=10||name==='Longsword'&&rank>=15))line(body,'p','Equip this profile in Hands to activate its Evade bonus.','rankWarning')
+ if(name==='Catcher'&&rank>=5)line(body,'p','Preview hit · Select Catcher for +'+Math.min(3,Math.floor(rank/5))*5+' DR on intercepted hits.','appliedSkill')
+ }
  line(body,'small','Base skill')
  const passive=['Catcher','Attack of Opportunity'].includes(name)
  line(body,'p',(passive?'Passive · ':'')+text)
@@ -2392,11 +2462,85 @@ function worn(hand){
  return locations().map(([o,k])=>hand&&k==='Hands / holding'?hand:c.Inventory?.find(x=>x.uid&&x.uid===o[k+' link'])).filter(Boolean)
 }
 function gearSum(field,hand){return worn(hand).reduce((n,x)=>n+num(x[field]),0)}
-function totalDR(){return num(c.Armor)+num(c['DR buffs'])+gearSum('gearDR')}
+// Derived values only. Saved buffs and distances remain the player's inputs.
+function trained(name){
+ const key=cardKey(name)
+ return Math.max(0,...(c.Skills||[]).filter(x=>x.kind!=='Spell'&&cardKey(x.Skill)===key).map(x=>ranks(x)))
+}
+function heldProfile(){
+ const x=c.Inventory?.find(it=>it.uid&&it.uid===c['Hands / holding link'])
+ if(!x)return ''
+ return x.profile||c.Attacks?.find(a=>a.aid&&a.aid===x.attackRef)?.weaponSkill||(x.kind==='Weapon'?x.Item:'')
+}
+function tallyParts(parts){
+ return parts.reduce((sum,[,value])=>sum+value,0)
+}
+function evadeParts(){
+ const list=[['Dexterity modifier'+(active('Woozy')?' · Woozy':''),hitMod('Dexterity')],['Manual buffs',num(c['Evade buffs'])]]
+ const held=cardNames.get(cardKey(heldProfile()))
+ const sources=[['Dodge',[[1,1],[5,1],[10,2],[15,2]]],['Jumping',[[10,1]]],['Cat-Like Reflexes',[[15,1]]]]
+ if(['Rapier','Quarterstaff'].includes(held))sources.push([held,[[10,1],[15,1]]])
+ if(held==='Longsword')sources.push([held,[[15,1]]])
+ for(const [name,tiers] of sources){
+ const rank=trained(name)
+ for(const [level,value] of tiers)if(rank>=level)list.push([name+' · rank '+level+(name===held?' · held':''),value])
+ }
+ return list
+}
+function drParts(){
+ return [['Armor',num(c.Armor)],['DR buffs',num(c['DR buffs'])],...worn().filter(x=>num(x.gearDR)).map(x=>[x.Item||'Equipped item',num(x.gearDR)])]
+}
+function totalDR(){return tallyParts(drParts())}
+function movement(key,evading=false){
+ const move=key==='Move',parts=[['Base '+key,num(c[key])]]
+ if(move){
+ const running=trained('Running'),cat=trained('Cat-Like Reflexes')
+ for(const level of [5,10,15])if(running>=level)parts.push(['Running · rank '+level,level])
+ for(const level of [1,15])if(cat>=level)parts.push(['Cat-Like Reflexes · rank '+level,10])
+ }else if(evading&&trained('Dodge')>=5)parts.push(['Dodge · Evade only',5])
+ const blocked=['Held','Terrified','Staggered','Paralyzed',...(move?[]:['Stiff Legs'])].filter(active)
+ if(move&&active('Fatigued'))parts.push(['Fatigued ×'+active('Fatigued'),tallyParts(parts)*(Math.pow(.5,active('Fatigued'))-1)])
+ if(blocked.length)parts.push([blocked.join(', '),-tallyParts(parts)])
+ return parts
+}
+function explainTotal(key){
+ const evade=key==='Evade',dr=key==='DR',parts=evade?evadeParts():dr?drParts():movement(key)
+ if(evade)parts.push(...checkPenalties())
+ const d=popup(key+' calculation','')
+ function row(name,value,cls=''){
+ const line=document.createElement('div');line.className='calcLine '+cls
+ const n=document.createElement('span'),v=document.createElement('strong')
+ n.textContent=name;v.textContent=value;line.append(n,v);d.append(line)
+ }
+ for(const [name,value] of parts)row(name,signed(value))
+ const total=tallyParts(parts)
+ row(key,evade?plan(total,-adverseCount()):total+(dr?'':' ft'),'calcTotal')
+ if(evade){
+ for(const k of ['Stunned','Shit-Faced'])if(active(k))row(k,'Disadvantage')
+ row('Step on Evade',tallyParts(movement('Step',true))+' ft')
+ row('Action cost',trained('Dodge')>=15?'Free · Dodge 15':c.round&&c.evading?'Already paid':'1 per round')
+ }else if(dr){
+ const catcher=trained('Catcher')
+ if(catcher>=5)row('Catcher · intercepted hits only','+'+Math.min(3,Math.floor(catcher/5))*5+' DR')
+ }else row('Move + Step',(tallyParts(movement('Move'))+tallyParts(movement('Step')))+' ft')
+ const help=document.createElement('p')
+ help.textContent=dr?'Check Preview hit for special reductions. Armor piercing bypasses ordinary DR.':'Skill bonuses are included automatically. Remove any copies you previously entered by hand. Equipment bonuses require the item to be equipped. See pp. 95, 173–174.'
+ d.append(help)
+}
+function calcButton(parent,key){
+ const b=button(parent,'i',()=>explainTotal(key),'calcInfo')
+ b.setAttribute('aria-label','Explain '+key);b.title='Explain '+key;return b
+}
+function passiveChoice(root,text){
+ const label=document.createElement('label'),input=document.createElement('input')
+ label.className='passiveChoice';input.type='checkbox';label.append(input,text);root.append(label)
+ return input
+}
+
 function ranks(x,hand){
  if(!x)return 0
- const key=(x.Skill||'').trim().toLowerCase()
- return Math.max(0,num(x.Rank)+worn(hand).reduce((n,it)=>n+(key&&key===it.skillName?.trim().toLowerCase()?num(it.skillBoost):0),0))
+ const key=cardKey(x.Skill)
+ return Math.max(0,num(x.Rank)+worn(hand).reduce((n,it)=>n+(key&&key===cardKey(it.skillName)?num(it.skillBoost):0),0))
 }
 function itemSummary(x){
  return [x.quality,x.profile,x.slot,num(x.gearDR)?'DR '+signed(x.gearDR):'',...stats.map(k=>num(x['add'+k])?k+' '+signed(x['add'+k]):''),x.skillName&&num(x.skillBoost)?x.skillName+' '+signed(x.skillBoost):'',num(x.extraDamage)?'Damage '+signed(x.extraDamage):'',x.resistance?'Resist '+x.resistance:'',x.anti==='Yes'?'Anti-piercing':'',x.enchantment].filter(Boolean).join(' · ')
