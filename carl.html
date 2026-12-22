@@ -183,6 +183,12 @@ body>nav .utility:hover,body>nav .unread{background:#9fe7de;color:#132024}
 #build .skillPick:hover{background:#282f3b}
 #build .origin .skillPick:has(:checked){background:#173535;border-color:#39635e;color:#bcf3e9}
 #build .origin .skillPick:has(:disabled){color:#9199a6;background:transparent;cursor:not-allowed}
+#build .skillChoice{display:flex;align-items:center;gap:5px}
+#build .skillChoice .skillPick{flex:1;min-width:0}
+#build .skillChoice button{border-radius:50%;padding:0;width:34px;height:34px;flex:none;color:#9fe7de;background:#192c32;border:1px solid #426168;font:bold 17px Georgia}
+#build .skillChoice button:is(:hover,:focus-visible,[aria-expanded=true]){color:#102026;background:#9fe7de}
+#build .skillNote{padding:10px 12px;border-left:3px solid #85d8c9;background:#131a21;font:14px/1.5 system-ui;color:#e2e7ed;margin:5px 0;overflow-wrap:anywhere}
+#build .skillNote strong{display:block;color:#9fe7de;margin-bottom:3px}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -1310,6 +1316,184 @@ function weaponCheck(a){
  }
  return confirm(skill+' · p. '+rule[2]+'\n'+rule[3]+'\nConfirm these requirements and the target are valid.')
 }
+const backgroundHelp={
+ "Aiming": [
+  184,
+  "Passive · On a ranged attack, take disadvantage to add your Aiming rank to the check. A hit deals an extra 1d4 damage."
+ ],
+ "Ambush": [
+  184,
+  "When a mob approaches, beat its Intelligence to get a surprise action before combat. Attacking unseen gives you advantage."
+ ],
+ "Animal Handling": [
+  185,
+  "Calm a frightened animal, win its trust or guide it. Your Charisma check goes against its Intelligence."
+ ],
+ "Back Claw": [
+  177,
+  "A melee attack that uses Strength to hit and deals 1d6 plus your Strength modifier in slashing damage."
+ ],
+ "Catcher": [
+  187,
+  "Interrupt · Take a direct hit for an adjacent ally. You may Step 10 feet to reach them. You can’t Evade, block or use magic to cancel the hit. Area attacks don’t qualify."
+ ],
+ "Chopper Pilot": [
+  187,
+  "Handle a motorcycle during risky maneuvers. Attacking while riding gives you disadvantage."
+ ],
+ "Climbing": [
+  188,
+  "Scale a difficult surface using Strength. Attacks made while climbing have disadvantage."
+ ],
+ "Dagger": [
+  178,
+  "A melee attack using Dexterity to hit. Damage is 1d4 plus your Strength modifier."
+ ],
+ "Deception": [
+  189,
+  "Convince someone of a lie. Your Charisma goes up against their Intelligence."
+ ],
+ "Detect Lies": [
+  189,
+  "Test whether someone is lying to you. Your Intelligence goes up against their Charisma."
+ ],
+ "Determine Value": [
+  189,
+  "Passive · Sort your inventory by relative value to see which loot is worth more. Only magic increases this skill."
+ ],
+ "Dodge": [
+  190,
+  "Passive · Gain +1 to Evade. You can mark this skill for advancement when you Evade until rank 5."
+ ],
+ "Driving": [
+  190,
+  "Keep control of a vehicle in tricky situations. Everyday driving doesn’t require a check."
+ ],
+ "Dumpster Diving": [
+  190,
+  "Search piles of clutter for useful finds. Pick this if you like scrounging for overlooked loot."
+ ],
+ "Endurance": [
+  190,
+  "Avoid fatigue on long treks or during extended exertion. Running covers short bursts instead."
+ ],
+ "Engineering": [
+  191,
+  "Design and build mechanical devices. Vehicles and powerful engines require Gear Head."
+ ],
+ "Escape Artist": [
+  191,
+  "Slip out of restraints or break free of a hold using your trained Dexterity check."
+ ],
+ "Fabricate": [
+  191,
+  "Make ordinary objects without moving parts, liquids or chemicals. More complex mechanisms use Engineering."
+ ],
+ "First Aid": [
+  192,
+  "Treat yourself or an ally. A success restores one health slot, plus one per higher degree of success. The patient must rest before you treat them again."
+ ],
+ "Good First Impression": [
+  193,
+  "Win a wary but curious reception from one NPC or mob that isn’t already hostile. Doesn’t work on crawlers, bosses, elites or groups."
+ ],
+ "Handgun": [
+  181,
+  "A ranged attack skill that uses Dexterity to hit. Choose it if this is the attack your crawler wants to specialize in."
+ ],
+ "Hide in Shadows": [
+  193,
+  "Stay concealed in deep shadow or out of sight. To move without being noticed, use Stealth."
+ ],
+ "Intimidate": [
+  194,
+  "Scare someone into backing down. Your Strength check goes against their Charisma."
+ ],
+ "Investigation": [
+  194,
+  "Spend 10 minutes examining a place or puzzle to work out what the clues mean."
+ ],
+ "Jumping": [
+  194,
+  "Make a running leap using Strength. You need at least 10 feet of approach, which can be your Step."
+ ],
+ "Light on Your Feet": [
+  195,
+  "Animals only · Use Dexterity for a running leap. At starting ranks, distance depends on skill rank and height on Dexterity."
+ ],
+ "Negotiation": [
+  195,
+  "Spend five minutes haggling over a price. Some prices have a minimum and you can’t use this on party members."
+ ],
+ "Perception": [
+  196,
+  "Notice details around you, such as a faint sound or something out of place. Investigation helps interpret clues you find."
+ ],
+ "Performance": [
+  196,
+  "Entertain an audience through acting, music, dance or another performance."
+ ],
+ "Persuasion": [
+  196,
+  "Talk someone around to your point of view. This usually takes about 10 minutes in a safe setting."
+ ],
+ "Pugilism": [
+  179,
+  "A Dexterity-based melee attack for punching. Supports special hand-to-hand damage effects."
+ ],
+ "Repair": [
+  197,
+  "Spend two hours fixing a simple item without moving parts, even if it’s magical."
+ ],
+ "Running": [
+  197,
+  "Use Dexterity for a short sprint when speed matters. Endurance covers sustained effort."
+ ],
+ "Salvage": [
+  198,
+  "Recover useful parts from discarded or broken objects for later use."
+ ],
+ "Shotgun": [
+  182,
+  "A Dexterity-based ranged attack skill for a crawler specializing in short-range encounters."
+ ],
+ "Sleight of Hand": [
+  198,
+  "Secretly palm or manipulate a small object. You can’t reach into another crawler’s Inventory."
+ ],
+ "Stealth": [
+  199,
+  "Move without being noticed. Start out of sight of all foes. Hide in Shadows covers staying put."
+ ],
+ "Streetwise": [
+  199,
+  "Gather rumors, spread a story or blend into a populated area without drawing attention."
+ ],
+ "Survival": [
+  199,
+  "Manage scarce food and water on long trips through dangerous or isolated areas."
+ ],
+ "Swimming": [
+  199,
+  "Cross water or stay afloat using Strength. Swimming for a minute causes fatigue, sooner on a major failure."
+ ],
+ "Tactics": [
+  200,
+  "Once per combat, try to give your party +1 to Attack, Damage or Evade. Better successes increase the bonus."
+ ],
+ "Taunt": [
+  200,
+  "Interrupt · Try to draw a nearby enemy’s attacks away from an ally. You’ll need another action to Evade."
+ ],
+ "Throwing": [
+  200,
+  "Use Strength to throw an object to a chosen spot, such as tossing an item across a gap."
+ ],
+ "Tracking": [
+  201,
+  "Find tracks and follow a trail to figure out where someone or something went."
+ ]
+}
 const originTables=[[["Latchkey Kid", ["Streetwise (Cha)", "Perception (Int)", "Stealth (Dex)"]], ["Crafty Kid", ["Fabricate (Int)", "Repair (Int)", "Salvage (Int)"]], ["Excitable Kid", ["Escape Artist (Dex)", "Endurance (Con)", "Running (Dex)"]], ["Gymnast", ["Endurance (Con)", "Jumping (Str)", "Performance (Cha)"]], ["Military Brat", ["Deception (Cha)", "Streetwise (Cha)", "Tactics (Int)"]], ["MMO Kid", ["Fabricate (Int)", "Engineering (Int)", "Tactics (Int)"]], ["Only Child", ["Good First Impression (Cha)", "Investigation (Int)", "Negotiation (Cha)"]], ["Outdoor Kid", ["Animal Handling (Cha)", "Climbing (Str)", "Swimming (Str)"]], ["Problem Child", ["Intimidate (Str)", "Deception (Cha)", "Pugilism (Dex)"]], ["Scamp", ["Hide in Shadows (Dex)", "Jumping (Str)", "Throwing (Str)"]], ["Teacher\u2019s Pet", ["Catcher (None)", "Perception (Int)", "Good First Impression (Cha)"]], ["Wild Child", ["Stealth (Dex)", "Survival (Con)", "Running (Dex)"]]], [["Family Farm", ["Animal Handling (Cha)", "Fabricate (Int)", "Tracking (Int)"]], ["Drama Nerd", ["Fabricate (Int)", "Deception (Cha)", "Performance (Cha)"]], ["Drop-Out", ["Chopper Pilot (Dex)", "Streetwise (Cha)", "Survival (Con)"]], ["Greek Life", ["Negotiation (Cha)", "Intimidate (Str)", "Taunt (Cha)"]], ["Influencer", ["Negotiation (Cha)", "Persuasion (Cha)", "Performance (Cha)"]], ["Jock", ["Endurance (Con)", "Jumping (Str)", "Throwing (Str)"]], ["McJob", ["Determine Value (None)", "Negotiation (Cha)", "Repair (Int)"]], ["Popular", ["Good First Impression (Cha)", "Perception (Int)", "Persuasion (Cha)"]], ["Religious", ["Catcher (None)", "First Aid (Int)", "Persuasion (Cha)"]], ["Student Government", ["Deception (Cha)", "Persuasion (Cha)", "Investigation (Int)"]], ["Nerd", ["Investigation (Int)", "Repair (Int)", "Fabricate (Int)"]], ["Weirdo", ["Streetwise (Cha)", "Intimidate (Str)", "Fabricate (Int)"]]], [["Criminal", ["Deception (Cha)", "Stealth (Dex)", "Streetwise (Cha)"]], ["Service Industry", ["Dagger (Dex)", "Endurance (Con)", "Sleight of Hand (Dex)"]], ["Small Business Owner", ["Determine Value (None)", "Negotiation (Cha)", "Perception (Int)"]], ["Medical", ["Sleight of Hand (Dex)", "Detect Lies (Int)", "First Aid (Int)"]], ["Law Enforcement", ["Detect Lies (Int)", "Handgun (Dex)", "Investigation (Int)"]], ["Gig Worker", ["Driving (Dex)", "Escape Artist (Str)", "Negotiation (Cha)"]], ["Teacher", ["Detect Lies (Int)", "Perception (Int)", "Performance (Int)"]], ["Office Drone", ["Dumpster Diving (Int)", "Endurance (Con)", "Investigation (Int)"]], ["Entertainer", ["Deception (Cha)", "Good First Impression (Cha)", "Performance (Cha)"]], ["Unhoused", ["Dumpster Diving (Int)", "Streetwise (Cha)", "Survival (Con)"]], ["Middle Manager", ["Deception (Cha)", "Intimidate (Str)", "Negotiation (Cha)"]], ["Military", ["Handgun (Dex)", "Survival (Con)", "Tactics (Int)"]]], [["Collector", ["Fabricate (Int)", "Determine Value (None)", "Investigation (Int)"]], ["Cosplay", ["Fabricate (Int)", "Performance (Cha)", "Salvage (Int)"]], ["Drinker", ["Deception (Cha)", "Intimidate (Str)", "Streetwise (Cha)"]], ["Gamer", ["Aiming (Dex)", "Perception (Int)", "Tactics (Int)"]], ["Gym Rat", ["Running (Dex)", "Endurance (Con)", "Swimming (Str)"]], ["Hunting", ["Tracking (Int)", "Shotgun (Dex)", "Stealth (Dex)"]], ["Music", ["Perception (Int)", "Performance (Cha)", "Sleight of Hand (Dex)"]], ["Motorsports", ["Driving (Dex)", "Repair (Int)", "Salvage (Int)"]], ["Climber", ["Climbing (Str)", "Jumping (Str)", "Endurance (Con)"]], ["Pop Culture", ["Determine Value (None)", "Investigation (Int)", "Perception (Int)"]], ["Tinkering", ["Engineering (Int)", "Repair (Int)", "Salvage (Int)"]], ["Travel", ["Endurance (Con)", "Negotiation (Cha)", "Streetwise (Cha)"]]], [["Abandoned", ["Hide in Shadows (Dex)", "Endurance (Con)", "Survival (Con)"]], ["Farmed", ["Escape Artist (Dex)", "Climbing (Str)", "Light on Your Feet (Dex)"]], ["Litter-Raised", ["Animal Handling (Cha)", "Detect Lies (Int)", "Back Claw (Str)"]], ["Pampered", ["Negotiation (Cha)", "Good First Impression (Cha)", "Persuasion (Cha)"]], ["Runt", ["Hide in Shadows (Dex)", "Escape Artist (Dex)", "Stealth (Dex)"]], ["Stray", ["Back Claw (Str)", "Streetwise (Cha)", "Survival (Con)"]]], [["Clever", ["Investigation (Int)", "Detect Lies (Int)", "Dodge (None)"]], ["Free Range", ["Escape Artist (Dex)", "Survival (Con)", "Tracking (Int)"]], ["Pack Mentality", ["Animal Handling (Cha)", "Persuasion (Cha)", "Tactics (Int)"]], ["Mischievous", ["Deception (Cha)", "Persuasion (Cha)", "Sleight of Hand (Dex)"]], ["Watcher", ["Ambush (Int)", "Investigation (Int)", "Perception (Int)"]], ["Well-Trained", ["Light on Your Feet (Dex)", "Catcher (None)", "Performance (Cha)"]]], [["Chow Hound", ["Dumpster Diving (Int)", "Investigation (Int)", "Intimidate (Str)"]], ["Cuddly", ["Good First Impression (Cha)", "Persuasion (Cha)", "Negotiation (Cha)"]], ["Curious", ["Climbing (Str)", "Perception (Int)", "Swimming (Str)"]], ["Hunter", ["Hide in Shadows (Dex)", "Stealth (Dex)", "Tracking (Int)"]], ["Playful", ["Persuasion (Cha)", "Dodge (None)", "Intimidate (Str)"]], ["Social", ["Animal Handling (Cha)", "Taunt (Cha)", "Perception (Int)"]]], [["Guard", ["Catcher (None)", "Perception (Int)", "Taunt (Cha)"]], ["Pile of Floof", ["Escape Artist (Dex)", "Deception (Cha)", "Persuasion (Cha)"]], ["Scrapper", ["Light on Your Feet (Dex)", "Streetwise (Cha)", "Survival (Con)"]], ["Show Animal", ["Good First Impression (Cha)", "Light on Your Feet (Dex)", "Performance (Cha)"]], ["Support Animal", ["Determine Value (None)", "First Aid (Int)", "Perception (Int)"]], ["Working", ["Animal Handling (Cha)", "Endurance (Con)", "Perception (Int)"]]]]
 const eventTables=[[["Basic Science", "Calligraphy", "Engineering", "Mathematical Modeling"], ["Aiming", "Catcher", "Perception", "Lightning Rod"], ["Fabricate", "Repair", "Smithing", "Sleep Anywhere"], ["Explosives Handling", "Bomb Surgeon", "Edged Weapon Skill of Choice", "Bomb\u2019s Away"], ["Endurance", "Hot Stuff Aura", "Wrasslin\u2019", "Porn Star"], ["Animal Handling", "Heal Critter", "Running", "Make Scents"], ["Cooking", "Deception", "Lore", "Homey"], ["Handgun", "Intimidate", "Streetwise", "Impersonation"], ["Diplomacy", "Leadership", "Tactics", "Authoritative"], ["Good First Impression", "Persuasion", "Mind Tickle", "No Skulls"], ["Escape Artist", "Ropework", "Sleight of Hand", "Profiler"], ["Detect Lies", "Double Tap", "Weapon Skill of your choice", "A Certain Reputation"]], [["Negotiation", "Performance", "Earworm", "People Pleaser"], ["Endurance", "Improvised Explosive Device", "Salvage", "Got All My Fingers"], ["First Aid", "Dodge", "Repair", "Steel Bladder"], ["Ambush", "Hand-to- Hand Combat Skill of your choice", "Balance", "All PR is Good PR"], ["Acute Ears", "Hide in Shadows", "Stealth", "Living Statue"], ["Deception", "Diplomacy", "Good First Impression", "Teacher\u2019s Pet"], ["First Aid", "Riding", "Animal Handling", "Old Yeller"], ["Dumpster Diving", "Tracking", "Cartography", "Corpse Chaser"], ["Arcane", "Attack of your choice", "Utility of your choice", "Ill-Gotten Gains"], ["Chopper Pilot", "Escape Artist", "Goblin Explosives", "Cool Guys Don\u2019t Look at Explosions"], ["Alchemy", "Dagger", "Tattoo Artistry", "Human Canvas"], ["Alchemy", "Infusion", "Salvage", "Game Breaker"]], [["Animal Handling", "Weapon Skill of Your Choice", "Shield Block", "Jouster"], ["Balance", "Climbing", "Jumping", "Billy Goat Gruff"], ["Polearm", "Tactics", "Zone of Control", "Slow and Steady"], ["Regeneration", "Stealth", "First Aid", "Bragging Rights"], ["Leadership", "Religion", "Attack of your choice", "Riddler"], ["Investigation", "Noggin Nocker", "Catcher", "Reflective Medicine"], ["Balance", "Foot Soldier", "Quarterstaff", "Meditative Murderer"], ["Attack of Opportunity", "Rapier", "Taunt", "Potty Mouth"], ["Pugilism", "Detect Traps", "Investigation", "Hands-On"], ["Ambush", "Double Tap", "Stealth", "Slothful Assassin"], ["Catcher", "Perception", "Warhammer", "Boarding Party"], ["Improvised Weapons", "Iron Stomach", "Intimidate", "No Funny Business"]], [["Balance", "Climbing", "Running", "King of the Jungle Gym"], ["Basic Science", "Engineering", "Shock Treatment", "Very Fishy"], ["Investigation", "Ropework", "Jumping", "Free Falling"], ["Arcane", "Alchemy", "Lore", "Secondhand Magic"], ["Bomb Surgeon", "Repair", "Salvage", "Minesweeper"], ["Smithing", "Throwing", "Dumpster Diving", "I Have the High Ground"], ["Aiming", "Survival", "Tactics", "All Steamed Up"], ["Cartography", "Tracking", "Lockpicking", "Master of the Model Universe"], ["Balance", "Fire Fingers", "Escape Artist", "Fire Walker"], ["Weapon Skill of your choice", "Deception", "Acute Ears", "Hammer a Machine"], ["Aiming", "Perception", "Torch", "Night Owl"], ["Trap Engineer", "Ambush", "Endurance", "Bubbly Murderer"]], [["Weapon Skill of your choice", "Acute Ears", "Detect Traps", "Hindsight is 20/20"], ["Regeneration", "Dodge", "First Aid", "Pincushion"], ["Running", "Endurance", "Oakhide", "Boulder Run"], ["Climbing", "Jumping", "Escape Artist", "Acrobat\u2019s Instinct"], ["Bomb Surgeon", "Trap Engineer", "Smithing", "Trap Killer"], ["Incendiary Device Handling", "Heal", "Hide in Shadows", "Still Have All My Fingers"], ["Tactics", "Basic Science", "Detect Lies", "Trust Issues"], ["First Aid", "Goblin Explosives", "Diplomacy", "Mother Teresa"], ["Alchemy", "Detect Trap", "Javelin", "Natural Immunity"], ["Jumping", "Ropework", "Puddle Jumper", "Slacklining"], ["Explosives Handling", "Incendiary Device Handling", "Regeneration", "Fire in the Hole"], ["Investigation", "Lockpicking", "Noggin Nocker", "Hard Headed"]], [["Deception", "Diplomacy", "Persuasion", "Brown Noser"], ["Detect Trap", "Escape Artist", "Trap Engineer", "Practice Makes Perfect"], ["Detect Lies", "Double Tap", "Leadership", "Social Butterfly"], ["Endurance", "Shield Block", "Taunt", "Sticks and Stones"], ["Calligraphy", "Cooking", "Tattoo Artistry", "Artist\u2019s Way"], ["Chopper Pilot", "Driving", "Religion", "Missionary"], ["Alchemy", "Basic Science", "Streetwise", "Dealer"], ["Hide in Shadows", "Stealth", "Sleight of Hand", "Timing"], ["Detect Lies", "Gambling", "Sleight of Hand", "Poker Face"], ["Good First Impression", "Performance", "Persuasion", "Star Power"], ["Bow", "Crossbow", "Slingshot", "Corporate Sellout"], ["Cooking", "Deception", "Iron Stomach", "Talented Tongue"]]]
 ancestry.push(
@@ -1379,7 +1563,7 @@ function wizard(){
  field('Original crawler','animal',['Human','Animal'],0,()=>{h.background=[];walk(0)})
  if(animal)node('small','One animal per group with GM approval. Animals start with 0 AI Favor instead of 1 (pp. 102, 112).')
  if(animal)field('Original size','animalSize',['Tiny','Small','Petite','Medium','Large'],1)
- node('small','Choose two different skills from each chapter of your life. No repeats. Pages 103–107.')
+ node('small','Choose two different skills from each chapter of your life. No repeats. Hover over a skill or tap its ⓘ for details.')
  const count=node('output')
  const groups=[]
  function tally(){
@@ -1404,8 +1588,29 @@ function wizard(){
  node('small','Choose or roll d'+tables[j].length,box)
  const quota=node('div','Choose 2 skills',box);quota.className='skillQuota'
  const meter=node('output','',quota);meter.setAttribute('aria-label',stages[j]+' skills')
+ const note=node('div','',box);note.className='skillNote';note.hidden=true;note.id='skillNote'+j
+ let pinned=null
+ function explain(choice){
+ note.replaceChildren();note.hidden=!choice
+ for(const control of box.querySelectorAll('.skillChoice button'))control.setAttribute('aria-expanded',String(control===choice?.info))
+ if(!choice)return
+ const [page,desc]=backgroundHelp[choice.name]
+ node('strong',choice.name+' · p. '+page,note)
+ node('span',desc,note)
+ }
  for(const title of tables[j][b.idx][1]){
- const l=node('label','',box),input=node('input','',l);input.type='checkbox';input.checked=b.skills.includes(title);l.className='skillPick';node('span',title,l)
+ const choice=node('div','',box);choice.className='skillChoice';box.insertBefore(choice,note)
+ const l=node('label','',choice),input=node('input','',l);input.type='checkbox';input.checked=b.skills.includes(title);l.className='skillPick';node('span',title.replace(' (None)',' (Passive)'),l)
+ const name=skillName(title)
+ const info=btn('i',()=>{pinned=pinned===entry?null:entry;explain(pinned)},choice)
+ const entry={name,info}
+ info.setAttribute('aria-label','About '+name);info.setAttribute('aria-controls',note.id);info.setAttribute('aria-expanded','false')
+ input.setAttribute('aria-description',backgroundHelp[name][1])
+ choice.onpointerenter=e=>{if(e.pointerType==='mouse')explain(entry)}
+ choice.onpointerleave=e=>{if(e.pointerType==='mouse')explain(pinned)}
+ choice.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))explain(entry)})
+ choice.addEventListener('focusout',e=>{if(!choice.contains(e.relatedTarget))explain(pinned)})
+ choice.onkeydown=e=>{if(e.key==='Escape'&&!note.hidden){e.preventDefault();pinned=null;explain(null)}}
  input.onchange=()=>{
  errors.textContent=''
  if(input.checked){
