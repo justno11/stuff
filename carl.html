@@ -189,6 +189,18 @@ body>nav .utility:hover,body>nav .unread{background:#9fe7de;color:#132024}
 #build .skillChoice button:is(:hover,:focus-visible,[aria-expanded=true]){color:#102026;background:#9fe7de}
 #build .skillNote{padding:10px 12px;border-left:3px solid #85d8c9;background:#131a21;font:14px/1.5 system-ui;color:#e2e7ed;margin:5px 0;overflow-wrap:anywhere}
 #build .skillNote strong{display:block;color:#9fe7de;margin-bottom:3px}
+#panel .skillReference{grid-column:1/-1;min-width:0;background:#141b21;border:1px solid #34464d;border-radius:8px;overflow-wrap:anywhere}
+#panel .skillReference summary{cursor:pointer;color:#98dfd6;padding:9px 12px;font-size:14px}
+.skillReference summary span{margin-left:12px;font-size:13px;color:#ffca82}
+.skillReference[open] summary{border-bottom:1px solid #34464d}
+.skillReference>div{padding:12px;font:14px/1.5 system-ui}
+.skillReference p{margin:6px 0 10px;white-space:pre-line}
+.skillReference .rankTitle{font-size:16px}
+.skillReference .tier{display:grid;grid-template-columns:78px 1fr;gap:8px;border-left:3px solid #55616d;background:#1e242d;color:#b6c0ca;padding:9px;margin:6px 0}
+.skillReference .tier small{display:block;font:12px system-ui;color:inherit}
+.skillReference .earned{border-color:#69cbbb;background:#18312e;color:#b1ebdf}
+.skillReference .upcoming{border-color:#ffb554;color:#ffe1bc}
+.skillReference .rankWarning{color:#ffbf68}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -497,6 +509,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  a.dataset.tier=o.quality||'Mundane';const meta=document.createElement('small');meta.className='itemMeta';meta.textContent=[worn().includes(o)?'Equipped':'',itemSummary(o)].filter(Boolean).join(' · ');a.append(meta)
  button(a,'Item details',()=>library(o))
  }
+ if(name==='Skills')skillReference(a,o)
  if(['Skills','Inventory'].includes(name))hotConfig(a,o,name==='Skills')
  if(name==='Skills'){
  if(ranks(o)!==num(o.Rank)){const total=document.createElement('small');total.className='itemMeta';total.textContent='With gear · rank '+ranks(o);a.append(total)}
@@ -1315,6 +1328,168 @@ function weaponCheck(a){
  alert('Shepherds can only use Herding Weapons for melee attacks (p. 150).');return false
  }
  return confirm(skill+' · p. '+rule[2]+'\n'+rule[3]+'\nConfirm these requirements and the target are valid.')
+}
+// Rulebook summaries only. Each row holds page, overview and ranks 5/10/15.
+// Null fields reuse the creation or attack reference.
+const skillCards={
+ "Aiming":[null, null, "+1d4 damage", "+1d4 base damage", "+1d4 base damage"],
+ "Ambush":[null, null, "Add an Ambush rank die to a surprise attack.", "Team", "Gain another surprise action. It cannot be an attack."],
+ "Animal Handling":[null, null, "Pick one animal type for advantage. The book also lists an extra non-attack surprise action here. Check with your GM.", "Halve the time for each bonding stage.", "Keep up to two pets."],
+ "Back Claw":[null, null, "+1d6", "+1d6", "+1d6 and inflict Blood Trail."],
+ "Catcher":[null, null, "+5 DR when taking the hit.", "+5 DR when taking the hit.", "+5 DR and ignore debuffs attached to the intercepted damage."],
+ "Chopper Pilot":[null, null, "+5 ft motorcycle Move.", "Attacks while riding lose their disadvantage.", "+5 ft Move and advantage on stunts."],
+ "Climbing":[null, null, "Check every 5 minutes.", "Check every 10 minutes. Attacks while climbing lose their disadvantage.", "Check every 15 minutes. Untrained party members ignore the usual disadvantage."],
+ "Dagger":[null, null, "+1d4 and ignore DR.", "+1d4 and unlock the thrown attack option.", "+1d4 and double damage against a foe’s back."],
+ "Deception":[null, null, "Use this skill when gambling.", "Use this skill for forged documents.", "After a failed check, act once before foes react."],
+ "Detect Lies":[null, null, "Ignore additional consequences of a Major Fail or worse. You still miss the lie.", "Ignore Critical Fail effects. You still miss the lie.", "No need to see the speaker. Works on text and audio."],
+ "Determine Value":[null, null, "Sort by type and see past use and ownership.", "Identify the source loot box type.", "See gold value as items enter inventory."],
+ "Dodge":[null, null, "+1 Evade and an extra 5 ft Step when Evading.", "+2 Evade and advantage against spells and ranged attacks.", "+2 Evade and Evade costs no action."],
+ "Driving":[null, null, "Attacks while driving lose their disadvantage.", "+5 ft vehicle Move and advantage Evading attacks on the vehicle.", "+5 ft vehicle Move and advantage on stunts."],
+ "Dumpster Diving":[null, null, "Also find a rank die of miscellaneous junk.", "Search in 30 minutes. A critical finds an extra interesting item.", "Search in 10 minutes. Amazing Success finds an interesting item."],
+ "Endurance":[null, null, "Ignore Major Fail effects.", "Gain advantage unless Fatigued or in extreme conditions.", "Treat a Critical Fail as a Standard Fail."],
+ "Engineering":[null, null, "Specialty", "Craft1", "Craft2"],
+ "Escape Artist":[null, null, "Escape unseen. If Held, also Step unseen.", "Team", "Take an immediate action with advantage after escaping."],
+ "Fabricate":[null, null, "Specialty", "Craft1", "Craft2"],
+ "First Aid":[null, null, "5 minutes also clears Minor Injury.", "10 minutes also clears Long-Term Minor Injury.", "Heal another slot. 15 minutes also clears Major Injury."],
+ "Good First Impression":[null, null, "Lower-level mobs leave the party alone unless attacked.", "Works up to twice your level unless attacked or blocked from their objective.", "Extends to groups of the same mob type under the same conditions."],
+ "Handgun":[null, null, "+1d8", "+1d8", "+1d8 and inflict Staggered."],
+ "Hide in Shadows":[null, null, "Hide in dim light without cover.", "Team", "Light shade suffices. Step without revealing yourself."],
+ "Intimidate":[null, null, "On success, the target can only spend actions retreating through next round.", "Also inflict Woozy.", "They drop held items and become Paralyzed."],
+ "Investigation":[null, null, "Advantage in a familiar area.", "Investigate in 5 minutes.", "Advantage if you know the parties involved."],
+ "Jumping":[null, null, "Add Dexterity to jump height.", "+1 Evade.", "Distance in feet becomes rank + twice Strength."],
+ "Light on Your Feet":[null, null, "Distance becomes 3 × rank and height becomes 3 × Dexterity.", "Leap in a straight line instead of an arc.", "Stay airborne up to your rank in seconds."],
+ "Negotiation":[null, null, "Party members share your negotiated price.", "Improve the price by another 10%.", "Improve the price by another 15%."],
+ "Perception":[null, null, "Halve clutter penalties.", "Halve penalties for limited observation time.", "Halve distance penalties."],
+ "Performance":[null, null, "Learn another performance specialty.", "Learn another type and unlock coaching.", "Learn another type. Imitate a performance after seeing it once."],
+ "Persuasion":[null, null, "Your suggestion may cost the target something.", "They may accept danger.", "They may act against their nature."],
+ "Pugilism":[null, null, "+2d2", "+1d2", "+1d2 and an optional free attack at disadvantage."],
+ "Repair":[null, null, "Repair moving parts.", "Repairs take 1 hour.", "Rebuild a destroyed item."],
+ "Running":[null, null, "+5 ft permanent Move.", "Another +10 ft permanent Move.", "Another +15 ft permanent Move."],
+ "Salvage":[null, null, "Salvage in 30 minutes.", "Successful salvage recovers all key raw materials.", "Unlock a recovery check on a crafting Near Miss or Standard Fail."],
+ "Shotgun":[null, null, "+1d10", "+1d10", "+1d10 and +5 ft Splash."],
+ "Sleight of Hand":[null, null, "Pick NPC and mob pockets.", "Plant items on others.", "Handle items up to half your size."],
+ "Stealth":[null, null, "Make a surprise attack at advantage.", "Team", "Successful surprise also allows Move and Step. Double base dice on your surprise attack."],
+ "Streetwise":[null, null, "Hear an extra rumor.", "Find a hiding place quickly.", "Uncover potential leverage."],
+ "Survival":[null, null, "Ignore extra damage on Critical Fail.", "Team", "Ignore extra damage on Major Fail."],
+ "Swimming":[null, null, "Fatigue starts after 2 minutes instead of 1.", "Swim your full Move as an action, without a Step.", "Check every 5 minutes. Only a Critical Fail causes fatigue."],
+ "Tactics":[null, null, "Gain advantage after studying enemies and terrain for 5 minutes before combat.", "After using Tactics, Call a Play rolls 2d10 and keeps one.", "Apply the bonus to Attack, Damage and Evade together."],
+ "Taunt":[null, null, "Free Evade against each redirected attack. Paid Evade still covers other attacks and retries failures.", "Range becomes 60 ft.", "Free Evades against taunted attacks have advantage."],
+ "Throwing":[null, null, "Advantage when the recipient wants to catch it.", "Choose the direction of a miss.", "Range becomes Strength × 20 ft."],
+ "Tracking":[null, null, "Follow tracks for 30 minutes between checks.", "Recheck after 1 hour.", "Recheck after 2 hours."],
+ "Bite":[177, "Melee · Strength · Requires an appendage to latch onto.", "+1d8", "+1d8 and optionally move with the foe on its next action.", "+1d8 and inflict Woozy."],
+ "Slice Attack":[177, "Melee · Dexterity · An animal crawler’s starting strike.", "+1d4", "+1d4", "+2d4"],
+ "Unarmed Combat":[179, "Melee · Strength · Start at 1d4 plus Strength modifier. Cannot combine with a damage effect.", "+1d4", "+1d4", "+2d4"],
+ "Foot Soldier":[179, "Melee · A kicking attack compatible with Smush.", "+1d4", "+1d4", "+1d4 and inflict Sore as Shit."],
+ "Noggin Nocker":[179, "Melee · A headbutt compatible with Skullcracker.", "+1d4 and stop taking self-damage.", "+1d4 and a rank die.", "+1d4 and inflict Woozy."],
+ "Wrasslin’":[179, "Melee · Strength · Grapple to apply Held. Requires both hands.", "Maintain Held for free with disadvantage against escape.", "+1d4", "+1d4"],
+ "Iron Punch":[180, "Passive · Add 1d2 base damage to Pugilism when using this effect.", "Add one rank die.", "May stun instead of dealing damage.", "Add a rank die and inflict Stunned."],
+ "Skullcracker":[180, "Passive · Add 1d4 to Noggin Nocker against same-size targets. Upgrades require matching size too.", "+1d4", "Add a rank die and Stunned.", "Add a rank die and Blood Trail."],
+ "Smush":[181, "Passive · Once per round, double Foot Soldier damage against a target at 20% health or less.", "Triple damage at up to 30% health.", "No cooldown.", "Quadruple damage at up to 40% health."],
+ "Toss":[181, "Passive · Wrasslin’ effect that moves the foe and ends Held.", "Affect foes up to your size.", "Affect foes one size larger.", "+1d8 and affect foes two sizes larger."],
+ "Acute Ears":[184, "Passive · Improved hearing reveals more mobs on the minimap.", "See size and whether you’ve met them.", "Lower-level mobs can’t ambush your party.", "No mob can ambush your party."],
+ "Attack of Opportunity":[185, "Interrupt · Spend one action to attack when a foe leaves an adjacent space without using a Step. Requires a one-handed melee attack with at most 5 ft reach.", "Stop movement into another adjacent space.", "A Step also triggers this interrupt.", "Attack with advantage."],
+ "Shield Block":[198, "Interrupt · With a shield, spend one action and check each direct physical attack separately. Success halves damage before DR. Area effects don’t qualify.", "Block spells and magic too.", "On a critical, choose a free Shield Bash instead of next-attack advantage.", "+1d6 bash damage. Subtract Strength modifier from damage after halving."],
+ "Zone of Control":[201, "Passive · Once per round, interrupt a foe entering adjacency with a reach attack at disadvantage.", "Remove disadvantage.", "Push the foe 5 ft.", "Attack with advantage."],
+ "Club":[null, null, "+1d6", "+1d6 and Woozy.", "+1d6 and Take Down if at least 3 health slots are lost."],
+ "Improvised Weapons":[null, null, "+1d4 and unlock throwing.", "+1d4 and advantage on the first attack each combat.", "+1d4"],
+ "Warhammer":[null, null, "+1d10", "+1d10", "+1d10 and push targets of your size or smaller 15 ft."],
+ "Axe":[null, null, "+1d6", "+1d6 and a free attack at disadvantage against a second foe adjacent to both.", "+1d6 and a special effect on Amazing Success or better."],
+ "Longsword":[null, null, "+1d8", "+1d8", "+1d8 and +1 Evade."],
+ "Rapier":[null, null, "+1d6", "+1d6 and +1 Evade.", "+1d6 and +1 Evade."],
+ "Bow":[null, null, "+1d6", "+1d6 and a rank die.", "+1d6 and Blood Trail."],
+ "Crossbow":[null, null, "+1d8", "+1d8 and Blood Trail.", "+1d8 and 100 ft range."],
+ "Javelin":[null, null, "+1d8", "+1d8 and armor piercing.", "+1d8 and improved range."],
+ "Shuriken":[null, null, "+1d4 and 40 ft range.", "+1d4 and an optional extra attack.", "+1d4 and an optional extra attack."],
+ "Slingshot":[null, null, "+1d2 and improved range.", "+1d2 and a rank die.", "+1d2 and a rank die."],
+ "Herding Weapons":[null, null, "+1d4 and slide the foe 5 ft.", "+1d4 and unlock a 50 ft Sling attack using Dex.", "+1d4 and Take Down."],
+ "Lance":[null, null, "+1d12", "+1d12 and bonus damage based on mount movement.", "+1d12 and bonus damage equal to mount size."],
+ "Polearm":[null, null, "+1d8", "+1d8 and +1 Zone of Control rank.", "+1d8 and +1 Zone of Control rank."],
+ "Quarterstaff":[null, null, "+1d6", "+1d6 and +1 Evade.", "+1d6 and +1 Evade."],
+ "Choke Out":[180, "Passive · Double Wrasslin’ damage against targets at 10% health or less.", "Threshold rises to 20%.", "Quadruple damage at 40% or less.", "Eightfold damage at 80% or less."],
+ "Dirty Fighting":[180, "Passive · Pugilism or Wrasslin’ inflicts Woozy. Lose 1 Popularity on Critical Fail.", "Also inflict The Taint.", "Add Blinded and stop losing Popularity on Critical Fail.", "Also cause an immediate Minor Injury."],
+ "Powerful Strike":[180, "Passive · Multiply base dice by this rank before bonuses for Foot Soldier, Noggin Nocker or Pugilism. 30-hour cooldown.", "10-hour cooldown.", "5-hour cooldown.", "2-hour cooldown."],
+ "Alchemy":[184, "Intelligence · Craft potions up to bonus level 5.", "Bonus cap becomes 10.", "Batch identical potions without extra time.", "Write recipes for discovered potions."],
+ "Arcane":[185, "Intelligence · Identify magical items.", "Learn ranks and bonus levels.", "Imbue spells at an Arcanist Table.", "Default imbued spell cooldown becomes 3 hours."],
+ "Backfire":[185, "Intelligence · Compensated Anarchist only. Analyze dungeon traps.", "Learn placement time.", "Learn creation time.", "Identify the designer."],
+ "Balance":[186, "Dexterity · Traverse unstable surfaces.", "Move through difficult terrain normally.", "Check against Take Down or forced movement.", "Step along vertical surfaces."],
+ "Basic Science":[186, "Intelligence · Study a question through experiments.", "Experiment in 1 hour.", "Choose a scientific specialty.", "Experiment in 30 minutes."],
+ "Calligraphy":[186, "Dexterity · Create impressive documents.", "Advantage on your next Charisma skill check against the recipient.", "Craft scrolls.", "Once per floor, copy an eligible spell you saw cast."],
+ "Cartography":[186, "Intelligence · Map your travels through the dungeon.", "Retrace unchanged routes quickly.", "Grant party navigation assistance.", "Follow even vague directions."],
+ "Cat-Like Reflexes":[186, "Dexterity · Cat-based races only. Gain 10 ft Move.", "Reduce surprise damage by your rank.", "Halve area damage, rounding down.", "+10 ft Move, +1 Evade and advantage Evading holds."],
+ "Cesta Punta":[187, "Dexterity · Earth Hobby Potion skill for jai alai.", "Range becomes Strength × 20 ft.", "Add a rank die to damaging throws.", "Range becomes Strength × 30 ft. Disadvantage beyond 2,000 ft."],
+ "Character Actor":[187, "Passive · Former Child Actor only. Changes your class between floors.", "Better random class offers.", "Retain ranks earned in newly granted skills between floors.", "Choose from available classes."],
+ "Cockroach":[188, "Constitution · Once per scene, check when an attack would drop you to zero. Success leaves you at 10%.", "No check needed.", "Preserve your health on the triggering hit.", "Twice per scene. Recover to full on activation."],
+ "Cooking":[188, "Intelligence · Prepare a meal in an hour.", "Cook with makeshift ingredients in 30 minutes.", "Diners heal two slots hourly for the day.", "The meal can clear debuffs at 10% health."],
+ "Detect Trap":[189, "Intelligence · Inspect a suspicious area or object for traps.", "Include magic traps.", "No disadvantage for broad searches or moving.", "Party gains a first-check advantage against known nearby traps."],
+ "Diplomacy":[189, "Charisma · Mediate disputes between groups.", "Advantage as an independent mediator.", "Set consequences for breaking the agreement.", "Peace lasts at least through the day."],
+ "Double Tap":[190, "Passive · Declare before mob actions. Spend all actions attacking one target. An Amazing first hit or better makes a second hit critical.", "Advantage on first attack.", "A Standard first success now suffices.", "Advantage on second attack. A second critical deals triple damage."],
+ "Escape Plan":[191, "Passive · Reveal hidden doors and passages on the HUD.", "Access concealed displays and Dungeon Locator.", "Read hidden sigils.", "Read concealed and redacted text."],
+ "Find Crawler":[192, "Passive · See nearby crawlers on your HUD.", "5-mile detection.", "10-mile detection.", "Locate a specific crawler by name."],
+ "Find Trap":[192, "Passive · Display nearby traps within 5 ft.", "Up to 5 seconds of warning.", "Detection reaches 10 ft.", "Detection reaches 15 ft."],
+ "Gear Head":[192, "Intelligence · Limited crafting skill for engines and vehicles.", "Add accessories or build custom vehicles.", "Unlock repairs and Move bonuses.", "Reduce crafting time."],
+ "Infusion":[194, "Intelligence · Apply potion effects to items at an Infusion Station.", "Two items per potion.", "Five items per potion.", "Ten items per potion."],
+ "Iron Stomach":[194, "Constitution · Consume magical items for potential stat gains. Beware curses.", "Critical grants another permanent Intelligence point.", "Standard success or better grants permanent Intelligence. Cursed items no longer harm you when eaten.", "Choose the stat to increase."],
+ "Leadership":[194, "Charisma · Coordinate multiple parties against bosses.", "Coordinate group quest skill challenges.", "Offer a free Move instead of advantage.", "Offer a free Evade instead of advantage."],
+ "Lockpicking":[195, "Dexterity · Check to open a lock. Missing tools usually impose disadvantage.", "Silent and traceless.", "Halve attempt time.", "No disadvantage for missing tools."],
+ "Lore":[195, "Intelligence · Recall local dungeon knowledge.", "Identify local factions.", "Recognize important NPCs.", "Gain a first-encounter Charisma advantage."],
+ "Pathfinder":[195, "Passive · Expand your HUD map.", "Nearby saferoom and stairwell alerts.", "Transparent map.", "Display mobs on the map."],
+ "Regeneration":[196, "Passive · Heal one slot each round if rank reaches Constitution, otherwise every other round. Outside combat use 10 or 20 seconds respectively.", "Minor Injury ends after 5 minutes, Major after 10.", "Long-term Minor ends after 20 minutes, long-term Major after 1 hour.", "Halve injury recovery times."],
+ "Religion":[197, "Intelligence · Understand gods and worshippers.", "Recognize followers.", "Sow discord among followers.", "Learn divine strengths and weaknesses."],
+ "Riding":[197, "Dexterity · Control a mount. The rider normally attacks at disadvantage.", "+5 ft mount Move and no riding attack disadvantage.", "Another +10 ft Move. Team", "Another +15 ft Move and stunt benefits."],
+ "Ropework":[197, "Dexterity · Work with ropes and knots.", "Unlock a 10 ft attack against Evade.", "Recover a tied line remotely.", "Attack range becomes Strength in feet, minimum 15."],
+ "Scutelliphily":[198, "Intelligence · Limited skill for collectible patches.", "Attach patches to clothing.", "Craft without table bonuses.", "Halve crafting time and improve bonuses."],
+ "Smithing":[199, "Strength · Craft metal items.", "Craft up to +5.", "Craft up to +10.", "Halve crafting time."],
+ "Tattoo Artistry":[200, "Craft magical tattoos.", "Craft up to +5.", "Craft up to +10.", "Halve crafting time."],
+ "Trap Engineer":[201, "Craft dungeon traps using the game’s crafting rules.", "Advantage on non-explosive crafting checks.", "Unlock selective triggers.", "Add 5 Splash without increasing difficulty."]
+}
+const cardKey=name=>String(name||'').trim().toLowerCase().replace(/[’']/g,'').replace(/[- ]+/g,' ')
+const cardNames=new Map(Object.keys(skillCards).map(k=>[cardKey(k),k]))
+cardNames.set('intimidation','Intimidate')
+function skillReference(article,o){
+ if(o.kind==='Spell')return
+ const details=document.createElement('details')
+ details.className='skillReference'
+ const summary=document.createElement('summary'),body=document.createElement('div')
+ details.append(summary,body)
+ article.insertBefore(details,article.querySelector('textarea')?.closest('label')||null)
+ function line(parent,tag,text,cls=''){
+ const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el
+ }
+ function render(){
+ const label=String(o.Skill||'').trim(),name=cardNames.get(cardKey(label)),rank=ranks(o)
+ details.hidden=!label
+ const levels=[5,10,15],next=levels.find(n=>rank<n)
+ summary.replaceChildren();body.replaceChildren()
+ line(summary,'strong','Skill guide')
+ line(summary,'span',name?(next?'Next · Rank '+next:'All upgrades unlocked'):'Custom skill')
+ summary.setAttribute('aria-label','Skill guide for '+label)
+ const gear=rank-num(o.Rank)
+ line(body,'strong',(name||label)+' · Rank '+rank+(gear?' ('+num(o.Rank)+' base '+signed(gear)+' gear)':''),'rankTitle')
+ if(!name){
+ line(body,'p',[o.Stat,o['Check type']].filter(Boolean).join(' · ')||'No matching rulebook entry.')
+ line(body,'p',o['Notes & upgrades']||'Use Notes & upgrades below for your GM’s rules.')
+ return
+ }
+ const [page,about,...tiers]=skillCards[name],weapon=weaponInfo[name]
+ const ref=backgroundHelp[name]||[page,about]
+ const text=ref[1]||('Attack · '+(dexWeapons.includes(name)?'Dexterity':'Strength')+' to hit. Base damage 1d'+weapon[0]+(weapon[1]?' + '+weapon[1]+' modifier.':'.'))
+ line(body,'small','Base skill')
+ const passive=['Catcher','Attack of Opportunity'].includes(name)
+ line(body,'p',(passive?'Passive · ':'')+text)
+
+ if(!rank)line(body,'p','Untrained · Passive benefits require training. Attack and utility checks normally have disadvantage.','rankWarning')
+ for(const [i,n] of levels.entries()){
+ const active=rank>=n
+ const row=line(body,'div','','tier '+(active?'earned':n===next?'upcoming':'later'))
+ const title=line(row,'strong','Rank '+n)
+ line(title,'small',active?'Unlocked':n===next?'Next':'Locked')
+ const phrases={Specialty:'Choose a specialty and gain advantage when crafting it.',Craft1:'Craft your specialty with a +1 bonus level.',Craft2:'Craft your specialty up to +2 in half the time.'}
+ const effect=(phrases[tiers[i]]||tiers[i]).replace('Team','Untrained party members ignore the usual disadvantage for this skill.').replace(/^(\+\d+d\d+)/,'$1 base damage')
+ line(row,'span',effect)
+ }
+ line(body,'small','Core Rulebook · p. '+(ref[0]||weapon[2])+' · Upgrade summaries')
+ }
+ article.addEventListener('input',render);render()
 }
 const backgroundHelp={
  "Aiming": [
