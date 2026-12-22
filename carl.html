@@ -262,6 +262,19 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 #lesson .personalEntry summary small{margin-left:9px;color:#ffca81}
 #lesson .personalEntry .gearText{white-space:pre-line;font-size:14px;color:#d5dfe6}
 #lesson .personalEntry .tier{font-size:14px}
+#toolsheet:has(.cropEditor){width:min(470px,100vw)}
+.cropEditor [hidden]{display:none!important}
+.cropEditor p{font-size:14px;line-height:1.45;color:#ced7de}
+.cropStage{position:relative;width:min(100%,48dvh,360px);aspect-ratio:1;margin:12px auto;display:grid;place-items:center;background:#181c22;border-radius:12px;overflow:hidden;outline:2px solid #ffb554}
+#cropCanvas{width:100%;height:auto;touch-action:none;cursor:grab;display:block}
+#cropCanvas:active{cursor:grabbing}
+#cropCanvas:focus-visible{outline:3px solid #9fe7de;outline-offset:-4px}
+#toolsheet .cropZoom{display:flex;align-items:center;gap:12px;margin:12px 0}
+.cropZoom input{min-width:0;accent-color:#ffb554}
+.cropZoom output{font-size:14px}
+.gearFrame{grid-column:2;grid-row:1/4;background:none;border:none;padding:0;width:100%}
+.gearFrame img{display:block}
+.gearEdit{margin:6px 0}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -424,8 +437,11 @@ function paperDoll(s){
  <g><path id="boot" d="M62 301h20l1 25-5 5H45v-9l15-10ZM46 324h36"/><use href="#boot" transform="translate(180 0) scale(-1 1)"/></g>
  </svg>`
 const parts=board.querySelectorAll('g')
- if(c.photo){
-  let img=new Image();img.src=c.photo;img.alt='Crawler portrait';board.querySelector('svg').replaceWith(img)
+ const editGear=()=>portraitEditor(true)
+ button(s,'Gear portrait',editGear,'gearEdit')
+ if(c.gearPhoto||c.photo){
+  const frame=document.createElement('button');frame.className='gearFrame';frame.onclick=editGear;frame.setAttribute('aria-label','Adjust gear portrait')
+  const img=new Image();img.src=c.gearPhoto||c.photo;img.alt='Gear portrait';frame.append(img);board.querySelector('svg').replaceWith(frame)
  }
  slots.forEach((k,i)=>{
   let pick=equipment(board,c,k)
@@ -1259,11 +1275,111 @@ function select(j){$('combatPanel').hidePopover();idx=j;c=list[j];page=0;draw()}
 $('roster').onchange=e=>select(+e.target.value)
 function add(x){list.push(x);playing=false;select(list.length-1);save()}
 $('create').onclick=()=>{let Name=prompt('Crawler name');if(Name)add({Name})}
-$('portrait').onclick=()=>$('image').click()
-$('image').onchange=async e=>{let target=c,img=await createImageBitmap(e.target.files[0]),a=document.createElement('canvas'),n=Math.min(img.width,img.height);a.width=a.height=320;a.getContext('2d').drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,320,320);target.photo=a.toDataURL('image/jpeg',.82);draw();save()}
+$('portrait').onclick=()=>portraitEditor(false)
+function portraitEditor(gear){
+ const target=c,slotKey=gear?'gearPhoto':'photo',linked=gear&&!c.gearPhoto
+ const original=linked?'photo':slotKey
+ let source=c[original+'Source']||c[original],img,drag,sequence=0
+ const dialog=popup(gear?'Gear portrait':'Crawler portrait',`
+ <div class="cropEditor">
+ <p id=cropHint></p>
+ <div class="cropStage"><canvas id=cropCanvas width=480 height=480 tabindex=0 aria-label="Portrait preview. Drag or use arrow keys to reposition."></canvas><button id=cropEmpty>Choose image</button></div>
+ <label class="cropZoom">Zoom <input type=range id=cropZoom min=1 max=5 step=0.01 value=1><output id=cropPercent>100%</output></label>
+ <div class=row><button id=cropReset>Recenter</button><button id=cropReplace>Choose image</button></div>
+ <p id=cropStatus role=status></p>
+ <div class=row><button class=on id=cropSave>Save portrait</button><button id=cropCancel>Cancel</button></div>
+ </div>`)
+ const canvas=$('cropCanvas'),ctx=canvas.getContext('2d'),zoom=$('cropZoom'),status=$('cropStatus'),commit=$('cropSave')
+ const file=$('image')
+ const clamp=n=>Math.max(0,Math.min(1,n))
+ let [x,y,z]=String(c[original+'Frame']||'0.5,0.5,1').split(',').map(Number)
+ if(![x,y,z].every(Number.isFinite)){x=y=.5;z=1}
+ zoom.value=z
+ $('cropHint').textContent=gear?'Drag to frame your Gear portrait. Saving here keeps it separate from your main portrait.':'Drag to position your portrait. Gear uses this crop until you save a separate Gear portrait.'
+ function render(){
+ const ready=!!img
+ canvas.hidden=!ready;$('cropEmpty').hidden=ready;$('cropReplace').hidden=!ready
+ commit.disabled=zoom.disabled=$('cropReset').disabled=!ready
+ $('cropPercent').textContent=Math.round(100*zoom.value)+'%'
+ if(!ready)return
+ const size=Math.min(img.width,img.height)/zoom.value
+ x=Math.max(size/2/img.width,Math.min(1-size/2/img.width,x))
+ y=Math.max(size/2/img.height,Math.min(1-size/2/img.height,y))
+ ctx.drawImage(img,x*img.width-size/2,y*img.height-size/2,size,size,0,0,480,480)
+ }
+ function reset(){x=y=.5;zoom.value=1;render()}
+ async function load(input,replace){
+ const id=++sequence
+ commit.disabled=true;status.textContent='Loading image…'
+ try{
+ const decoded=new Image()
+ decoded.src=input
+ await decoded.decode()
+ if(id!==sequence||!canvas.isConnected||!dialog.open)return
+ if(replace){
+ const tmp=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(decoded.width,decoded.height))
+ tmp.width=Math.max(1,Math.round(decoded.width*scale));tmp.height=Math.max(1,Math.round(decoded.height*scale))
+ const g=tmp.getContext('2d');g.fillStyle='#16191e';g.fillRect(0,0,tmp.width,tmp.height);g.drawImage(decoded,0,0,tmp.width,tmp.height)
+ source=tmp.toDataURL('image/jpeg',.85);img=tmp;reset()
+ }else img=decoded
+ status.textContent=''
+ }catch{if(id===sequence)status.textContent='Could not read that image. Choose another file.'}
+ finally{if(replace)URL.revokeObjectURL(input);if(id===sequence&&canvas.isConnected)render()}
+ }
+ function choose(){
+ file.value=''
+ file.onchange=()=>{if(file.files[0]&&canvas.isConnected&&dialog.open)load(URL.createObjectURL(file.files[0]),true)}
+ file.click()
+ }
+ $('cropEmpty').onclick=$('cropReplace').onclick=choose
+ $('cropReset').onclick=reset;zoom.oninput=render
+ function pan(dx,dy){
+ if(!img)return
+ const ratio=Math.min(img.width,img.height)/(zoom.value*canvas.clientWidth)
+ x=clamp(x-dx*ratio/img.width);y=clamp(y-dy*ratio/img.height);render()
+ }
+ canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return
+ drag=e;canvas.setPointerCapture(e.pointerId)
+ }
+ canvas.onpointermove=e=>{
+ if(drag?.pointerId!==e.pointerId)return
+ pan(e.clientX-drag.clientX,e.clientY-drag.clientY);drag=e
+ }
+ canvas.onlostpointercapture=()=>drag=null
+ canvas.onkeydown=e=>{
+ const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+ if(dir){e.preventDefault();pan(...dir.map(n=>n*(e.shiftKey?12:3)))}
+ }
+ function apply(changes){
+ if(c!==target)return
+ const updated={...target,...changes}
+ try{localStorage.setItem(key,JSON.stringify(list.map(o=>o===target?updated:o)))}
+ catch{status.textContent='Storage is full. Try a smaller image or export your crawlers first.';return}
+ Object.assign(target,changes);dialog.close();draw();save()
+ }
+ commit.onclick=()=>apply({[slotKey]:canvas.toDataURL('image/jpeg',.89),[slotKey+'Source']:source,[slotKey+'Frame']:[x,y,zoom.value].join(',')})
+ $('cropCancel').onclick=()=>dialog.close()
+ if(gear&&c.gearPhoto)button($('cropReset').parentNode,c.photo?'Use main portrait':'Use silhouette',()=>{
+ const clear={gearPhoto:undefined,gearPhotoSource:undefined,gearPhotoFrame:undefined}
+ commit.onclick=()=>apply(clear)
+ if(c.photo){img=null;render();$('cropEmpty').hidden=true;load(c.photo,false)}
+ else{
+ const silhouette=document.createElement('div');silhouette.textContent='Default silhouette'
+ canvas.replaceWith(silhouette)
+ }
+ $('cropHint').textContent='Save to follow the main portrait again. Cancel keeps the separate Gear portrait.'
+ canvas.style.pointerEvents='none';canvas.tabIndex=-1
+ $('cropReset').parentNode.hidden=true;zoom.parentNode.hidden=true
+ if(!c.photo)$('cropHint').textContent='Save to restore the Gear silhouette. Cancel keeps your portrait.'
+ })
+ render()
+ if(source)load(source,false)
+ else choose()
+}
 $('backup').onclick=()=>{let a=document.createElement('a');a.download=(c.Name||'crawler')+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({dcc:1,c})]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('restore').onclick=()=>$('file').click()
-$('file').onchange=async e=>{try{let {dcc,c:x}=JSON.parse(await e.target.files[0].text());if(dcc!==1||!x||typeof x!=='object'||Array.isArray(x)||Object.values(x).some(v=>typeof v!=='string'&&(!Array.isArray(v)||v.some(r=>!r||typeof r!=='object'||Object.values(r).some(f=>typeof f!=='string'))))||(x.photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo)))throw Error()
+$('file').onchange=async e=>{try{let {dcc,c:x}=JSON.parse(await e.target.files[0].text());if(dcc!==1||!x||typeof x!=='object'||Array.isArray(x)||Object.values(x).some(v=>typeof v!=='string'&&(!Array.isArray(v)||v.some(r=>!r||typeof r!=='object'||Object.values(r).some(f=>typeof f!=='string'))))||['photo','photoSource','gearPhoto','gearPhotoSource'].some(k=>x[k]&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x[k])))throw Error()
  for(let [, ...gs] of tabs)for(let [k,,l] of gs)if(l&&k in x&&!Array.isArray(x[k]))throw Error()
  add(x)}catch{alert('Choose a Carl sheet JSON export.')}e.target.value=''}
 window.onbeforeprint=()=>{draw(true);document.querySelectorAll('textarea').forEach(t=>t.style.height=t.scrollHeight+'px')};window.onafterprint=()=>draw()
