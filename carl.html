@@ -273,7 +273,7 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 <p>Follow the GM’s narration. You control rounds and any actions taken off the sheet.</p>
 <div id=combatActions class=row></div>
 <small>GM declares → React → Resolve hits → Act → Cleanup</small>
-</div><dialog id=toolsheet></dialog><div id=hotTitle class=row><b>HOTLIST</b><button id="hotHelp">How to use</button><small id=held></small><button id=hotUndo hidden>Undo Hotlist</button></div><div id=hot></div><main></main><dialog id="drawer"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
+</div><dialog id=toolsheet closedby="any"></dialog><div id=hotTitle class=row><b>HOTLIST</b><button id="hotHelp">How to use</button><small id=held></small><button id=hotUndo hidden>Undo Hotlist</button></div><div id=hot></div><main></main><dialog id="drawer" closedby="any"><header><h2 id="heading"></h2><output id="notice"></output><button id="closeDrawer">Close ×</button></header><div id="panel"></div></dialog>
 <footer><output id=result aria-live=polite></output></footer>
 <small>Combat tracker charges Attack, Evade and self-Heal. Spend other actions manually. Linked attack mods are additional bonuses. Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
@@ -655,6 +655,21 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  }
  }}
 $('closeDrawer').onclick=()=>$('drawer').close()
+// Older browsers lack native dialog light dismissal. Ignore drags across the edge.
+for(const sheet of [$('drawer'),$('toolsheet')]){
+ if('closedBy' in sheet)continue
+ let outside=false
+ function backdrop(e){
+ const r=sheet.getBoundingClientRect()
+ return e.target===sheet&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)
+ }
+ sheet.addEventListener('pointerdown',e=>{outside=e.isPrimary&&e.button===0&&backdrop(e)})
+ sheet.addEventListener('pointercancel',()=>{outside=false})
+ sheet.addEventListener('click',e=>{
+ if(outside&&backdrop(e))sheet.requestClose?sheet.requestClose():sheet.close()
+ outside=false
+ })
+}
 $('drawer').onclick=e=>{if(e.clientX<$('drawer').getBoundingClientRect().left)$('drawer').close()}
 function statName(x){return stats.find(t=>[t.toLowerCase(),t.slice(0,3).toLowerCase()].includes(String(x).trim().toLowerCase()))}
 $('play').onclick=()=>{playing=true;draw()};$('edit').onclick=()=>{playing=false;draw()}
