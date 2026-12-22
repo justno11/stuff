@@ -1328,10 +1328,10 @@ ancestry.push(
 ['Skyfowl',141,[-1,0,-1,3,3],{'Slice Attack':2},4,0,'Charisma-based skills gain 2 ranks. Check unlinked skills manually. Flight for 3 minutes per scene, or 10 seconds for Clerics.'])
 
 function wizard(){
- const d=popup('Build a crawler · Floor 3','<div id="build"></div>')
+ const d=popup('Build a crawler','<div id="build"></div>')
  const host=$('build'),form=document.createElement('form');host.append(form)
  let step=0,source=-1,r=0,v=0,base=[6,3,5,4,2],points=[0,0,0,0,0],mode='Standard array',data={},favor=0
- let tutorial=null,journey=false
+ let tutorial=null,journey=false,firstFloor=false
  const history={rolls:[],events:[],background:[],loot:0}
  const favorDice=[];const arrayScores=base;let rolled=null
  function node(tag,text='',root=form){const el=document.createElement(tag);el.textContent=text;root.append(el);return el}
@@ -1362,13 +1362,14 @@ function wizard(){
  const tier=['Bronze','Silver','Gold','Platinum']
  const scheme=[[3,2,1,0],[0,3,2,1],[1,0,3,2],[2,1,0,3]][num(data.loot)]
  form.replaceChildren();form.onsubmit=e=>e.preventDefault();d.scrollTop=0
- node('small','TUTORIAL   /   '+(part+1)+' OF 3')
+ node('small',firstFloor?'FLOOR 1 · LEVEL 1   /   STEP '+(part+2)+' OF 3':'TUTORIAL   /   '+(part+1)+' OF 3')
  node('h3',['Life before the dungeon','Starting combat skills','From floor 1 to floor 3'][part])
  const errors=node('output')
  function fail(t){errors.textContent=t;errors.scrollIntoView({block:'center'})}
  const next=fn=>{const nav=node('div');nav.className='row';btn('Back',()=>{if(part)walk(part-1);else{step=0;drawStep()}},nav);btn('Continue',fn,nav).className='on'}
  if(!part){
  field('Original crawler','animal',['Human','Animal'],0,()=>{h.background=[];walk(0)})
+ if(animal)node('small','One animal per group with GM approval. Animals start with 0 AI Favor instead of 1 (pp. 102, 112).')
  if(animal)field('Original size','animalSize',['Tiny','Small','Petite','Medium','Large'],1)
  node('small','Choose two different skills from each chapter of your life. No repeats. Pages 103–107.')
  const count=node('output')
@@ -1409,17 +1410,19 @@ function wizard(){
  if(spec)field('Weapon name (optional)','primaryItem',null,'')
  startKit(form,h.kit)
  for(const k of ['Past trauma','Loose ends','Regrets'])field(k+' · optional',k,null,'')
- node('small','Use your own story or consult pp. 113–115. Continue to simulate the tutorial, or save a playable first-floor sheet now.')
+ node('small',firstFloor?'Save at level 1 with your starting gear. Race and class selection comes on Floor 3 (p. 128).':'Use your own story or consult pp. 113–115. Continue to simulate the tutorial, or save a playable first-floor sheet now.')
  function valid(){
  if(selected().some(k=>skillName(k)===attack))return fail('This attack duplicates a background skill.')
  if(spells.includes(attack)&&base[1]<4)return fail('Go back and set Intelligence to 4 or more, or choose a different attack.')
  return true}
- btn('Save floor 1 crawler',()=>{
+ if(firstFloor)btn('Back',()=>walk(0))
+ const saveFirst=btn('Save floor 1 crawler',()=>{
  if(!valid())return
  const o=build(false)
  try{localStorage.setItem(key,JSON.stringify([...list,o]))}catch{return fail('Insufficient storage. Export your characters first.')}
  d.close();add(o)})
- next(()=>{if(valid())walk(2)})
+ if(firstFloor)saveFirst.className='on'
+ else next(()=>{if(valid())walk(2)})
  return
  }
 
@@ -1581,18 +1584,29 @@ function wizard(){
  }
 
  const weaponAllowed=g=>id===30?g==='Edged':id===28?g==='Ranged':id===32?g!=='Ranged':true
- node('small','STEP '+(step+1)+' OF 4    /    LEVEL 10')
+ node('small',firstFloor?'FLOOR 1 · LEVEL 1   /   STEP 1 OF 3':'FLOOR 3 · LEVEL 10   /   STEP '+(step+1)+' OF 4')
  node('h3',['Starting point','Race & class','Spend 27 points','Review crawler'][step])
  const error=node('output');error.setAttribute('role','alert')
  function fail(t){error.textContent=t;error.scrollIntoView({block:'nearest'})}
  let validate=()=>true
  if(!step){
- node('p','Start at the third floor, or carry over a tutorial character before level points, race and class bonuses. Your originals stay untouched.')
+ const floors=node('div');floors.className='methods';floors.setAttribute('role','group');floors.setAttribute('aria-label','Starting floor')
+ for(const first of [true,false]){
+ const b=btn(first?'Floor 1 · Level 1':'Floor 3 · Level 10',()=>{
+ if(first===firstFloor)return
+ if(source>=0){source=-1;data.src='0';data.name='';base=rolled||arrayScores;mode=rolled?'Rolled scores':'Standard array'}
+ firstFloor=first;journey=first;tutorial=null;favor=0;delete data.favorAttack;delete history.primary;points.fill(0);drawStep()
+ },floors)
+ b.className=first===firstFloor?'on':'';b.setAttribute('aria-pressed',first===firstFloor)
+ }
+ node('p',firstFloor?'Play the tutorial floors (1–2). Choose your starting stats, background skills, attack and gear. Pick a race and class when you reach Floor 3.':'Skip to Floor 3 or advance a saved tutorial crawler. The original stays in your roster.')
+ if(!firstFloor){
  const origin=field('Starting sheet','src',['Fresh crawler',...list.map((o,i)=>o.Name||'Crawler '+(i+1))],0,x=>{
  source=+x-1;tutorial=null;journey=false;data.path='0';favor=0;delete data.favorAttack;delete history.primary;const o=list[source];data.name=o?(o.Name||'Crawler')+' · Floor 3':''
  base=o?stats.map(k=>num(o[k+' base'])):rolled||arrayScores;mode=o?'Tutorial scores':rolled?'Rolled scores':'Standard array';points.fill(0);drawStep()
  })
  list.forEach((o,i)=>{if(num(o.Floor)>=3||o.Class?.trim()){origin.options[i+1].disabled=true;origin.options[i+1].text+=' (already advanced)'}})
+ }
  field('New crawler name','name',null,'')
  if(source>=0){
  node('h4','Tutorial scores')
@@ -1652,7 +1666,7 @@ function wizard(){
  paint()
  }
  }
- if(source<0){
+ if(source<0&&!firstFloor){
  const paths=node('div');paths.className='methods';paths.setAttribute('role','group');paths.setAttribute('aria-label','Tutorial floors')
  for(const [i,title] of ['Quick start','Guided tutorial'].entries()){
  const b=btn(title,()=>{journey=!!i;tutorial=null;favor=0;delete data.favorAttack;delete history.primary;drawStep()},paths)
