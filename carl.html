@@ -216,6 +216,31 @@ button.calcInfo:hover,.formula button.calcInfo:hover{background:#9fe7de;color:#1
 #toolsheet .passiveChoice input{width:18px;height:18px;accent-color:#ffb554}
 .passiveChoice:has(:disabled){opacity:.6}
 @media(max-width:600px){.formula:has(.calcInfo){gap:4px}.formula small{display:block;font-size:10px}.distance input{padding-left:3px}}
+.favorField{position:relative;min-width:0}
+#bio .favorField input{padding-right:52px}
+#bio .favorField button{min-height:0;height:26px;width:auto;margin:0;position:absolute;bottom:3px;right:2px;padding:4px 6px;font-size:12px;color:#ffcd84;background:#362b1c;border:1px solid #6f5634}
+#toolsheet #paperDie:placeholder-shown,.rerollBox input:placeholder-shown{outline:none}
+#toolsheet .favorBlock{margin-top:10px;padding:12px}
+.favorBlock h3{margin:0}
+.favorBlock button{margin:7px 4px 0 0}
+.rerollBox{padding:9px 0;color:#ffcc84}
+.rerollBox .row:not(:empty){margin-top:7px}
+#toolsheet .rerollBox input{max-width:135px}
+details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;background:#121b21;border-radius:9px;margin:6px 0;overflow-wrap:anywhere}
+.playGuide summary{padding:10px;color:#99e5d9;cursor:pointer;font-size:14px}
+.playGuide summary small{color:#ffc784;margin-left:10px}
+.playGuide .guideBody{padding:10px 12px;border-top:1px solid #39545b;font:14px/1.45 system-ui}
+.guideBody ul{padding-left:18px;margin:8px 0}
+.guideBody li{margin:7px 0}
+.guideBody .guideEffect{white-space:pre-line}
+.guideFacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:6px;margin:10px 0}
+.guideFacts>div{background:#202933;border-radius:5px;padding:6px 9px}
+.guideFacts :is(small,b),.spellTier small{display:block}
+.guideBody small{color:#bcc9d4;font-size:12px}
+.spellTier{display:grid;grid-template-columns:74px 1fr;gap:8px;margin:6px 0;border-left:3px solid #49525e;padding:8px;color:#b4bec8;background:#1b232b}
+.spellTier.earned{border-color:#7cd6c6;color:#acf1e4;background:#17302e}
+.spellTier.upcoming{border-color:#ffb554;color:#ffddb0}
+#panel article.simple label[hidden]{display:none}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -271,6 +296,7 @@ function fields(parent,spec,obj){
  i.oninput=()=>{obj[k]=i.value
  if(k==='Mana'&&num(i.value)<0)obj[k]=i.value='0';if(k==='Mana'&&mana()&&num(i.value)>mana())obj[k]=i.value=String(mana())
  if(k==='Rank')syncSpells()
+ if(k==='AI favor'&&obj===c)roundBar()
  if(k==='Health %'){setHP(num(i.value));delete c.undoHP;roundBar()}
 
  save();if(k==='Name')$('roster').selectedOptions[0].textContent=i.value||'Unnamed';refresh()}
@@ -284,6 +310,11 @@ function fields(parent,spec,obj){
   if(k==='Health %'){i.readOnly=true;i.value=health()}
  }
  l.append(i);parent.append(l)
+ if(obj===c&&k==='AI favor'){
+ const wrap=document.createElement('div');wrap.className='favorField';parent.append(wrap);wrap.append(l)
+ const b=button(wrap,'Spend',favorPanel);b.setAttribute('aria-label','Spend AI Favor')
+ i.inputMode='numeric'
+ }
  if(obj===c&&(k==='Move'||k==='Step')){
  const wrap=document.createElement('div');wrap.className='distance'
  parent.append(wrap);wrap.append(l)
@@ -485,6 +516,13 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  }
  continue
  }
+ if(name==='Class abilities'||name==='Racial abilities'){
+ const race=name==='Racial abilities',title=race?c.Race:c.Class
+ const entry=(race?ancestry:vocations).find(a=>cardKey(a[0])===cardKey(title))
+ if(entry&&(!race||num(c.Floor)>=3||c.Class)&&!c[name]?.some(x=>cardKey(x.Ability?.split(' · p.')[0])===cardKey(title))){
+ const holder=guideText(s,'div','');abilityGuide(holder,{Ability:title},name)
+ }
+ }
  if(!limit){let g=document.createElement('div');g.className='grid';s.append(g);fields(g,spec,c)
  if(stats.includes(name))s.prepend(button(s,'Check',()=>check(name,modifier(name))))
  continue}
@@ -530,7 +568,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  return alert('Retrieve this attack’s item or spell into your Hotlist first.')
  }}
  let skill=linked(),rank=skill?ranks(skill):num(o.Rank),stat=statName(o.hitStat)||statName(skill?.Stat)
- check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?hitMod(stat):0),rank===0,()=>{if(!spend())return false;if(skill)skill.marked='yes';return true},o)
+ check(o.Attack||'Attack',rank+num(o['Hit mod'])+(stat?hitMod(stat):0),rank===0,()=>{if(!spend(true))return false;if(skill)skill.marked='yes';return true},o)
  })
  hitButton.dataset.attackId=o.aid||''
  const dmg=!effectOnly(o)
@@ -540,7 +578,11 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  a.dataset.tier=o.quality||'Mundane';const meta=document.createElement('small');meta.className='itemMeta';meta.textContent=[worn().includes(o)?'Equipped':'',itemSummary(o)].filter(Boolean).join(' · ');a.append(meta)
  button(a,'Item details',()=>library(o))
  }
- if(name==='Skills')skillReference(a,o)
+ if(name==='Skills'){
+ if(o.kind==='Spell')spellGuide(a,o,'skills')
+ else skillReference(a,o)
+ }
+ if(name==='Racial abilities'||name==='Class abilities')abilityGuide(a,o,name)
  if(['Skills','Inventory'].includes(name))hotConfig(a,o,name==='Skills')
  if(name==='Skills'){
  if(ranks(o)!==num(o.Rank)){const total=document.createElement('small');total.className='itemMeta';total.textContent='With gear · rank '+ranks(o);a.append(total)}
@@ -666,9 +708,90 @@ function recovery(){
  }).disabled=m<0&&(!health()||num(c.Mana)<2||health()===100)
  }
 }
-function spend(){
+// The once-per-round entitlement survives reloads. Undo only an unused purchase.
+const favorBalance=()=>Math.max(0,Math.floor(num(c['AI favor'])))
+const bonusAction=()=>!!c.round&&c.favorAction==='ready'
+function setFavor(n){
+ c['AI favor']=String(n)
+ document.querySelector('[data-field="AI favor"]').value=n
+ save();roundBar()
+}
+function favorPanel(){
+ const d=popup('AI Favor · '+favorBalance()+' left','<p>One point per use · Core Rulebook p. 112</p>')
+ const action=document.createElement('section');action.className='favorBlock';d.append(action)
+ action.innerHTML='<h3>Extra non-attack action</h3><p>Once per round. Your next non-attack uses this first, leaving regular actions available for attacks.</p>'
+ const reason=!c.round?'Start combat to track this action.':bonusAction()?'Ready for a non-attack this round.':c.favorAction?'Already used this round.':!health()?'Unable to act.':!favorBalance()?'No Favor left.':''
+ if(reason)action.append(reason)
+ if(!reason)button(action,'Spend 1 · Extra action',()=>{
+ if(!favorBalance()||!c.round||c.favorAction)return
+ c.favorAction='ready';c['AI favor']=String(favorBalance()-1)
+ updateGame('Extra non-attack action ready');favorPanel()
+ },'on')
+ if(bonusAction())button(action,'Undo extra action',()=>{
+ delete c.favorAction;c['AI favor']=String(favorBalance()+1)
+ updateGame('Favor refunded');favorPanel()
+ })
+ const box=document.createElement('section');box.className='favorBlock';d.append(box)
+ box.innerHTML='<h3>Reroll one d20</h3><p>Once per check, before the GM announces the result. A natural 1 cannot be rerolled. Use the reroll inside a sheet check, or record a separate paper check below.</p><label>Original physical d20<input id=paperDie placeholder="2–20" type=number min=2 max=20 required inputmode=numeric></label>'
+ const spendPaper=button(box,'Spend 1 · Paper reroll',()=>{
+ if(!favorBalance()||!$('paperDie').reportValidity())return
+ setFavor(favorBalance()-1)
+ spendPaper.disabled=true;$('paperDie').disabled=true
+ const note=document.createElement('p');note.textContent='Roll the replacement d20 at the table. This check has used Favor.';box.append(note)
+ d.querySelector('h2').textContent='AI Favor · '+favorBalance()+' left'
+ action.hidden=true
+ button(box,'Undo reroll',()=>{setFavor(favorBalance()+1);favorPanel()})
+ })
+ spendPaper.disabled=!favorBalance()
+}
+function offerReroll(d,side){
+ const box=document.createElement('div');box.className='rerollBox'
+ $('verdict').before(box)
+ const prompt=document.createElement('small');box.append(prompt)
+ const manual=$('manual')
+ const choose=document.createElement('div');choose.className='row';box.append(choose)
+ let used=false
+ function refreshOffer(){
+ if(used)return
+ const dice=manual.value.trim().split(/[, ]+/).map(Number)
+ choose.replaceChildren()
+ const count=side()?2:1
+ prompt.textContent='AI Favor · '+favorBalance()+' left · Reroll one d20 before the GM gives the result.'
+ if(!favorBalance()){prompt.textContent='No AI Favor remaining.';return}
+ if(!manual.value.trim())return
+ if(dice.length!==count||dice.some(v=>!Number.isInteger(v)||v<1||v>20))return
+ if((side()>0?Math.max(...dice):Math.min(...dice))===1){prompt.textContent='Natural 1 · AI Favor cannot reroll this failure.';return}
+ dice.forEach((n,i)=>{
+ if(n===1)return
+ button(choose,'Spend 1 · Reroll '+(count===2?'die '+(i+1)+' ':'')+'('+n+')',()=>{
+ if(used||!favorBalance())return
+ used=true;setFavor(favorBalance()-1)
+ const old=manual.value
+ choose.replaceChildren()
+ prompt.textContent='Roll a physical d20 to replace '+n+'. Only one reroll per check.'
+ manual.readOnly=true
+ const replacement=physicalField(choose,'Replacement d20',1,20,'',v=>{
+ const values=dice.slice();values[i]=v
+ manual.value=values.join(' ')
+ })
+ const locks=['adv','dis'].map($).concat([...d.querySelectorAll('.passiveChoice input')])
+ locks.forEach(el=>el.disabled=true)
+ button(choose,'Undo reroll',()=>{
+ setFavor(favorBalance()+1);used=false;manual.readOnly=false;manual.value=old
+ locks.forEach(el=>el.disabled=false);refreshOffer()
+ })
+ replacement.focus()
+ })
+ })
+ }
+ const preview=d.oninput
+ d.oninput=()=>{preview();refreshOffer()}
+ refreshOffer()
+}
+function spend(attack=false){
  if(!health()){alert('Dying crawlers cannot act.');return false}
  if(!c.round)return true
+ if(!attack&&bonusAction()){c.favorAction='spent';return true}
  if(!num(c.actions)){alert('No actions left this round.');return false}
  c.actions=String(num(c.actions)-1);return true
 }
@@ -685,10 +808,12 @@ function roundBar(){
  if(!health())bar.append(num(c.timer)?'Dying · '+c.timer+' left':'Dead')
  const panel=$('combatPanel'),controls=$('combatActions')
  controls.replaceChildren()
- $('combatLabel').textContent=c.round?'R'+c.round+' · '+c.actions+' left':'Combat'
+ $('combatLabel').textContent=c.round?'R'+c.round+' · '+c.actions+' left'+(bonusAction()?' +1★':''):'Combat'
  $('combatFab').title=c.round?'Round '+c.round+' · '+c.actions+' actions remaining':'Optional combat tracker'
- if(!c.round)return button(controls,'Start combat',()=>{c.round='1';c.actions='2';updateGame('GM declares attacks → react → resolve → act')},'on')
+ if(!c.round)return button(controls,'Start combat',()=>{delete c.favorAction;c.round='1';c.actions='2';updateGame('GM declares attacks → react → resolve → act')},'on')
  const status=document.createElement('strong');controls.append(status);status.append('Round '+c.round+' · '+('●'.repeat(num(c.actions))||'0')+ (c.actions==='1'?' action':' actions'))
+ if(bonusAction())status.append(' + 1 non-attack')
+ button(controls,'AI Favor · '+favorBalance(),()=>{panel.hidePopover();favorPanel()})
  button(controls,'Spend',()=>{if(spend())updateGame('Action spent')})
  button(controls,'Restore',()=>{c.actions=String(Math.min(2,num(c.actions)+1));updateGame('Action restored')})
  button(controls,c.evading?'Evade active':trained('Dodge')>=15?'Evade · 0 actions':'Evade',()=>{panel.hidePopover();rollEvade(false)})
@@ -698,7 +823,7 @@ function roundBar(){
  if(!health())setHP(0,true)
  if(end){panel.hidePopover();delete c.potionRound}
  for(const x of [...(c.Inventory||[]),...(c.Skills||[])])if(num(x.wait)>0)x.wait=String(num(x.wait)-1)
- delete c.undoHP;delete c.evading;c.actions='2';c.round=end?'':String(num(c.round)+1);updateGame(end?'Combat ended':'GM declares attacks')
+ delete c.favorAction;delete c.undoHP;delete c.evading;c.actions='2';c.round=end?'':String(num(c.round)+1);updateGame(end?'Combat ended':'GM declares attacks')
  })
 }
 function rollEvade(free){
@@ -733,6 +858,7 @@ function check(name,bonus,untrained=false,pay=()=>true,attack=null,evading=false
  $('extra').value=-penalty();$('dis').value=num($('dis').value)+adverse
  const preview=()=>{$('mathPlan').textContent=plan(bonus+num($('extra').value),sideOfCheck());$('manual').placeholder=!sideOfCheck()?'One die, e.g. 14':'Two dice, e.g. 4 16'}
  d.oninput=preview;preview()
+ offerReroll(d,sideOfCheck)
  if(penalty()||adverse||untrained)d.querySelector('label').parentNode.before('Conditions, spell and rank adjustments are included. Adjust sources for exceptions.')
  if(f)for(const [k,v] of [['Stat',10+f],['Unopposed',10+2*f],['Opposed / mob',10+f]])button(d,k,()=>{let x=k==='Opposed / mob'?prompt('Opposing modifier, if known'):0;if(x!==null)$('dc').value=v+num(x)})
  button(d,attack?'Record attack':'Record check',e=>{
@@ -741,6 +867,7 @@ function check(name,bonus,untrained=false,pay=()=>true,attack=null,evading=false
  if([...d.querySelectorAll('input')].some(el=>!el.reportValidity()))return
  if(dice.length&&dice.length!==count||dice.some(x=>!Number.isInteger(x)||x<1||x>20))return $('verdict').textContent='Enter '+count+' valid d20 result(s).'
  if(!pay())return
+ d.querySelector('.rerollBox')?.remove()
  delete c['status Stunned']
  const raw=!dice.length?0:side>0?Math.max(...dice):Math.min(...dice),total=raw+bonus+num($('extra').value)
  const result=dice.length?outcome(raw,total,$('dc').value):'Ask GM'
@@ -1041,7 +1168,7 @@ function hotConfig(a,o,skill){
  function choice(k,title,choices){
  const l=document.createElement('label'),sel=document.createElement('select')
  l.textContent=title;for(let v of choices)sel.add(new Option(v,v))
- sel.value=o[k]||choices[0];sel.onchange=()=>{o[k]=sel.value;save();info.remove();hotConfig(a,o,skill);a.lastElementChild.open=true;hotRender()};l.append(sel);grid.append(l)
+ sel.value=o[k]||choices[0];sel.onchange=()=>{o[k]=sel.value;save();if(skill&&k==='kind'){draw();return}info.remove();hotConfig(a,o,skill);a.lastElementChild.open=true;hotRender()};l.append(sel);grid.append(l)
  }
  if(!o.slot&&!o.profile)choice('kind','Category',skill?['Skill','Spell']:['Item','Consumable','Potion','Scroll','Weapon'])
  if(skill&&o.kind!=='Spell')return
@@ -1059,7 +1186,7 @@ function hotConfig(a,o,skill){
 function hotOpen(i){
  const k=hotKeys[i],sources=hotSources(),h=sources.find(x=>x.id===c[k])
  const d=popup('Hotlist '+(i+1)+' · '+(h?.name||'Prepare'),'<p id="balance"></p><div id="activation"></div><hr><label>Inventory or known spell<select id="readyPick"></select></label><p id="prepHint"></p>')
- $('balance').textContent=(c.round?c.actions+' actions left · ':'Outside combat · ')+(c.Mana||0)+' mana · '+$('held').textContent
+ $('balance').textContent=(c.round?c.actions+' regular actions'+(bonusAction()?' + 1 non-attack':'')+' · ':'Outside combat · ')+(c.Mana||0)+' mana · '+$('held').textContent
  const pick=$('readyPick')
  pick.add(new Option('Choose an entry',''))
  for(const v of sources){
@@ -1086,8 +1213,10 @@ function hotOpen(i){
  const attack=(c.Attacks||[]).find(a=>a.aid&&a.aid===x.attackRef)
  const details=document.createElement('p')
  details.textContent=[h.type,hotLabel(h),x.Rank?'Rank '+x.Rank:'',heal?'Heal '+heal+' slots · interrupt eligible':'',x.Notes,x['Notes & upgrades'],x.Limits,attack?'Attack · '+attack.Attack+(attack.Dice?' · '+attack.Dice:''):'',x.cooldown?'Cooldown '+x.cooldown+' rounds':''].filter(Boolean).join(' · ')
- act.append(details)
- let reason=x.removedAttack&&!attack?'Restore this attack in Skills before casting.':x.fullMana==='yes'&&(!mana()||num(c.Mana)>=mana())?'No mana to restore':heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
+ if(spell||scroll)spellGuide(act,x,'hot',h.name)
+ if(!spell||!Object.hasOwn(spellBook,x.preset||h.name))act.append(details)
+ else if(x['Notes & upgrades'])guideText(act,'p',x['Notes & upgrades'])
+ let reason=x.removedAttack&&!attack?'Restore this attack in Skills before casting.':x.fullMana==='yes'&&(!mana()||num(c.Mana)>=mana())?'No mana to restore':heal<0||!Number.isInteger(heal)?'Check healing slot value':!health()?'Dying · cannot act':c.round&&!num(c.actions)&&!bonusAction()?'No actions remaining':!available(h)?'No copies available':num(x.wait)>0?'On cooldown':(scroll||spell)&&num(x.Rank)<1?'Set rank first':spell&&(!x.cost?.trim()||!Number.isInteger(+x.cost)||+x.cost<0)?'Set mana cost first':cost>num(c.Mana)?'Insufficient mana':heal&&health()===100?'Already at full health':x.attackRef&&!attack?'Missing linked attack':''
  if(reason){act.append(reason);return}
  const healing=['Heal Self','Heal Others'].includes(x.preset),full=x.preset==='Heal Self'&&num(x.Rank)>=15
  const healDie=num(x.Rank)>=10?[2,12,'2d6']:num(x.Rank)>=5?[1,6,'d6']:[1,4,'d4']
@@ -1100,7 +1229,7 @@ function hotOpen(i){
  if(sick&&!confirm('Potion sickness risk. Using this now causes Poisoned for 15 seconds. Continue?'))return
  function pay(){
  const before=JSON.stringify(c)
- if(!spend())return false
+ if(!spend(!!hit))return false
  if(cost)c.Mana=String(num(c.Mana)-cost)
  let notice=h.name+' used'
  if(['Heal Self','Heal Others'].includes(x.preset)){
@@ -1140,8 +1269,9 @@ function hotOpen(i){
  }
  const price=c.round?' · 1 action':''
  if(attack&&attack.weaponSkill&&!weapon){act.append('Set this entry to Weapon before attacking.');return}
- if(attack)button(act,(weapon?'Swap & attack':'Cast & attack')+price,()=>activate(true),'on')
- if(!attack||weapon)button(act,(weapon?'Ready in hand':spell||scroll?'Cast':'Use')+price,()=>activate(false),'on')
+ if(attack&&bonusAction()&&!num(c.actions))act.append('Favor cannot pay for an attack.')
+ else if(attack)button(act,(weapon?'Swap & attack':'Cast & attack')+price,()=>activate(true),'on')
+ if(!attack||weapon)button(act,(weapon?'Ready in hand':spell||scroll?'Cast':'Use')+(bonusAction()?' · Favor action':price),()=>activate(false),'on')
 }
 
 const effects={
@@ -1289,6 +1419,172 @@ function learnFromBook(name,rank){
  save();draw()
 }
 function spellKey(s){return String(s||'').toLowerCase().replace(/[’'!,\s-]/g,'')}
+// Duration at each threshold, then concise upgrade reminders (pp. 202–214).
+const spellProgress={
+ "Air Buddy":["", "Bring one willing creature up to your size by touch.", "Fly up to 20 × INT modifier in feet.", "Bring up to five willing companions of your size or smaller."],
+ "Astral Paw":["Combat or 5 min;;;15 min", "Add a rank die to Paw-based Pugilism and Slice Attack.", "Reach 50 ft with a paw up to four sizes larger.", "No disadvantage on suitable remote checks. Lasts 15 minutes."],
+ "Bad Faith":["", "+1d8 and 5 ft more Splash.", "+1d8 and suppress victims’ buffs for this combat.", "+1d8 and another 5 ft Splash."],
+ "Bang Bro":["5 min + rank in minutes", "+1d6 fire and electric damage.", "+1d6 and Burned on Amazing Success.", "+1d6 and Shocked on Amazing Success."],
+ "Clockwork Triplicate":["1 min per rank;2 min per rank;3 min per rank", "Copies last 2 minutes per rank.", "Copies last 3 minutes per rank.", "Copies obey orders given to the original."],
+ "Confusing Fog":["2 rounds;1 min;5 min;15 min", "50 ft square for 1 minute.", "100 ft square for 5 minutes.", "500 ft square for 15 minutes."],
+ "Dirt Clod":["", "+2d2 damage.", "+1d2 and Woozy.", "+1d2 and a rank die."],
+ "Drain Life":["", "+1d6. Heal one slot if the target loses at least three.", "+1d6 and heal one more slot when triggered.", "+1d6 and heal one more slot when triggered."],
+ "Earworm":["", "+1d6 damage.", "+1d6 and Queasy.", "+1d6 and 10 ft more Splash."],
+ "Fear":["", "Add 5 ft to Blast radius.", "Add 5 ft and paralyze on a critical.", "Add another 5 ft."],
+ "Fireball":["", "+1d12. Losing a slot causes Burned.", "+1d12 and an 80 ft Line in addition to the Blast.", "+1d12 and 40 ft more Splash on the Blast."],
+ "Fire Fingers":["", "+1d4 damage.", "+1d4 and Burned.", "+1d4. Pugilism, Unarmed Combat and Slice Attack gain a fire rank die."],
+ "Frost Scar":["", "+1d4 and prevent self-healing next round.", "+1d4 and Stiff Legs.", "+1d4 and The Taint."],
+ "Grand Illusion":["2 min", "Believers suffer Woozy or a similar effect.", "Add Queasy or equivalent.", "Add Shocked or equivalent."],
+ "Heal Critter":["", "Mend Minor Injury.", "Mend Major Injury.", "Restore lost appendages."],
+ "Heal Others":["", "Heal 1d6 slots.", "Heal 2d6 slots.", "Heal party members in a 20 ft Burst."],
+ "Heal Self":["", "Heal 1d6 slots and clear Minor Injury, poison or disease.", "Heal 2d6 slots and clear Major Injury or another debuff.", "Full health plus short-rest benefits."],
+ "Hole":["Combat or 5 min", "Choose a smaller diameter.", "Trade depth for width, inch for inch.", "End immediately without an action."],
+ "Holy Aura":["", "+1d4 and double damage against affected undead mobs.", "+1d4 and 5 ft more Burst radius.", "+1d4 and another 5 ft radius."],
+ "Hot Stuff Aura":["2 rounds", "4 HP per slot.", "6 HP per slot and +5 ft Burst radius.", "8 HP per slot and +10 ft Burst radius."],
+ "Ice Blast":["", "+1d8 damage.", "+1d8 and push 10 ft.", "+1d8 and optional 15 ft Cone."],
+ "Icicles":["", "+1d12 damage.", "+1d12 and Stiff Legs.", "+1d12 and ignore DR."],
+ "Intimate Touches":["", "Clear Minor Injury.", "Clear Major Injury.", "Clear all poison and disease effects."],
+ "Lightning Bolt":["", "+1d10 damage.", "+1d10 and a 100 ft Line.", "+1d10 and fork between targets within 15 ft of each other, up to range."],
+ "Magic Missile":["", "+1d4. Spend 3 MP for −4 damage, 4 for −2, or 6 for an extra rank die.", "+1d4, force and fire damage, and Burned.", "Triple base damage."],
+ "Mind Tickle":["", "+1d2 damage.", "+1d2 and Sore as Shit.", "+1d2 and Muted."],
+ "Minion Army":["2 min;5 min;10 min;15 min", "Cast in 4 minutes. Lasts 5 minutes.", "Add Charisma to radius. Lasts 10 minutes.", "Add Charisma to radius. Lasts 15 minutes."],
+ "Nature’s Breath":["", "Add 1 to healing.", "Add 1 and clear Minor Injury.", "Add 1 and clear Major Injury."],
+ "Oakhide":["2 min;3 min;;4 min", "+2 DR for a 3-minute duration.", "+2 DR. Can target allies and NPCs within 10 ft.", "+2 DR. Lasts 4 minutes."],
+ "Paladin’s Smite":["", "+1d8 damage.", "+1d8 and Take Down.", "+1d8 and ignore DR."],
+ "Panty Dropper":["Up to 2 min;Up to 5 min;Up to 10 min;Up to 15 min", "Duration increases to 5 minutes.", "Duration increases to 10 minutes.", "Duration increases to 15 minutes."],
+ "Ping":["", "Add a known Fear spell without spending an action.", "Ignore obstacles to range and get more information.", "Free Fear mana cost and complete information."],
+ "Protective Shell":["5 sec;10 sec;20 sec;30 sec", "10 seconds. Block external non-spell attacks through this round.", "20 seconds or two rounds.", "30 seconds or three rounds."],
+ "Puddle Jumper":["10 sec;2 sec;1 sec;Instant", "2-second delay. Destination need not be a surface.", "1-second delay and 1,000-yard reach.", "Instant travel up to one mile."],
+ "Rise, Dead Minion!":["1 round", "Skeleton attacks twice.", "Large skeleton, 10 ft reach and +1d8.", "Colossal skeleton, 15 ft reach and a rank die."],
+ "Rootfoot":["2 rounds;3 rounds;4 rounds", "Large targets for 3 rounds.", "Huge targets for 4 rounds.", "Colossal targets and Poisoned."],
+ "Second Chance":["1 min;5 min;15 min;45 min", "Up to 5 levels higher for 5 minutes.", "Up to 10 levels higher for 15 minutes.", "Up to 15 levels higher for 45 minutes."],
+ "Shield":["5 min", "Shield has 5 slots.", "Shield has 10 slots.", "Shield has 15 slots."],
+ "Shock Treatment":["", "+1d2. May stun instead of dealing damage.", "+1d2 and an electric rank die at round end.", "+1d2 and quintuple total damage in melee."],
+ "Solsplash":["", "+1d8 and +5 ft Splash.", "+1d8 and +10 ft Splash. Losing three or more slots inflicts Burned.", "+1d8 and +15 ft Splash."],
+ "Soul Collector":["", "+1d4. Qualifying kills add 1 damage until long rest, capped by rank. Target must be at least half your level.", "+1d4. Bonus lasts a week.", "+1d4. Bonus lasts for this floor."],
+ "Thunderlash":["", "+1d10 damage.", "+1d10 and ignore DR.", "+1d10 and optional 15 ft Cone."],
+ "Torch":["Until saferoom or next floor", "Move orb up to 20 ft away.", "60 ft reach and optional double light radius.", "100 ft reach. Attach to a surface with an action."],
+ "Tripper":["", "Add Intelligence to Burst radius.", "Add Intelligence to Burst radius.", "Add Intelligence to Burst radius. All damage becomes half-damage Splash."],
+ "Turn Undead":["3 rounds;5 rounds;10 rounds;15 rounds", "+5 ft Cone for 5 rounds.", "+10 ft Cone for 10 rounds.", "+15 ft Cone for 15 rounds. Amazing or better destroys affected undead."],
+ "Twinkle Toes":["INT seconds", "Triple pet or minion Move.", "Quadruple Move.", "Quintuple Move."],
+ "Unnecessary Force":["", "+1d12 damage.", "+1d12 and push 10 ft.", "+1d12 and push 15 ft."],
+ "Vine Porn":["", "+1d4 damage.", "+1d4 and ignore DR.", "+1d4 and quadruple damage on a critical."],
+ "Wall of Fire":["2 rounds;5 rounds;10 rounds;15 rounds", "+1d2. Optional ring for 5 rounds.", "+1d2. Wall measures 50 × 10 × 3 ft for 10 rounds.", "+1d2. Wall measures 100 × 20 × 5 ft for 15 rounds."],
+ "Water Breathing":["INT × 3 seconds", "Target others within 5 ft.", "Advantage on Swimming.", "Choose targets in a 15 ft Burst."],
+ "Web":["2 rounds;5 rounds;10 rounds;15 rounds", "+5 ft Cone for 5 rounds.", "+5 ft Cone for 10 rounds.", "+5 ft Cone for 15 rounds."],
+ "Wilbur’s Slow-Build Fireblast":["Until next attack", "+1d8 and another fire d8 per full day held.", "+1d8 and +5 ft Splash.", "+1d8 and +5 ft Splash."],
+ "Wisp Armor":["5 min;10 min;15 min;20 min", "Lasts 10 minutes.", "Lasts 15 minutes.", "Lasts 20 minutes."]
+}
+function guideText(root,tag,value,cls=''){
+ const el=document.createElement(tag);el.className=cls;el.textContent=value;root.append(el);return el
+}
+function referenceBox(parent){
+ const card=guideText(parent,'details','','playGuide wide')
+ const summary=guideText(card,'summary',''),body=guideText(card,'div','','guideBody')
+ function reset(title,hint){
+ summary.replaceChildren();body.replaceChildren()
+ guideText(summary,'strong',title)
+ guideText(summary,'small',hint)
+ }
+ function facts(entries){
+ const grid=guideText(body,'div','','guideFacts')
+ for(const [k,v] of entries)if(v!==undefined&&v!==''){
+ const cell=guideText(grid,'div','');guideText(cell,'small',k);guideText(cell,'b',v)
+ }
+ }
+ return {card,body,reset,facts}
+}
+function spellGuide(parent,x,source='',fallback=''){
+ const {card,body,reset,facts}=referenceBox(parent)
+ if(source==='skills')parent.insertBefore(card,parent.querySelector('textarea')?.closest('label')||null)
+ function render(){
+ const title=(x.Skill||fallback||x.Item||'').replace(/\s+scroll$/i,'')
+ const name=Object.keys(spellBook).find(n=>spellKey(n)===spellKey(x.preset||title))
+ const rank=num(x.Rank),scroll=x.kind==='Scroll'
+ const price=scroll?'Scroll':x.cost==null?'Set MP':hotCost({type:'Spell',x})+' MP'
+ reset('Spell guide',price+' · Rank '+rank)
+ if(!name){
+ facts([['Cost',price],['Cooldown',num(x.cooldown)?x.cooldown+' rounds':''],['Check',x['Check type']]])
+ guideText(body,'p',x.Limits||x['Notes & upgrades']||'Use Hotlist settings to add custom limits.')
+ return
+ }
+ const q=spellConfig(name),tiers=spellProgress[name],level=Math.min(3,Math.max(0,Math.floor(rank/5)))
+ const duration=tiers?.[0].split(';').slice(0,level+1).filter(Boolean).pop()
+ const durationText=name==='Bang Bro'?(5+rank)+' min':name==='Clockwork Triplicate'?Math.min(3,level+1)*rank+' min':duration
+ const attack=c.Attacks?.find(a=>a.aid&&a.aid===x.attackRef)
+ const stat=statName(attack?.hitStat)||statName(x.Stat)||q.stat
+ const hit=rank+num(attack?.['Hit mod'])+(q.attack?hitMod(stat):modifier(stat))-penalty()
+ const timing=name==='Minion Army'?(rank>=5?'4 minutes':'5 minutes'):q.tags.includes('Interrupt')?'Interrupt or turn':q.attack?'Attack · turn':'On your turn'
+ const timer=num(x.cooldown)?x.cooldown+' round(s)':q.timer
+ const cast=q.tested?plan(hit,-adverseCount(q.attack?(attack||{Attack:name}):null)):'No check'
+ const base=spellDice[name]
+ const diceCount=name==='Rise, Dead Minion!'?(rank>=10?2:1):name==='Magic Missile'?Math.min(3,1+level):1+level+Number(name==='Dirt Clod'&&rank>=5)
+ const damage=name==='Wall of Fire'?(level+1)+'d2 per foot':base?damagePlan(attack?.Dice?attack:{Attack:name,Dice:diceCount+'d'+base,damageStat:q.stat},rank):''
+ const healing=name==='Heal'?'2 slots':name==='Heal Self'&&rank>=15?'Full':name==='Heal Self'||name==='Heal Others'?(rank>=10?'2d6':rank>=5?'1d6':'1d4')+' slots':name==='Nature’s Breath'?rankDice(rank)+adjustment(level)+' slots':''
+ guideText(body,'strong',name+' · p. '+q.page)
+ facts([['Activation',timing],['Mana',price+(x.surcharge==='Yes'&&!scroll?' incl. +1':'')],['Base range',q.range],[name==='Puddle Jumper'?'Delay':'Duration',durationText],['Cooldown',timer||'None listed'],['Ready in',num(x.wait)?x.wait+' rounds':''],[q.attack?'To hit':q.tested?'Spell check':'Roll',cast],['Damage',damage],['Healing',healing]])
+ guideText(body,'small',q.tags)
+ guideText(body,'p',spellEffects[name],'guideEffect')
+ if(source!=='library'&&x.Limits&&!x.Limits.includes(spellEffects[name]))guideText(body,'p',x.Limits,'guideEffect')
+ if(!tiers){guideText(body,'small','Maximum rank 1 · No upgrades');return}
+ for(let i=1;i<=3;i++){
+ const row=guideText(body,'div','','spellTier '+(level>=i?'earned':level+1===i?'upcoming':''))
+ const caption=guideText(row,'b','Rank '+i*5)
+ guideText(caption,'small',level>=i?'Unlocked':level+1===i?'Next':'Locked')
+ guideText(row,'span',tiers[i])
+ }
+ guideText(body,'small','Apply unlocked changes to the base effect.'+(damage?' Damage shown already includes ranked base dice.':''))
+ }
+ if(source==='skills'){
+ parent.addEventListener('input',render)
+ parent.addEventListener('change',render)
+ }
+ render()
+ return render
+}
+function abilityGuide(parent,x,group){
+ const race=group==='Racial abilities',catalog=race?ancestry:vocations
+ const {card,body,reset,facts}=referenceBox(parent)
+ const notes=parent.querySelector('textarea')?.closest('label')
+ if(notes)parent.insertBefore(card,notes)
+ function render(){
+ const title=(x.Ability||'').split(' · p.')[0].trim()
+ const entry=catalog.find(a=>cardKey(a[0])===cardKey(title))
+ card.hidden=!title&&!x.Description
+ if(!entry){
+ reset('Ability guide',x.Uses?'Uses · '+x.Uses:'Personal notes')
+ guideText(body,'p',x.Description||'Enter the activation, cost and effects in Description.')
+ return
+ }
+ const [name,page,changes,grants,extra,dr,desc]=entry
+ reset(race?'Racial guide':'Class guide',name+' · p. '+page)
+ facts([[race?'Size':'Class type',race?extra:classBook.find(a=>a[0]===name)?.[1]],['DR bonus',dr?signed(dr):''],['Uses',x.Uses]])
+ const benefits=name==='Human'?[
+ 'Level up · Gain 1 AI Favor.',
+ 'Taking damage · Each Favor spent grants DR equal to your Constitution for this hit.',
+ 'Once per day · Treat one untrained, non-passive utility check as rank 2.',
+ 'Once per floor · Spend an action to clear one debuff, including an injury.',
+ 'End of floor · Advantage on one skill advancement check at rank 9 or lower.'
+ ]:name==='Gladiator'?[
+ 'Rage · +'+(10-health()/10)+' melee damage right now, one per missing health slot.',
+ 'Once per combat after a kill · Make an unopposed Performance check. Amazing or better earns 1 Popularity.',
+ 'Mastery · One chosen weapon skill may reach rank 20.'
+ ]:desc.split(/(?<=\.)\s+|\n/).filter(Boolean)
+ const list=guideText(body,'ul','')
+ for(const text of benefits)guideText(list,'li',text)
+ const bonuses=changes.flatMap((n,i)=>n?[stats[i]+' '+signed(n)]:[])
+ const skills=Object.entries(grants).map(([key,n])=>key+' +'+n)
+ if(!race&&extra)skills.push('Chosen weapon +'+extra)
+ if(bonuses.length||skills.length){
+ guideText(body,'small','Creation bonuses · already included for wizard builds')
+ guideText(body,'p',[...bonuses,...skills].join(' · '))
+ }
+ if(x.Description&&x.Description!==desc)guideText(body,'p',x.Description,'guideEffect')
+ if(notes)notes.hidden=playing&&x.Description===desc
+ }
+ parent.addEventListener('input',render);render()
+ card.open=playing
+}
 function spellPanel(){
  const d=popup('Learn spell · pp. 202–214',`<div id=spellFind><input type=search aria-label="Search spells" id=spellQ placeholder="Search names, effects, classes…"><div class=row><select id=spellType aria-label="Spell filter"><option>All spells</option><option>Attack</option><option>Healing</option><option>Interrupt</option><option>Passive</option><option>Area</option><option>Known</option><option>Unlearned</option></select><select aria-label="Spell order" id=spellOrder><option>Name</option><option>Mana cost</option><option>Book page</option></select><small id=spellCount aria-live=polite></small></div></div><small>Choose a spell your crawler has earned. Prepare it from a Hotlist slot after learning. Costs include class adjustments. Track scene and timed cooldowns manually.</small><div id=spellRows></div>`)
  function render(){
@@ -1308,9 +1604,12 @@ function spellPanel(){
  const facts=document.createElement('small');facts.textContent=[q.range,q.tags,q.timer?'Cooldown '+q.timer:'','p. '+q.page].filter(Boolean).join(' · ');row.append(facts)
  const desc=document.createElement('p');desc.textContent=spellEffects[q.name];row.append(desc)
  const cost=document.createElement('small');cost.textContent=[q.tested?q.stat+' check':'',spellDice[q.name]?'Base 1d'+spellDice[q.name]+' + '+q.stat.slice(0,3):'',q.surcharge?'+1 MP outside favored class':'',q.cost!==q.base?'Adjusted from '+q.base+' MP':''].filter(Boolean).join(' · ');row.append(cost)
+ const known=c.Skills?.find(s=>s.kind==='Spell'&&spellKey(s.Skill)===spellKey(q.name))
+ const preview=known||{Skill:q.name,Rank:'1',cost:String(q.cost),surcharge:q.surcharge?'Yes':'No'}
+ const refreshSpell=spellGuide(row,preview,'library')
  if(q.known){const label=document.createElement('small');label.textContent=q.name==='Heal'?'Known · starting spell':'Already known';label.className='knownSpell';row.append(label);continue}
  const bar=document.createElement('div');bar.className='row';row.append(bar)
- const rank=document.createElement('input');rank.type='number';rank.min=1;rank.max=20;rank.value=1;rank.setAttribute('aria-label',q.name+' rank');bar.append('Rank ',rank)
+ const rank=document.createElement('input');rank.type='number';rank.min=1;rank.max=20;rank.value=1;rank.setAttribute('aria-label',q.name+' rank');bar.append('Rank ',rank);rank.oninput=()=>{preview.Rank=rank.value;refreshSpell()}
  button(bar,'Add to Skills',()=>{
  if(!rank.reportValidity()||!rank.value)return
  if(+rank.value>15&&!confirm('Does a specific rule permit this rank?'))return
@@ -2341,7 +2640,7 @@ function wizard(){
  let draft
  if(step===3){
  draft=previous?structuredClone(previous):{}
- for(const key of ['round','actions','timer','undoHP','evading','potionRound'])delete draft[key]
+ for(const key of ['round','actions','timer','undoHP','evading','potionRound','favorAction'])delete draft[key]
  Object.assign(draft,{Name:data.name.trim(),Race:race[0],Class:job[0],Level:'10',Floor:'3',Size:String(race[4]),'AI favor':String(favor),Move:String((num(draft.Move)||20)+(r===6?10:0)),'DR buffs':String(num(draft['DR buffs'])+race[5]+job[5])})
  node('h4',draft.Name+' · '+race[0]+' / '+job[0])
  finals().forEach((x,i)=>{
