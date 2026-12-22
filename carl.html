@@ -175,6 +175,14 @@ body>nav .utility:hover,body>nav .unread{background:#9fe7de;color:#132024}
 #combatActions button{flex:auto}
 @media screen{body{padding-bottom:86px}footer{padding-right:154px}footer output{overflow-wrap:anywhere;min-width:0}}
 @media print{#combatPanel,#combatFab{display:none}}
+#build .origin .skillQuota{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;font-size:14px;color:#e0e6ed}
+#build .skillQuota output{color:#ffca84;font:600 13px system-ui}
+#build .skillQuota output.complete{color:#92e4ce}
+#build .origin label.skillPick{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;margin:3px 0;border:1px solid transparent;border-radius:6px;cursor:pointer}
+#build .origin label.skillPick input{flex:none;width:18px;height:18px;margin:0;cursor:inherit}
+#build .skillPick:hover{background:#282f3b}
+#build .origin .skillPick:has(:checked){background:#173535;border-color:#39635e;color:#bcf3e9}
+#build .origin .skillPick:has(:disabled){color:#9199a6;background:transparent;cursor:not-allowed}
 </style>
 <header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
@@ -1373,19 +1381,31 @@ function wizard(){
  if(animal)field('Original size','animalSize',['Tiny','Small','Petite','Medium','Large'],1)
  node('small','Choose two different skills from each chapter of your life. No repeats. Pages 103–107.')
  const count=node('output')
- function tally(){count.textContent=selected().length+' / 8 selected'}
+ const groups=[]
+ function tally(){
+ count.textContent=selected().length+' / 8 selected'
+ for(const {box,b} of groups){
+ const meter=box.querySelector('.skillQuota output')
+ meter.textContent=b.skills.length+' of 2 selected'
+ meter.classList.toggle('complete',b.skills.length===2)
+ for(const input of box.querySelectorAll('.skillPick input'))input.disabled=!input.checked&&b.skills.length>=2
+ }
+ }
  function section(j){
  const box=row(stages[j]+' · rank '+ranks[j])
  const b=h.background[j]??={idx:0,skills:[]}
+ groups.push({box,b})
  function show(){
  while(box.children.length>1)box.lastChild.remove()
  const select=node('select','',box);select.setAttribute('aria-label',stages[j])
  tables[j].forEach(([n],i)=>select.add(new Option((i+1)+' · '+n,i)));select.value=b.idx
- function change(n){b.idx=n;b.skills=[];show();tally()}
+ function change(n){errors.textContent='';b.idx=n;b.skills=[];show();tally();box.querySelector('select').focus()}
  select.onchange=()=>change(+select.value)
  node('small','Choose or roll d'+tables[j].length,box)
+ const quota=node('div','Choose 2 skills',box);quota.className='skillQuota'
+ const meter=node('output','',quota);meter.setAttribute('aria-label',stages[j]+' skills')
  for(const title of tables[j][b.idx][1]){
- const l=node('label','',box),input=node('input','',l);input.type='checkbox';input.checked=b.skills.includes(title);l.append(title)
+ const l=node('label','',box),input=node('input','',l);input.type='checkbox';input.checked=b.skills.includes(title);l.className='skillPick';node('span',title,l)
  input.onchange=()=>{
  errors.textContent=''
  if(input.checked){
