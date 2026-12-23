@@ -50,7 +50,7 @@ body{max-width:1440px;padding:8px 14px}header>div:first-child{display:flex;align
 .equip select{width:100%;max-width:none;margin-top:5px;min-width:0;text-overflow:ellipsis}
 .equip small{overflow-wrap:anywhere;font-size:11px;margin-top:4px}
 .equip select:disabled{opacity:.85}
-@media(max-width:650px){.hero{grid-template-columns:88px 1fr}#portrait{width:88px;height:88px}#bio,.play #bio{grid-template-columns:repeat(2,minmax(0,1fr))}.equip select{font-size:12px;padding:5px 0}}
+@media(max-width:650px){.hero{grid-template-columns:88px 1fr}#portrait{width:88px;height:88px;min-height:88px}#bio,.play #bio{grid-template-columns:repeat(2,minmax(0,1fr))}.equip select{font-size:12px;padding:5px 0}}
 #toolsheet{line-height:1.5}#toolsheet button,#toolsheet select{margin:5px 4px 5px 0}#toolsheet details{border-top:1px solid #434854;padding:10px 2px}#toolsheet summary{cursor:pointer;font-weight:bold;color:#ffbe68}#toolsheet details div{white-space:pre-wrap;font-size:14px;overflow-wrap:anywhere}#roundbar{font-size:13px}#verdict{color:#ffbe68;font-weight:bold}.battle article .links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}.links select{max-width:135px}input:invalid{outline:2px solid salmon}
 #toolsheet:has(#findRule){width:min(660px,100%);padding:0 16px 20px;scrollbar-gutter:stable}
 #toolsheet:has(#findRule)>header{top:0;padding:8px 0 0}
@@ -263,9 +263,13 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 #lesson .personalEntry .gearText{white-space:pre-line;font-size:14px;color:#d5dfe6}
 #lesson .personalEntry .tier{font-size:14px}
 #toolsheet:has(.cropEditor){width:min(470px,100vw)}
+.cropAxis{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;gap:8px;margin:6px 0}
+.cropAxis input{width:100%;min-width:0;accent-color:#9fe7de;padding:0;margin:0}
+.cropAxis button{padding:6px 2px;font-size:14px;min-height:36px}
+.cropAxis button:disabled{opacity:.45}
 .cropEditor [hidden]{display:none!important}
 .cropEditor p{font-size:14px;line-height:1.45;color:#ced7de}
-.cropStage{position:relative;width:min(100%,48dvh,360px);aspect-ratio:1;margin:12px auto;display:grid;place-items:center;background:#181c22;border-radius:12px;overflow:hidden;outline:2px solid #ffb554}
+.cropStage{position:relative;width:min(100%,38dvh,360px);aspect-ratio:1;margin:12px auto;display:grid;place-items:center;background:#181c22;border-radius:12px;overflow:hidden;outline:2px solid #ffb554}
 #cropCanvas{width:100%;height:auto;touch-action:none;cursor:grab;display:block}
 #cropCanvas:active{cursor:grabbing}
 #cropCanvas:focus-visible{outline:3px solid #9fe7de;outline-offset:-4px}
@@ -1285,6 +1289,8 @@ function portraitEditor(gear){
  <p id=cropHint></p>
  <div class="cropStage"><canvas id=cropCanvas width=480 height=480 tabindex=0 aria-label="Portrait preview. Drag or use arrow keys to reposition."></canvas><button id=cropEmpty>Choose image</button></div>
  <label class="cropZoom">Zoom <input type=range id=cropZoom min=1 max=5 step=0.01 value=1><output id=cropPercent>100%</output></label>
+ <div class=cropAxis><button>Top</button><input id=cropY type=range min=0 max=1000 aria-label="Vertical focus, top to bottom"><button>Bottom</button></div>
+ <div class=cropAxis><button>Left</button><input id=cropX type=range min=0 max=1000 aria-label="Horizontal focus, left to right"><button>Right</button></div>
  <div class=row><button id=cropReset>Recenter</button><button id=cropReplace>Choose image</button></div>
  <p id=cropStatus role=status></p>
  <div class=row><button class=on id=cropSave>Save portrait</button><button id=cropCancel>Cancel</button></div>
@@ -1295,9 +1301,10 @@ function portraitEditor(gear){
  let [x,y,z]=String(c[original+'Frame']||'0.5,0.5,1').split(',').map(Number)
  if(![x,y,z].every(Number.isFinite)){x=y=.5;z=1}
  zoom.value=z
- $('cropHint').textContent=gear?'Drag to frame your Gear portrait. Saving here keeps it separate from your main portrait.':'Drag to position your portrait. Gear uses this crop until you save a separate Gear portrait.'
+ $('cropHint').textContent=gear?'Drag or tap an edge to frame Gear separately. Zoom in to unlock more movement.':'Drag or tap an edge to frame your portrait. Zoom in to unlock more movement.'
  function render(){
  const ready=!!img
+ for(const axis of axes)axis.parentNode.hidden=!ready
  canvas.hidden=!ready;$('cropEmpty').hidden=ready;$('cropReplace').hidden=!ready
  commit.disabled=zoom.disabled=$('cropReset').disabled=!ready
  $('cropPercent').textContent=Math.round(100*zoom.value)+'%'
@@ -1305,7 +1312,28 @@ function portraitEditor(gear){
  const size=Math.min(img.width,img.height)/zoom.value
  x=Math.max(size/2/img.width,Math.min(1-size/2/img.width,x))
  y=Math.max(size/2/img.height,Math.min(1-size/2/img.height,y))
+ for(const axis of axes){
+ const vertical=axis.id==='cropY',span=vertical?img.height:img.width
+ const fixed=span<=size
+ axis.disabled=axis.previousElementSibling.disabled=axis.nextElementSibling.disabled=fixed
+ axis.value=fixed?500:1000*((vertical?y:x)*span-size/2)/(span-size)
+ axis.setAttribute('aria-valuetext',fixed?'Full extent':Math.round(axis.value/10)+'% from '+(vertical?'top':'left'))
+ }
  ctx.drawImage(img,x*img.width-size/2,y*img.height-size/2,size,size,0,0,480,480)
+ }
+ const axes=[$('cropX'),$('cropY')]
+ for(const axis of axes){
+ function focusAt(value){
+ if(!img)return
+ const vertical=axis.id==='cropY',span=vertical?img.height:img.width
+ const margin=Math.min(img.width,img.height)/(2*zoom.value*span)
+ const center=margin+(1-2*margin)*value/1000
+ if(vertical)y=center;else x=center
+ render()
+ }
+ axis.oninput=()=>focusAt(axis.value)
+ axis.previousElementSibling.onclick=()=>focusAt(0)
+ axis.nextElementSibling.onclick=()=>focusAt(1000)
  }
  function reset(){x=y=.5;zoom.value=1;render()}
  async function load(input,replace){
