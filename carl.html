@@ -279,7 +279,18 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 .gearFrame{grid-column:2;grid-row:1/4;background:none;border:none;padding:0;width:100%}
 .gearFrame img{display:block}
 .gearEdit{margin:6px 0}
-#skillRows details{margin:8px 0 12px;color:#a3dfda;font-size:14px}#skillRows summary{cursor:pointer}#skillQ{width:100%}#skillRows .row{flex-wrap:wrap}#skillCount{margin-left:auto}</style>
+#skillRows details{margin:8px 0 12px;color:#a3dfda;font-size:14px}#skillRows summary{cursor:pointer}#skillQ{width:100%}#skillRows .row{flex-wrap:wrap}#skillCount{margin-left:auto}#toolsheet:has(#abilityFind){width:min(660px,100vw)}
+#abilityFind{flex:0 0 100%;min-width:0;padding:0}
+[data-skin=pixel] #abilityFind{background:#141127}
+#abilityQ{width:100%;margin-bottom:6px}
+#abilityCount,#abilityRows .row small{margin-left:auto}
+#abilityRows section{margin:10px 0;padding:12px}
+#abilityRows strong{font-size:17px;color:#ffbc66}
+#abilityRows p{margin:8px 0;font-size:14px;line-height:1.45}
+#abilityRows details{margin:8px 0 12px}
+#abilityRows section>b{color:#9de8d5}
+#panel .abilityLookup{margin:4px 0 9px}
+</style>
 <style>
 @media screen {
 body>header>div:first-child{flex-wrap:wrap;gap:6px 12px}
@@ -884,6 +895,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  }
  if(name==='Class abilities'||name==='Racial abilities'){
  const race=name==='Racial abilities',title=race?c.Race:c.Class
+ button(s,race?'Browse racial abilities':'Browse class abilities',()=>abilityPanel(name),'abilityLookup')
  const entry=(race?ancestry:vocations).find(a=>cardKey(a[0])===cardKey(title))
  if(entry&&(!race||num(c.Floor)>=3||c.Class)&&!c[name]?.some(x=>cardKey(x.Ability?.split(' · p.')[0])===cardKey(title))){
  const holder=guideText(s,'div','');abilityGuide(holder,{Ability:title},name)
@@ -993,7 +1005,7 @@ s.querySelector('h2').innerHTML+=' <output id="life" style="display:inline;font:
  remove.title='Remove attack';remove.setAttribute('aria-label','Remove attack')
  }else button(a,'Remove',()=>{if(confirm('Remove this entry?')){rows.splice(i,1);save();draw()}},'edit')
  })
- if(limit===1||rows.length<limit)button(s,'+ Add '+({Inventory:'item',Skills:'skill',Attacks:'attack','Class abilities':'class ability','Racial abilities':'racial ability',Sponsors:'sponsor',Accessories:'accessory'}[name]||'entry'),()=>{rows.push({});save();draw()
+ if(limit===1||rows.length<limit)button(s,'+ Add '+({Inventory:'item',Skills:'skill',Attacks:'attack','Class abilities':'custom class ability','Racial abilities':'custom racial ability',Sponsors:'sponsor',Accessories:'accessory'}[name]||'entry'),()=>{rows.push({});save();draw()
  const root=$('drawer').open?$('panel'):main
  const matches=[...root.querySelectorAll('article')].filter(el=>el.dataset.group===name)
  matches.at(-1)?.querySelector('input')?.focus()},['Inventory','Accessories'].includes(name)?'':'edit')
@@ -2163,6 +2175,54 @@ function spellGuide(parent,x,source='',fallback=''){
  }
  render()
  return render
+}
+function abilityPanel(group){
+ const racial=group==='Racial abilities',kind=racial?'race':'class'
+ const current=cardKey(racial?c.Race:c.Class)
+ const d=popup(group,`
+ <div id="abilityFind">
+ <input type="search" id="abilityQ" aria-label="Search ${group.toLowerCase()}" placeholder="Search ${kind}, effect, skill or page…">
+ <div class="row"><select id="abilityFilter" aria-label="Filter abilities">
+ <option>All</option><option>My ${kind}</option><option>Not added</option><option>Added</option>
+ </select><output id="abilityCount" aria-live="polite"></output></div>
+ </div>
+ <p>Core Rulebook · Add a guide without changing your ${kind}, stats or skills.</p>
+ <div id="abilityRows"></div>`)
+ d.querySelector('header').append($('abilityFind'))
+ const q=$('abilityQ'),filter=$('abilityFilter'),root=$('abilityRows')
+ const normalize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'')
+ const known=name=>c[group]?.some(x=>cardKey(x.Ability?.split(' · p.')[0])===cardKey(name))
+ const records=(racial?ancestry:vocations).map(([name,page,,,,,desc])=>{
+ const mine=!!current&&current===cardKey(name),added=known(name)
+ const row=document.createElement('section')
+ const head=guideText(row,'div','','row')
+ guideText(head,'strong',name)
+ guideText(head,'small',(mine?'My '+kind+' · ':'')+'p. '+page)
+ guideText(row,'p',desc)
+ abilityGuide(row,{Ability:name},group)
+ const guide=row.querySelector('details')
+ guide.open=false
+ const index=normalize(row.textContent)
+ if(added)guideText(row,'b','Already added')
+ else button(row,'Add '+(racial?'racial':'class')+' abilities',()=>{
+ if(known(name))return
+ const rows=c[group]??=[],entry={Ability:name+' · p. '+page,Description:desc}
+ const blank=rows.findIndex(x=>Object.values(x).every(v=>v===''))
+ if(blank<0)rows.push(entry);else rows[blank]=entry
+ save();d.close();draw();message(name+' abilities added')
+ },'on').setAttribute('aria-label','Add '+name+' abilities')
+ return {name,row,index,mine,added}
+ }).sort((a,b)=>Number(b.mine)-Number(a.mine)||a.name.localeCompare(b.name))
+ function render(){
+ const terms=q.value.split(/\s+/).map(normalize).filter(Boolean)
+ const hits=records.filter(x=>[true,x.mine,!x.added,x.added][filter.selectedIndex]&&terms.every(t=>x.index.includes(t)))
+ root.replaceChildren(...hits.map(x=>x.row))
+ $('abilityCount').textContent=hits.length+' / '+records.length
+ if(!hits.length)root.textContent=filter.selectedIndex===1&&!records.some(x=>x.mine)?'No matching '+kind+' on this crawler. Select All to browse the rulebook.':'No matches. Try another search or filter.'
+ d.scrollTop=0
+ }
+ q.oninput=filter.onchange=render
+ render();q.focus()
 }
 function abilityGuide(parent,x,group){
  const race=group==='Racial abilities',catalog=race?ancestry:vocations
