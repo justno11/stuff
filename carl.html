@@ -280,7 +280,49 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 .gearFrame img{display:block}
 .gearEdit{margin:6px 0}
 #skillRows details{margin:8px 0 12px;color:#a3dfda;font-size:14px}#skillRows summary{cursor:pointer}#skillQ{width:100%}#skillRows .row{flex-wrap:wrap}#skillCount{margin-left:auto}</style>
-<header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
+<style>
+@media screen {
+body>header>div:first-child{flex-wrap:wrap;gap:6px 12px}
+#skinSwitch{font-size:13px;display:inline-flex;align-items:center;gap:7px;min-height:32px}
+#skinSwitch:before{content:"";width:24px;height:12px;background:linear-gradient(to right,#fff 42%,#565767 42%);border:2px solid #777887;border-radius:8px}
+#skinSwitch[aria-checked=true]:before{background:linear-gradient(to left,#fff 42%,#047564 42%);border-color:#64ffcc;border-radius:0}
+#crawlArt{display:none}
+html[data-skin=pixel]{--gold:#ffcc63;--ice:#73f7da;--rim:#63518b;--stone:#211d38;--ink:#100f22}
+[data-skin=pixel] body{background:radial-gradient(ellipse at top,#302445,transparent 680px),#0d0b19;color:#fff3de}
+[data-skin=pixel] body>header{display:block}
+[data-skin=pixel] body>header>div:first-child{position:relative;isolation:isolate;min-height:78px;padding:6px 14px 6px 96px;border:2px solid #84639a;border-bottom:3px solid #df873e;background:#1d1834;overflow:hidden;justify-content:space-between}
+[data-skin=pixel] #crawlArt{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
+[data-skin=pixel] h1{order:-1;margin-right:auto;color:var(--gold);font:1000 clamp(19px,2.6vw,34px)/1.05 'Arial Black',Impact,sans-serif;letter-spacing:1px;text-shadow:0 3px #aa421f,3px 4px #100920}
+[data-skin=pixel] body>header a{color:var(--ice);background:#100d20df;padding:5px;font-weight:600}
+[data-skin=pixel] body>header>.row{margin:8px 0}
+[data-skin=pixel] :is(section,article,dialog,#combatPanel){border-radius:2px;border-color:var(--rim)}
+[data-skin=pixel] :is(.hero,main section,#panel>section,#skillRows section,#spellRows section){background:linear-gradient(115deg,#27203f,#1b1930);box-shadow:inset 0 2px #413358,inset 0 -2px #100c20,0 2px #060410}
+[data-skin=pixel] .hero{border-left-color:var(--gold)}
+[data-skin=pixel] :is(dialog,dialog>header,#skillFind,#spellFind){background:#141127}
+[data-skin=pixel] h2{color:var(--gold);font-family:Consolas,monospace;letter-spacing:.5px;text-shadow:1px 2px #471d40}
+[data-skin=pixel] :is(label,small){color:#ddd8ee}
+[data-skin=pixel] :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){border-radius:2px;background:#100f22;color:#fff7ea;border-color:#63547e;box-shadow:inset 0 2px #080615}
+[data-skin=pixel] ::placeholder{color:#aca3c6}
+[data-skin=pixel] button{border-radius:2px}
+[data-skin=pixel] :is(body>header,nav,dialog>header,.cropEditor,#panel) button:where(:not(.on,:disabled,[style],.danger,.gearFrame)){background:linear-gradient(#433463,#302547);border-color:#846bac;color:#fff3e2;box-shadow:inset 0 2px #65518a,inset 0 -2px #1a142d}
+[data-skin=pixel] nav button{min-height:34px;font-weight:650}
+[data-skin=pixel] button.on,[data-skin=pixel] body>header button.on{background:#ffc357;color:#241233;border-color:#ffe19c;box-shadow:inset 0 -3px #c66732,inset 0 2px #fff3b4}
+[data-skin=pixel] :is(body>header,nav,dialog>header,.cropEditor,#panel) button:hover:not(:disabled,.gearFrame){background:#624c89;color:white;border-color:var(--ice)}
+[data-skin=pixel] :focus-visible{outline:2px solid var(--ice);outline-offset:1px}
+[data-skin=pixel] #portrait{border-color:var(--gold);box-shadow:0 0 0 2px #6f3f37}
+[data-skin=pixel] #skinSwitch[aria-checked=true]{border-color:#73f7da}
+[data-skin=pixel] #status{color:var(--ice)}
+}
+@media screen and (max-width:800px){
+[data-skin=pixel] body>header>div:first-child{padding:7px 6px 7px 74px;gap:5px;justify-content:flex-start}
+[data-skin=pixel] h1{width:100%;font-size:clamp(15px,4.7vw,23px);line-height:1.2}
+[data-skin=pixel] aside h2{font-size:12px;letter-spacing:0}
+[data-skin=pixel] aside label{font-size:11px}
+[data-skin=pixel] body>header a{font-size:12px}
+}
+</style>
+
+<header><div><a href="index.html">← Gaming Hub</a><h1>Dungeon Crawler Carl</h1><canvas id=crawlArt hidden aria-hidden=true></canvas><button id=skinSwitch role=switch aria-checked=false>Pixel UI</button></div><div class=row><button id=play>Play</button><button id=edit>Edit</button><select aria-label=Crawler id=roster></select><button id=wizard>Build crawler</button><button id=create>+ Blank</button><button id=backup>Export</button><button id=restore>Import</button><button onclick="window.print()">Print</button><small id=status></small></div></header>
 <input hidden type=file id=file accept=".json"><input hidden type=file id=image accept="image/*">
 <section class=hero><button id=portrait title="Change portrait"></button><div id=bio class=grid></div></section>
 <nav></nav><div id=roundbar class=row></div>
@@ -295,6 +337,73 @@ details.playGuide{grid-column:1/-1;min-width:0;border:1px solid #39545b;backgrou
 <small>Combat tracker charges Attack, Evade and self-Heal. Spend other actions manually. Linked attack mods are additional bonuses. Enter Base scores or override them with Enhanced totals. Blank scores use saved modifiers or +2. Max mana follows INT. Damage uses DR first, then resistance, dropping partial slots. Choose After DR for fully adjusted damage.</small><small>Unofficial fan sheet · Based on the character sheet © 2026 Renegade Game Studios and Matt Dinniman LLC. Saved in this browser. Export to keep a backup.</small>
 <script>
 const $=id=>document.getElementById(id),key='dcc.roster.v1',main=document.querySelector('main'),nav=document.querySelector('nav')
+;(()=>{
+ const toggle=$('skinSwitch'),art=$('crawlArt'),pref='dcc.skin.v1'
+ function paint(){
+ if(!art.clientWidth)return
+ const unit=innerWidth<=800?2:3,w=art.width=Math.ceil(art.clientWidth/unit),h=art.height=Math.ceil(art.clientHeight/unit)
+ const g=art.getContext('2d')
+ function rect(x,y,a,b,color){g.fillStyle=color;g.fillRect(x,y,a,b)}
+ rect(0,0,w,h,'#100d20')
+ for(let y=0;y<h;y+=6)for(let x=(y%12?-7:0);x<w;x+=14){
+ rect(x,y,13,5,['#241d39','#201930','#2c2142'][Math.abs(x+y)%3])
+ rect(x,y,12,1,'#37284a')
+ }
+ const palette={k:'#100c1c',w:'#fff1c4',g:'#ffca42',o:'#cb642d',p:'#fa6e95',b:'#ba8268',c:'#62f9ea',r:'#ff472a',s:'#684963'}
+ function sprite(x,y,rows){
+ rows.forEach((line,j)=>[...line].forEach((v,i)=>{if(palette[v])rect(x+i,y+j,1,1,palette[v])}))
+ }
+ const flame=['.....g..','..r.og..','..oggo.r','.rogwgo.','.ogwwgo.','..gggo..','.ssssss.','..kkkk..','...oo...','...ob...','...ok...']
+ const torch=x=>{
+ const y=Math.floor(h/2)-6
+ for(let n=10;n>3;n-=2)rect(x+4-n,y+4-n,2*n,2*n,'#ff701717')
+ sprite(x,y,flame)
+ }
+ if(w>310)torch(w-115)
+ if(w>390)torch(w-146)
+ if(w>500)torch(w-177)
+ const cat=[
+ '..........g..........',
+ '......g..gwg..g......',
+ '......ogggggggo......',
+ '......gggpcpggg......',
+ '..kk..ooooooooo..kk..',
+ '..kwkkwwwwwwwwwkkwk..',
+ '..kwppwwbbbwwwwppwk..',
+ '..kbpwwwwbbwwwwwpbk..',
+ '..kbwwwwwwwwwwwwwbk..',
+ '.kkkkkkkkkkkkkkkkkkk.',
+ '..kkcckkkwwwkkcckkk..',
+ '..kbkcckkwwwkkcckbk..',
+ '.kbwwkkkwwpwwkkkwwbk.',
+ '.kbwwwwwwkkkwwwwwwbk.',
+ 'sskbwwwkwwkwwkwwwbkss',
+ '..kkbwwwkkwkkwwwbkk..',
+ 'ss..kkbwwwwwwwbkk..ss',
+ '.....kkbbbbbbbkk.....',
+ '....kpppppgpppppk....',
+ '....kspgggcgggpsk....',
+ '...kbwwwwgggwwwwbk...']
+ const x=innerWidth<=800?6:5
+ sprite(x,Math.floor((h-cat.length)/2),cat)
+ sprite(x-4,3,['.g.','gwg','.g.'])
+ sprite(x+21,h-8,['.g.','gwg','.g.'])
+ }
+ function apply(pixel){
+ document.documentElement.dataset.skin=pixel?'pixel':'classic'
+ toggle.setAttribute('aria-checked',String(pixel))
+ if(pixel)paint()
+ }
+ let enabled=false
+ try{enabled=localStorage.getItem(pref)==='pixel'}catch{}
+ apply(enabled)
+ toggle.onclick=()=>{
+ enabled=!enabled;apply(enabled)
+ try{localStorage.setItem(pref,enabled?'pixel':'classic')}catch{}
+ }
+ new ResizeObserver(paint).observe(art)
+})()
+
 let list=JSON.parse(localStorage.getItem(key)||'[{}]'),idx=0,c=list[idx],playing=!!list[0].Name,page=0
 const stats=['Strength','Intelligence','Constitution','Dexterity','Charisma']
 const tabs=[
