@@ -164,12 +164,12 @@ html[data-sheet-theme="gothic"]{
  --content-width:clamp(950px,71.5vw,1180px);
 }
 html[data-sheet-theme="gothic"] body,html[data-sheet-theme="gothic"] body.horde{
- position:relative;min-height:100vh;background:#071322 url("./gothic-art/lion-court.webp") center top/100% auto no-repeat fixed;
+ position:relative;min-height:100vh;background:#071322 url("./gothic-art/lion-court.webp") center top/100% max(100vh,56.28vw) no-repeat fixed;
 }
 html[data-sheet-theme="gothic"] .gothic-ambient{display:none}
 html[data-sheet-theme="gothic"] header,html[data-sheet-theme="gothic"] .layout{position:relative;z-index:1}
 html[data-sheet-theme="gothic"] header{
- padding:7px max(12px,calc((100vw - var(--content-width))/2 + 12px));
+ padding:7px max(12px,calc((100vw - 1180px)/2 + 12px));
  background:#081522;border-top:2px solid #d5ab59;border-bottom:3px double #d5ab59;
  box-shadow:0 3px 0 #040c16;
 }
@@ -284,14 +284,13 @@ html[data-sheet-theme="gothic"] .gothic-ability-tile .skill.save .prof-dot{width
 html[data-sheet-theme="gothic"] .skill .prof-dot[data-state="1"]{background:#a77b32;color:#fff7e1}
 html[data-sheet-theme="gothic"] .skill .prof-dot[data-state="2"]{background:#f0cb78;color:#0b1a2d;border-color:#ffdda1}
 html[data-sheet-theme="gothic"] .gothic-skills-heading{margin:11px 0 5px;padding:0 0 5px;border-bottom:1px solid #8e7549;font-size:15px}
-html[data-sheet-theme="gothic"] .gothic-skills-list .skill{grid-template-columns:minmax(0,1fr) 25px 37px;gap:5px;min-height:26px;margin:0;border-bottom:1px solid #263a52;padding:2px 0;font-size:12px}
+html[data-sheet-theme="gothic"] .gothic-skills-list .skill{grid-template-columns:minmax(0,1fr) 25px 37px;gap:5px;width:100%;max-width:none;min-height:26px;margin:0;border-bottom:1px solid #263a52;padding:2px 0;font-size:12px}
 html[data-sheet-theme="gothic"] .gothic-skills-list .skill:last-child{border:0}
 html[data-sheet-theme="gothic"] .gothic-skill-ability{color:#9fb5d0;font-size:10px;white-space:nowrap}
 html[data-sheet-theme="gothic"] .gothic-skill-help{margin:7px 0 0;font-size:11px;color:var(--muted);line-height:1.4}
 html[data-sheet-theme="gothic"] .gothic-skill-help summary{color:#e8c98c;cursor:pointer;margin:5px 0}
 html[data-sheet-theme="gothic"] .gothic-skill-help p{margin:5px 0}
 html[data-sheet-theme="gothic"] .gothic-training-legend{font-size:10px;color:#b9c7da;margin:6px 0;line-height:1.5}
-@media(min-width:1600px){html[data-sheet-theme="gothic"] body,html[data-sheet-theme="gothic"] body.horde{background-size:100% auto}}
 @media(max-width:1100px){html[data-sheet-theme="gothic"]{--content-width:100%}html[data-sheet-theme="gothic"] body,html[data-sheet-theme="gothic"] body.horde{background-size:auto 100vh}}
 @media(max-width:720px){
  html[data-sheet-theme="gothic"] header{padding:7px 10px}
