@@ -156,201 +156,162 @@ body.play-mode #quickDock{display:flex!important;position:fixed;right:max(15px,e
 .gothic-ambient{display:none}
 @media(max-width:700px){.theme-picker{gap:4px}.theme-picker select{min-width:112px;max-width:100%!important}}
 
-/* Gothic Atelier, engraved pixel edition. Original 1x material tiles, crisp
-   9-slice carving, and hand-designed 2x pixel-art glass. Default is untouched. */
+/* Gothic Atelier, royal lion edition. The original dithered backdrop stays
+   behind accessible HTML controls, never as a flattened image of the UI. */
 html[data-sheet-theme="gothic"]{
-  --bg:#171c16;--panel:#23291f;--deep:#1a2019;--ink:#f0e8d3;--muted:#c2c2ad;--gold:#b9a16b;--edge:#777359;--accent:#784149;--red:#a76057;--field:#171d16;
-  --gothic-light:#e9d6a4;--gothic-bronze:#9c895b;--gothic-line:#4c5041;--gothic-iron:#131911;--content-width:1180px;
-  --masonry:url("./gothic-art/masonry.png");--reading:url("./gothic-art/reading-stone.png");
-  --engraving:url("./gothic-art/engraving.png");--frame:url("./gothic-art/carved-frame.png");--inset-frame:url("./gothic-art/inset-frame.png");
+ --bg:#071322;--panel:#0c1a2c;--deep:#081522;--field:#101f35;--ink:#f7ecd4;--muted:#b9c7da;--gold:#edbf65;--edge:#907441;--accent:#355e9f;--red:#ce7a6c;
+ --gothic-light:#ffe0a0;--gothic-line:#32445d;
+ --content-width:clamp(950px,71.5vw,1180px);
 }
-html[data-sheet-theme="gothic"] body{position:relative;min-height:100vh;background:#1a2018 var(--masonry) repeat;background-size:256px 192px;background-attachment:fixed}
-html[data-sheet-theme="gothic"] body.horde{--accent:#874246;--panel:#29241e;--deep:#211c17;--field:#1b1a15;--edge:#8b7054}
-html[data-sheet-theme="gothic"] .gothic-ambient{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-html[data-sheet-theme="gothic"] .gothic-lancet{
-  position:absolute;top:96px;height:576px;width:216px;opacity:.9;
-  background-position:center;background-repeat:no-repeat;background-size:216px 576px;
-  image-rendering:pixelated;filter:drop-shadow(3px 6px 0 #10150f);
+html[data-sheet-theme="gothic"] body,html[data-sheet-theme="gothic"] body.horde{
+ position:relative;min-height:100vh;background:#071322 url("./gothic-art/lion-court.webp") center top/100% auto no-repeat fixed;
 }
-html[data-sheet-theme="gothic"] .gothic-lancet.left{left:8px;background-image:url("./gothic-art/lancet-left.png")}
-html[data-sheet-theme="gothic"] .gothic-lancet.right{right:8px;top:146px;background-image:url("./gothic-art/lancet-right.png")}
+html[data-sheet-theme="gothic"] .gothic-ambient{display:none}
 html[data-sheet-theme="gothic"] header,html[data-sheet-theme="gothic"] .layout{position:relative;z-index:1}
 html[data-sheet-theme="gothic"] header{
-  padding:10px max(16px,calc((100vw - var(--content-width))/2 + 12px));
-  border-top:3px solid #9f8a5c;border-bottom:4px double #a28d59;
-  background:#292b21 var(--engraving) repeat;background-size:64px 64px;
-  box-shadow:0 3px 0 #10150f,inset 0 -2px #141910;
+ padding:7px max(12px,calc((100vw - var(--content-width))/2 + 12px));
+ background:#081522;border-top:2px solid #d5ab59;border-bottom:3px double #d5ab59;
+ box-shadow:0 3px 0 #040c16;
 }
-html[data-sheet-theme="gothic"] .brand{gap:12px}
-html[data-sheet-theme="gothic"] .brand h1{
-  font-family:Georgia,"Palatino Linotype",serif;font-variant:small-caps;font-size:23px;letter-spacing:.045em;color:#e5d0a0;text-shadow:1px 1px #151b13,2px 2px #11160f;
-}
+html[data-sheet-theme="gothic"] .brand{gap:9px}
+html[data-sheet-theme="gothic"] .brand h1{font:700 20px/1.1 Georgia,"Palatino Linotype",serif;letter-spacing:.02em;font-variant:small-caps;color:#ffe0a0;text-shadow:none}
 html[data-sheet-theme="gothic"] .crest{
-  clip-path:polygon(50% 0,80% 18%,100% 39%,100% 77%,80% 90%,50% 100%,20% 90%,0 77%,0 39%,20% 18%);
-  width:36px;height:44px;background:#63563a url("./gothic-art/rosette.png") center/cover no-repeat;
-  border:2px solid #ac975f;color:#fff0bc;text-shadow:1px 2px #1b2116;font-size:25px;box-shadow:inset 0 0 0 2px #2a2e22;image-rendering:pixelated;
+ width:32px;height:37px;clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
+ background:#133a79 url("./gothic-art/lion-court.webp") -93px -59px/670px auto no-repeat;
+ border:1px solid #dbb562;color:transparent;text-shadow:none;image-rendering:pixelated;
 }
-html[data-sheet-theme="gothic"] .tools{gap:7px}
-html[data-sheet-theme="gothic"] .theme-picker{padding:0 6px;color:#d1c39e}
-html[data-sheet-theme="gothic"] .theme-picker select{border-color:#9b8a5f}
-html[data-sheet-theme="gothic"] .layout{padding-top:14px;gap:13px}
-html[data-sheet-theme="gothic"] .stack,html[data-sheet-theme="gothic"] .combat-grid,html[data-sheet-theme="gothic"] .two{gap:13px}
-
-/* Major panels have 8px carved corners and repeating straight edges, with
-   dark readable surfaces. No blur, glossy sheen, or gradient under the text. */
+html[data-sheet-theme="gothic"] .tools{gap:5px}
+html[data-sheet-theme="gothic"] .theme-picker{padding:0 4px;color:#d9c397}
+html[data-sheet-theme="gothic"] .layout{padding-top:9px;gap:9px}
+html[data-sheet-theme="gothic"] .stack,html[data-sheet-theme="gothic"] .combat-grid,html[data-sheet-theme="gothic"] .two{gap:9px}
+html[data-sheet-theme="gothic"] .combat-grid{grid-template-columns:minmax(265px,.95fr) minmax(0,1.85fr)}
 html[data-sheet-theme="gothic"] .panel{
-  position:relative;background:#20251d var(--reading) repeat;background-size:96px 96px;
-  border:1px solid #24291f;border-radius:0;padding:15px;
-  box-shadow:2px 2px 0 #0e130d,4px 4px 0 #151a13;
+ position:relative;background:var(--panel);border:1px solid #bc934f;border-radius:0;padding:12px;
+ box-shadow:2px 2px #030b16,inset 0 0 0 2px #050f1e;
 }
+/* Four etched-style corner accents, without artwork or grain behind text. */
 html[data-sheet-theme="gothic"] .panel::after{
-  content:"";position:absolute;inset:0;pointer-events:none;border:8px solid transparent;
-  border-image:var(--frame) 8 round;image-rendering:pixelated;
+ content:"";position:absolute;inset:3px;pointer-events:none;border:1px solid #344762;
+ background:linear-gradient(#e1b45e,#e1b45e) left top/9px 1px no-repeat,linear-gradient(#e1b45e,#e1b45e) left top/1px 9px no-repeat,linear-gradient(#e1b45e,#e1b45e) right top/9px 1px no-repeat,linear-gradient(#e1b45e,#e1b45e) right top/1px 9px no-repeat,linear-gradient(#e1b45e,#e1b45e) left bottom/9px 1px no-repeat,linear-gradient(#e1b45e,#e1b45e) left bottom/1px 9px no-repeat,linear-gradient(#e1b45e,#e1b45e) right bottom/9px 1px no-repeat,linear-gradient(#e1b45e,#e1b45e) right bottom/1px 9px no-repeat;
 }
-html[data-sheet-theme="gothic"] body.horde .panel{background:#2a251d var(--engraving) repeat;background-size:64px 64px}
 html[data-sheet-theme="gothic"] .panel h2{
-  display:flex;align-items:center;gap:9px;color:var(--gothic-light);
-  font-family:Georgia,"Palatino Linotype",serif;font-size:19px;font-weight:700;letter-spacing:.016em;
-  border-bottom:1px solid #716a4e;margin-bottom:11px;padding-bottom:8px;text-shadow:1px 1px #11170f;
-}
-html[data-sheet-theme="gothic"] .panel h2::before{
-  content:"";flex:0 0 9px;height:9px;
-  background:#b6a36b;clip-path:polygon(33% 0,66% 0,66% 20%,88% 20%,88% 40%,100% 40%,100% 60%,88% 60%,88% 80%,66% 80%,66% 100%,33% 100%,33% 80%,12% 80%,12% 60%,0 60%,0 40%,12% 40%,12% 20%,33% 20%);
+ color:var(--gothic-light);font:700 19px Georgia,"Palatino Linotype",serif;letter-spacing:.012em;border-bottom:1px solid #826b45;
+ margin:0 0 8px;padding:0 0 6px;text-shadow:none;
 }
 html[data-sheet-theme="gothic"] .attacks-panel .attack-section-head h2{border:0;padding:0;margin:0}
-html[data-sheet-theme="gothic"] .panel h3,html[data-sheet-theme="gothic"] .ability-tray-head h2,html[data-sheet-theme="gothic"] dialog h2,html[data-sheet-theme="gothic"] .campaign-heading{color:var(--gothic-light);font-family:Georgia,"Palatino Linotype",serif}
-html[data-sheet-theme="gothic"] .identity{
-  background:#252b22 var(--reading) repeat;gap:20px;padding:17px 18px;
-}
+html[data-sheet-theme="gothic"] :is(.panel h3,.ability-tray-head h2,dialog h2,.campaign-heading){color:var(--gothic-light);font-family:Georgia,"Palatino Linotype",serif}
+html[data-sheet-theme="gothic"] .identity{gap:15px;padding:11px 13px;grid-template-columns:106px minmax(0,1fr)}
 html[data-sheet-theme="gothic"] .identity .portrait{
-  background:#394d40 url("./gothic-art/rosette.png") center/cover no-repeat;
-  border:8px solid transparent;border-image:var(--frame) 8 round;border-radius:0;
-  box-shadow:2px 2px 0 #11160f,4px 4px 0 #5a513a;
-  color:#f5dda7;text-shadow:2px 2px #1a2018;image-rendering:pixelated;
+ width:106px;height:126px;background:#132d57;border:3px double #d6ad5b;border-radius:0;box-shadow:2px 2px #050f1f;color:#edbf65;text-shadow:none;
 }
 html[data-sheet-theme="gothic"] .portrait img{object-position:center 22%;image-rendering:auto}
-html[data-sheet-theme="gothic"] body.play-mode .identity-fields .name .play-value{
-  color:#eed8a6;font-family:Georgia,"Palatino Linotype",serif;font-size:28px;letter-spacing:.025em;font-variant:small-caps;text-shadow:1px 2px #11160f;
-}
-
-/* Stepped arch tabs and bevelled controls. Texture follows the surface,
-   selected state is communicated by fill, border and aria state. */
-html[data-sheet-theme="gothic"] .tabs{gap:6px;align-items:end;border-bottom:3px double #8c7950;padding:0 1px 4px}
+html[data-sheet-theme="gothic"] body.play-mode .identity-fields{gap:6px 12px}
+html[data-sheet-theme="gothic"] body.play-mode .identity-fields .name .play-value{color:#ffe0a0;font:700 27px Georgia,"Palatino Linotype",serif;text-shadow:none}
+html[data-sheet-theme="gothic"] .tabs{border-bottom:1px solid #ac894f;gap:3px;padding:0 0 4px}
 html[data-sheet-theme="gothic"] .tabs button{
-  padding:9px 19px;border:1px solid #777052;border-radius:0;background:#333829 var(--engraving) repeat;
-  clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% 100%,0 100%);
-  font-family:Georgia,"Palatino Linotype",serif;font-size:14px;color:#e1d3b4;box-shadow:inset 0 2px #8b80574a,inset 0 -2px #151b13;
+ min-height:32px;padding:5px 13px;border:1px solid #b28c4a;border-radius:0;background:#0a172a;
+ color:#f0dbaf;font:700 14px Georgia,"Palatino Linotype",serif;box-shadow:inset 0 0 0 2px #182b42;
 }
-html[data-sheet-theme="gothic"] .tabs button[aria-selected=true]{
-  background:#733941 var(--engraving) repeat;border-color:#bc9e65;color:#fff0cb;box-shadow:inset 0 0 0 2px #402b2b,inset 0 -3px #c0a369;
+html[data-sheet-theme="gothic"] .tabs button[aria-selected=true],html[data-sheet-theme="gothic"] .mode-switch button[aria-pressed=true]{
+ background:#edbf65;border-color:#ffe0a0;color:#0a1a30;box-shadow:inset 0 0 0 2px #d4a450;
 }
-html[data-sheet-theme="gothic"] .tabs button:hover{border-color:#d1b57c;color:#fff1c9;background-color:#594333}
-html[data-sheet-theme="gothic"] .tabs button:focus-visible{outline:2px solid #f1d08f;outline-offset:-3px}
 html[data-sheet-theme="gothic"] button{
-  border:1px solid #8e7953;border-radius:0;background:#433e2d var(--engraving) repeat;color:#f0e5cd;
-  box-shadow:inset 1px 1px #8a7951,inset -1px -1px #22261c,1px 1px #141910;
+ background:#14294a;color:#f5e2ba;border:1px solid #9e814b;border-radius:0;
+ box-shadow:inset 0 0 0 1px #071627;text-shadow:none;
 }
-html[data-sheet-theme="gothic"] button:hover{background-color:#5d4d32;border-color:#d3b97f}
-html[data-sheet-theme="gothic"] button:active{box-shadow:inset 1px 1px #24281d,inset -1px -1px #998758}
-html[data-sheet-theme="gothic"] button:disabled{opacity:.58;cursor:default}
-html[data-sheet-theme="gothic"] button.primary,html[data-sheet-theme="gothic"] .mode-switch button[aria-pressed=true]{background:#713b42 var(--engraving) repeat;color:#fff0ca;border-color:#c1a66d;box-shadow:inset 1px 1px #a26e54,inset -1px -2px #342622}
-html[data-sheet-theme="gothic"] button.danger{background:#603830 var(--engraving) repeat;border-color:#a6715d}
-html[data-sheet-theme="gothic"] button.quiet{background:transparent}
-html[data-sheet-theme="gothic"] .mode-switch{border:1px solid #9e8b60;border-radius:0;box-shadow:inset 0 0 0 2px #131a12}
+html[data-sheet-theme="gothic"] button:hover{background:#24447a;border-color:#f7d18b}
+html[data-sheet-theme="gothic"] button:active{box-shadow:inset 1px 1px #050e1d}
+html[data-sheet-theme="gothic"] button:disabled{opacity:.62;cursor:default}
+html[data-sheet-theme="gothic"] button.primary{background:#315b9b;color:#fff0cd;border-color:#e0b663}
+html[data-sheet-theme="gothic"] button.danger{background:#743c38;color:#ffe7cf;border-color:#c87a63}
+html[data-sheet-theme="gothic"] button.quiet{background:transparent;box-shadow:none}
+html[data-sheet-theme="gothic"] .mode-switch{border:1px solid #b89657;border-radius:0}
 html[data-sheet-theme="gothic"] .mode-switch button{border:0;border-radius:0}
-html[data-sheet-theme="gothic"] .mode-switch button:not([aria-pressed=true]){background:#21281f;color:#c9c4b0}
-html[data-sheet-theme="gothic"] input,html[data-sheet-theme="gothic"] select,html[data-sheet-theme="gothic"] textarea{
-  color:var(--ink);background:var(--field);border:1px solid #777151;border-radius:0;box-shadow:inset 1px 1px #10160f,inset -1px -1px #373d2e;
-}
-html[data-sheet-theme="gothic"] :is(button,input,select,textarea,a,summary):focus-visible{outline:3px solid #f1cb82;outline-offset:2px}
+html[data-sheet-theme="gothic"] .mode-switch button:not([aria-pressed=true]){background:#14294a;color:#c2d0e3}
+html[data-sheet-theme="gothic"] :is(input,select,textarea){background:var(--field);color:var(--ink);border:1px solid #62718b;border-radius:0;box-shadow:inset 1px 1px #071322}
+html[data-sheet-theme="gothic"] :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid #ffe0a0;outline-offset:2px}
 html[data-sheet-theme="gothic"] .tabs button:focus-visible,html[data-sheet-theme="gothic"] .mode-switch button:focus-visible{outline-offset:-3px}
-html[data-sheet-theme="gothic"] input[type=checkbox]{accent-color:#c0a36d;box-shadow:none}
-html[data-sheet-theme="gothic"] input::placeholder,html[data-sheet-theme="gothic"] textarea::placeholder{color:#b4b19c}
-html[data-sheet-theme="gothic"] label,html[data-sheet-theme="gothic"] .subtle,html[data-sheet-theme="gothic"] .stat span,html[data-sheet-theme="gothic"] .catalog-entry small{color:var(--muted)}
-html[data-sheet-theme="gothic"] a{color:#d7c38c}
-
-/* Recessed attribute and combat plaques. Muted glass tones are solid
-   swatches beneath crisp hatch marks, rather than radial gradients. */
+html[data-sheet-theme="gothic"] input[type=checkbox]{accent-color:#edbf65;box-shadow:none}
+html[data-sheet-theme="gothic"] :is(input,textarea)::placeholder{color:#aebed2}
+html[data-sheet-theme="gothic"] :is(label,.subtle,.stat span,.catalog-entry small){color:var(--muted)}
+html[data-sheet-theme="gothic"] a{color:#f3cc7e}
 html[data-sheet-theme="gothic"] .stat{
-  --tile:#314438;position:relative;min-height:78px;padding:12px 5px 8px;background:var(--tile) var(--engraving) repeat;
-  border:1px solid #a18d60;border-radius:0;box-shadow:inset 0 0 0 2px #171d16;
-  clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% 100%,0 100%);
+ min-height:64px;padding:8px 4px;background:#10223b;border:1px solid #c39d57;border-radius:0;
+ box-shadow:inset 0 0 0 2px #091423;
 }
-html[data-sheet-theme="gothic"] .stat::after{
-  content:"";position:absolute;inset:2px;border:4px solid transparent;border-image:var(--inset-frame) 4 round;pointer-events:none;image-rendering:pixelated;
-}
-html[data-sheet-theme="gothic"] .stat:nth-child(2){--tile:#4b3035}
-html[data-sheet-theme="gothic"] .stat:nth-child(3){--tile:#4a402c}
-html[data-sheet-theme="gothic"] .stat:nth-child(4){--tile:#353c4d}
-html[data-sheet-theme="gothic"] :is(.stat strong,.ability-score strong,.health strong,.weapon-number strong,.damage-expression,.bonus-value,.attack-title strong,.quick-spell summary,.catalog-entry strong,.reference-action summary){color:#f1dca9;text-shadow:1px 1px #11180f}
-html[data-sheet-theme="gothic"] .ability-score{background:#303a2e var(--engraving) repeat;border:1px solid #8c8059;border-radius:0;box-shadow:inset 0 0 0 2px #1a2118}
-html[data-sheet-theme="gothic"] .skill .prof-dot{background:#20291f var(--engraving) repeat;color:#e5dbbf;border-color:#a19065;box-shadow:inset 0 0 0 2px #131a12}
-html[data-sheet-theme="gothic"] .skill .prof-dot[data-state="1"]{background-color:#806237;color:#fff7e1}
-html[data-sheet-theme="gothic"] .skill .prof-dot[data-state="2"]{background-color:#d5b775;color:#251e16;border-color:#e0c184}
-html[data-sheet-theme="gothic"] th,html[data-sheet-theme="gothic"] .subtle strong{color:#e0c68f}
-html[data-sheet-theme="gothic"] .meter{border-color:#8b8059;background:#131a11;border-radius:0}
-html[data-sheet-theme="gothic"] .meter i{background:#64865a var(--engraving) repeat;box-shadow:inset 0 2px #a3b27a,inset 0 -2px #324f34}
-html[data-sheet-theme="gothic"] .attack-edit,html[data-sheet-theme="gothic"] .attack-play{
-  border:1px solid #827755;border-left:4px solid #9a895b;background:#282e24 var(--engraving) repeat;border-radius:0;
-  box-shadow:inset 1px 1px #4e5541,inset -1px -1px #151b13;
-}
-html[data-sheet-theme="gothic"] .attack-summary:hover{background:#d2b87115}
-html[data-sheet-theme="gothic"] .attack-edit[open],html[data-sheet-theme="gothic"] .attack-play[open]{border-left-color:#d7b77a;background-color:#30382c}
-html[data-sheet-theme="gothic"] .attack-editor-body,html[data-sheet-theme="gothic"] .attack-play-info{background:#192017;border-color:#7d7554}
-html[data-sheet-theme="gothic"] .attack-advanced,html[data-sheet-theme="gothic"] .attack-formula{border-radius:0}
-html[data-sheet-theme="gothic"] .pill{border-color:#a68e5c;color:#f0d9a9;background:#2b3025;border-radius:0}
-html[data-sheet-theme="gothic"] .class-card,html[data-sheet-theme="gothic"] .catalog-entry,html[data-sheet-theme="gothic"] .reference-action,html[data-sheet-theme="gothic"] .campaign-event{
-  background:#282f25 var(--engraving) repeat;border-color:#827755;border-radius:0;box-shadow:inset 1px 1px #4c5441;
-}
-html[data-sheet-theme="gothic"] .class-card .class-icon{
-  background:#6c5535 var(--engraving) repeat;border-radius:0;border-color:#b6a16a;box-shadow:inset 0 0 0 2px #23291e;
-  image-rendering:pixelated;
-}
-html[data-sheet-theme="gothic"] .class-card[data-kind="Bonus action"] .class-icon{background-color:#584360}
-html[data-sheet-theme="gothic"] .class-card[data-kind="Reaction"] .class-icon{background-color:#3c535e}
-html[data-sheet-theme="gothic"] .paper-slot{background:#242c23 var(--engraving) repeat;border-radius:0}
-html[data-sheet-theme="gothic"] .paper-slot[data-equipped=true]{background-color:#56492f}
-html[data-sheet-theme="gothic"] .paper-portrait-frame{background:#334b3d url("./gothic-art/rosette.png") center/cover;border:4px solid transparent;border-image:var(--inset-frame) 4 round;border-radius:0}
-html[data-sheet-theme="gothic"] dialog{
-  background:#22291f var(--reading) repeat;border:8px solid transparent;border-image:var(--frame) 8 round;border-radius:0;
-  box-shadow:4px 4px 0 #10160f,8px 8px 0 #22261a;
-}
-html[data-sheet-theme="gothic"] dialog::backdrop{background:#0c100bd1}
-html[data-sheet-theme="gothic"] :is(#abilityTray,#campaignTray){
-  background:#22291f var(--reading) repeat;border-left:5px solid #827653;box-shadow:-3px 0 #151b13,-6px 0 #555542;
-}
+html[data-sheet-theme="gothic"] :is(.stat strong,.ability-score strong,.health strong,.weapon-number strong,.damage-expression,.bonus-value,.attack-title strong,.quick-spell summary,.catalog-entry strong,.reference-action summary){color:#ffe0a0;text-shadow:none}
+html[data-sheet-theme="gothic"] .meter{border-color:#b28c4a;background:#060f20;border-radius:0}
+html[data-sheet-theme="gothic"] .meter i{background:#e4b65f;box-shadow:inset 0 2px #ffdb91,inset 0 -2px #947238}
+html[data-sheet-theme="gothic"] :is(.attack-edit,.attack-play){border:1px solid #997c47;border-left:3px solid #dab269;background:#0d2038;border-radius:0;box-shadow:none}
+html[data-sheet-theme="gothic"] .attack-summary:hover{background:#26466b}
+html[data-sheet-theme="gothic"] :is(.attack-edit[open],.attack-play[open]){background:#132f54;border-left-color:#f1c976}
+html[data-sheet-theme="gothic"] :is(.attack-editor-body,.attack-play-info){background:#081728;border-color:#435570}
+html[data-sheet-theme="gothic"] :is(.attack-advanced,.attack-formula,.pill){border-radius:0}
+html[data-sheet-theme="gothic"] .pill{background:#132a49;color:#f8daa0;border-color:#a58850}
+html[data-sheet-theme="gothic"] :is(.class-card,.catalog-entry,.reference-action,.campaign-event){background:#10233d;border-color:#7f714e;border-radius:0;box-shadow:none}
+html[data-sheet-theme="gothic"] .class-card .class-icon{background:#315b99;border-color:#d7b367;border-radius:0;image-rendering:pixelated}
+html[data-sheet-theme="gothic"] .class-card[data-kind="Bonus action"] .class-icon{background:#5e4485}
+html[data-sheet-theme="gothic"] .class-card[data-kind="Reaction"] .class-icon{background:#356869}
+html[data-sheet-theme="gothic"] .paper-slot{background:#112844;border-radius:0}
+html[data-sheet-theme="gothic"] .paper-slot[data-equipped=true]{background:#314f83}
+html[data-sheet-theme="gothic"] .paper-portrait-frame{background:#0b1d35;border:3px double #bd9c58;border-radius:0}
+html[data-sheet-theme="gothic"] dialog{background:#0c1a2c;border:3px double #dbb36a;border-radius:0;box-shadow:4px 4px #050c17}
+html[data-sheet-theme="gothic"] dialog::backdrop{background:#020916d9}
+html[data-sheet-theme="gothic"] :is(#abilityTray,#campaignTray){background:#0c1a2c;border-left:3px double #d4ab5d;box-shadow:-3px 0 #040d1b}
 html[data-sheet-theme="gothic"] #abilityTrayContent .ability-panel{background:none;border:0;box-shadow:none;padding:0}
 html[data-sheet-theme="gothic"] #abilityTrayContent .ability-panel::after,html[data-sheet-theme="gothic"] #abilityTrayContent .ability-panel>h2{display:none}
-html[data-sheet-theme="gothic"] .reference-tabs button[aria-pressed=true]{background:#713b42 var(--engraving) repeat;border-color:#b89d66;color:#fff1c9}
-html[data-sheet-theme="gothic"] #quickDock #abilityTrayToggle,html[data-sheet-theme="gothic"] #campaignTrayToggle{background:#443e2c var(--engraving) repeat;color:#f2ddae;border-color:#b69b64;box-shadow:2px 2px #11170f}
-html[data-sheet-theme="gothic"] #notice{background:#293b2b;border-color:#a5b184;color:#f0e9ce;border-radius:0}
-html[data-sheet-theme="gothic"] #sceneReplies,html[data-sheet-theme="gothic"] #replyBody .ruleNote{background:#20291e}
-html[data-sheet-theme="gothic"] .footer,html[data-sheet-theme="gothic"] .source-note{color:#d1c9b2}
-@media(max-width:1000px){
- html[data-sheet-theme="gothic"] .gothic-lancet{opacity:.6}
- html[data-sheet-theme="gothic"] .brand h1{font-size:21px}
-}
+html[data-sheet-theme="gothic"] .reference-tabs button[aria-pressed=true]{background:#edbf65;color:#071322;border-color:#ffe0a0}
+html[data-sheet-theme="gothic"] #quickDock :is(#abilityTrayToggle,#campaignTrayToggle){background:#143563;color:#ffe0a0;border-color:#d8ac5a;box-shadow:2px 2px #050e1d}
+html[data-sheet-theme="gothic"] #notice{background:#173453;border-color:#d4ab5e;color:#fff0cf;border-radius:0}
+html[data-sheet-theme="gothic"] #sceneReplies,html[data-sheet-theme="gothic"] #replyBody .ruleNote{background:#10233d}
+html[data-sheet-theme="gothic"] :is(.footer,.source-note){color:#e5dfcc}
+html[data-sheet-theme="gothic"] th{color:#e9c685}
+
+/* Compact alternative overview. DOM and tab order match the visual order:
+   all six ability tiles with their own saves, then the eighteen skill rows. */
+html[data-sheet-theme="gothic"] .gothic-ability-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html[data-sheet-theme="gothic"] .gothic-ability-tile{min-width:0;border:1px solid #ab8951;background:#0b1c32;padding:5px 6px}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .ability-score{display:block;border:none;background:none;padding:0;text-align:left}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .ability-score label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;align-items:center;color:#e1cfac;text-align:left;font-size:11px;font-weight:700}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .ability-name{grid-column:1/-1;color:#d8e2ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .ability-score strong{font:700 21px Georgia;grid-column:2;grid-row:2;min-width:32px;text-align:right}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .ability-score input{grid-column:1;grid-row:2;max-width:52px;min-height:28px;width:100%;font-size:14px;text-align:center}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .ability-score .play-value{grid-column:1;grid-row:2;font:700 21px Georgia;color:#f6e9cb;min-height:0;padding:2px 0}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .skill.save{border-top:1px solid #354761;margin:4px 0 0;padding-top:4px;grid-template-columns:minmax(0,1fr) 22px 28px;gap:2px;font-size:11px}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .skill.save .bonus-value{padding:0 1px}
+html[data-sheet-theme="gothic"] .skill .prof-dot{width:25px;height:25px;min-height:25px;border:1px solid #917849;background:#0c1a2c;color:#ddcba7;box-shadow:none}
+html[data-sheet-theme="gothic"] .gothic-ability-tile .skill.save .prof-dot{width:21px;height:21px;min-height:21px;font-size:10px}
+html[data-sheet-theme="gothic"] .skill .prof-dot[data-state="1"]{background:#a77b32;color:#fff7e1}
+html[data-sheet-theme="gothic"] .skill .prof-dot[data-state="2"]{background:#f0cb78;color:#0b1a2d;border-color:#ffdda1}
+html[data-sheet-theme="gothic"] .gothic-skills-heading{margin:11px 0 5px;padding:0 0 5px;border-bottom:1px solid #8e7549;font-size:15px}
+html[data-sheet-theme="gothic"] .gothic-skills-list .skill{grid-template-columns:minmax(0,1fr) 25px 37px;gap:5px;min-height:26px;margin:0;border-bottom:1px solid #263a52;padding:2px 0;font-size:12px}
+html[data-sheet-theme="gothic"] .gothic-skills-list .skill:last-child{border:0}
+html[data-sheet-theme="gothic"] .gothic-skill-ability{color:#9fb5d0;font-size:10px;white-space:nowrap}
+html[data-sheet-theme="gothic"] .gothic-skill-help{margin:7px 0 0;font-size:11px;color:var(--muted);line-height:1.4}
+html[data-sheet-theme="gothic"] .gothic-skill-help summary{color:#e8c98c;cursor:pointer;margin:5px 0}
+html[data-sheet-theme="gothic"] .gothic-skill-help p{margin:5px 0}
+html[data-sheet-theme="gothic"] .gothic-training-legend{font-size:10px;color:#b9c7da;margin:6px 0;line-height:1.5}
+@media(min-width:1600px){html[data-sheet-theme="gothic"] body,html[data-sheet-theme="gothic"] body.horde{background-size:100% auto}}
+@media(max-width:1100px){html[data-sheet-theme="gothic"]{--content-width:100%}html[data-sheet-theme="gothic"] body,html[data-sheet-theme="gothic"] body.horde{background-size:auto 100vh}}
 @media(max-width:720px){
- html[data-sheet-theme="gothic"] body{background-attachment:scroll}
- html[data-sheet-theme="gothic"] .gothic-ambient{display:none}
- html[data-sheet-theme="gothic"] header{padding:9px 10px}
- html[data-sheet-theme="gothic"] .brand h1{font-size:19px}
- html[data-sheet-theme="gothic"] .crest{width:28px;height:36px;font-size:20px}
- html[data-sheet-theme="gothic"] .layout{padding:10px 8px;gap:10px}
- html[data-sheet-theme="gothic"] .panel{padding:12px}
- html[data-sheet-theme="gothic"] .panel::after{border-width:6px}
- html[data-sheet-theme="gothic"] .identity{gap:12px;padding:13px}
- html[data-sheet-theme="gothic"] .identity .portrait{border-width:6px}
- html[data-sheet-theme="gothic"] .tabs{gap:4px}
- html[data-sheet-theme="gothic"] .tabs button{padding:9px 12px;font-size:13px}
- html[data-sheet-theme="gothic"] .panel h2{font-size:18px}
- html[data-sheet-theme="gothic"] body.play-mode .identity-fields .name .play-value{font-size:23px}
+ html[data-sheet-theme="gothic"] header{padding:7px 10px}
+ html[data-sheet-theme="gothic"] .brand h1{font-size:18px}
+ html[data-sheet-theme="gothic"] .crest{width:28px;height:33px}
+ html[data-sheet-theme="gothic"] .layout{padding:8px;gap:8px}
+ html[data-sheet-theme="gothic"] .combat-grid{grid-template-columns:1fr}
+ html[data-sheet-theme="gothic"] .identity{grid-template-columns:82px minmax(0,1fr);gap:9px;padding:10px}
+ html[data-sheet-theme="gothic"] .identity .portrait{width:82px;height:112px}
+ html[data-sheet-theme="gothic"] .tabs button{padding:7px 10px}
+ html[data-sheet-theme="gothic"] body.play-mode .identity-fields .name .play-value{font-size:22px}
  html[data-sheet-theme="gothic"] body.play-mode .layout{padding-bottom:76px}
- html[data-sheet-theme="gothic"] .stat{min-height:68px;padding:9px 5px 7px}
+ html[data-sheet-theme="gothic"] .panel{padding:10px}
+ html[data-sheet-theme="gothic"] .gothic-skills-list .skill{grid-template-columns:minmax(0,1fr) 36px 39px;font-size:13px;min-height:37px}
+ html[data-sheet-theme="gothic"] .gothic-skills-list .skill .prof-dot{width:34px;height:34px;min-height:34px}
+ html[data-sheet-theme="gothic"] .gothic-ability-tile .skill.save{grid-template-columns:minmax(0,1fr) 32px 29px}
+ html[data-sheet-theme="gothic"] .gothic-ability-tile .skill.save .prof-dot{width:31px;height:31px;min-height:31px}
  html[data-sheet-theme="gothic"] :is(#abilityTray,#campaignTray){border-left:0;box-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){html[data-sheet-theme="gothic"] *{scroll-behavior:auto!important}}
-
 </style>
 </head>
 <body>
@@ -426,9 +387,9 @@ html[data-sheet-theme="gothic"] .footer,html[data-sheet-theme="gothic"] .source-
 const $=id=>document.getElementById(id);
 const abilities={str:['Strength','Athletics'],dex:['Dexterity','Acrobatics','Sleight of Hand','Stealth'],con:['Constitution'],int:['Intelligence','Arcana','History','Investigation','Nature','Religion'],wis:['Wisdom','Animal Handling','Insight','Medicine','Perception','Survival'],cha:['Charisma','Deception','Intimidation','Performance','Persuasion']};
 const key='wow5e-compendium-v1';
-function applySheetTheme(value,persist=true){const theme=value==='gothic'?'gothic':'default';document.documentElement.dataset.sheetTheme=theme;const picker=$('sheetTheme');if(picker)picker.value=theme;const color=document.querySelector('meta[name="theme-color"]');if(color)color.setAttribute('content',theme==='gothic'?'#25271f':'#101a27');if(persist){try{localStorage.setItem(key+'-ui-theme',theme)}catch(e){}}}
+function applySheetTheme(value,persist=true){const theme=value==='gothic'?'gothic':'default';document.documentElement.dataset.sheetTheme=theme;const picker=$('sheetTheme');if(picker)picker.value=theme;const color=document.querySelector('meta[name="theme-color"]');if(color)color.setAttribute('content',theme==='gothic'?'#071322':'#101a27');if(persist){try{localStorage.setItem(key+'-ui-theme',theme)}catch(e){}}}
 applySheetTheme(document.documentElement.dataset.sheetTheme,false);
-$('sheetTheme').addEventListener('change',e=>applySheetTheme(e.target.value));
+$('sheetTheme').addEventListener('change',e=>{applySheetTheme(e.target.value);renderAttributes();updateDots();applyMode()});
 const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const blank=()=>({id:id(),name:'New adventurer',species:'',className:'',subclass:'',background:'',level:1,xp:0,faction:'Alliance',portrait:'',scores:{str:10,dex:10,con:10,int:10,wis:10,cha:10},skills:{},saves:{},pbOverride:'',speed:30,size:'Medium',baseAC:10,acDex:'full',acBonus:0,shield:false,initiativeBonus:0,passiveBonus:0,inspiration:false,hp:1,maxHP:1,tempHP:0,hitDice:1,hitDiceSpent:0,hitDie:'d8',success:0,failure:0,sneakOverride:'',castingAbility:'int',castingBonus:0,slots:Array.from({length:9},()=>({total:0,used:0})),weapons:[],spells:[],items:[],resources:[],reputations:[],effects:[],equipmentSlots:{},gearArmorAuto:false,companionPrefs:{mode:'off',focus:'balanced',notes:''},coins:{cp:0,sp:0,ep:0,gp:0,pp:0},attunement:'',armorTraining:'',weaponTraining:'',toolTraining:'',features:'',abilityProfile:'auto',customAbilities:[],hiddenAbilities:{},maneuvers:{},maneuverAbility:'str',speciesTraits:'',feats:'',alignment:'',languages:'',appearance:'',backstory:'',personality:''});
 const defaults={effects:()=>({preset:'custom',name:'',type:'buff',notes:'',rounds:'',level:1}),weapons:()=>({gearId:id(),name:'',kind:'',ability:'str',spellAbility:'',saveTarget:'',prof:false,bonus:0,dice:'',addMod:false,type:'',notes:'',baseWeapon:'',mastery:'auto',masteryTrained:false}),spells:()=>({level:0,name:'',time:'',range:'',components:'',prepared:false,notes:''}),items:()=>({gearId:id(),name:'',qty:1,weight:0,cost:'',notes:''}),resources:()=>({name:'',current:1,max:1,reset:'long'}),reputations:()=>({name:'',renown:0,notes:''}),customAbilities:()=>({name:'',kind:'Action',level:1,badge:'',notes:''})};
@@ -451,9 +412,19 @@ function check(p,label=''){return '<input aria-label="'+esc(label||p.split('.').
 function area(p,label){return '<label style="margin-bottom:10px">'+esc(label)+'<textarea data-path="'+esc(p)+'">'+esc(get(p))+'</textarea></label>'}
 function labeledSelect(p,label,opts){return '<label>'+esc(label)+select(p,opts)+'</label>'}
 const abilityOptions=Object.keys(abilities).map(k=>[k,abilities[k][0]]);
+function renderAttributes(){
+ if(document.documentElement.dataset.sheetTheme!=='gothic'){
+ $('attributes').innerHTML=Object.entries(abilities).map(([k,[name,...ss]])=>'<div class="ability"><div class="ability-score"><label>'+name+'<strong id="mod-'+k+'">'+sign(am(k))+'</strong>'+input('scores.'+k,'number','min="1" max="30"')+'</label></div><div><div class="skill save"><span>Saving throw</span>'+profDot('saves.'+k,1)+'<span class="bonus-value" id="save-'+k+'">'+sign(saving(k))+'</span></div>'+ss.map(s=>'<div class="skill"><span>'+esc(s)+'</span>'+profDot('skills.'+s,2)+'<span class="bonus-value" data-ability="'+k+'" data-skill="'+esc(s)+'">'+sign(skill(k,s))+'</span></div>').join('')+'</div></div>').join('');
+ return;
+ }
+ const tile=(k,name)=>'<div class="gothic-ability-tile"><div class="ability-score"><label><span class="ability-name">'+esc(name)+'</span><strong id="mod-'+k+'" title="Ability modifier">'+sign(am(k))+'</strong>'+input('scores.'+k,'number','min="1" max="30" title="Ability score"')+'</label></div><div class="skill save"><span>Save</span>'+profDot('saves.'+k,1)+'<span class="bonus-value" id="save-'+k+'">'+sign(saving(k))+'</span></div></div>';
+ const row=(k,s)=>'<div class="skill"><span>'+esc(s)+' <span class="gothic-skill-ability">('+k.toUpperCase()+')</span></span>'+profDot('skills.'+s,2)+'<span class="bonus-value" data-ability="'+k+'" data-skill="'+esc(s)+'">'+sign(skill(k,s))+'</span></div>';
+ const skills=Object.entries(abilities).flatMap(([k,[name,...ss]])=>ss.map(s=>[k,s])).sort((a,b)=>a[1].localeCompare(b[1]));
+ $('attributes').innerHTML='<div class="gothic-ability-grid" aria-label="Ability scores, modifiers and saving throws">'+Object.entries(abilities).map(([k,[name]])=>tile(k,name)).join('')+'</div><h3 class="gothic-skills-heading">Skills</h3><p class="gothic-training-legend">○ Untrained · P Proficient · E Expertise</p><div class="gothic-skills-list">'+skills.map(([k,s])=>row(k,s)).join('')+'</div><details class="gothic-skill-help"><summary>How bonuses work</summary><p>Skill total = the listed ability modifier + your proficiency bonus if trained (twice for Expertise). A saving throw uses its own ability and adds proficiency only if trained in that save.</p><p>The listed ability is the usual one. If your GM calls for a different ability, use that modifier and the same skill training instead.</p></details>';
+}
 function render(){customSubclassEditing=false;gearSelectedSlot='';document.body.classList.toggle('horde',c.faction==='Horde');$('characters').innerHTML=db.chars.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===c.id?'selected':'')+'>'+esc(x.name||'Unnamed adventurer')+'</option>').join('');$('portrait').innerHTML='✧';if(/^data:image\/(?:png|jpeg|webp);base64,/.test(c.portrait||'')){$('portrait').innerHTML='<img alt="Character portrait" src="'+esc(c.portrait)+'">'}
 $('identity').innerHTML='<div class="name">'+field('name','Character name')+'</div>'+field('species','Species')+field('className','Class')+subclassField()+field('background','Background')+field('level','Level','number','min="1" max="20"')+field('xp','Experience','number','min="0"')+labeledSelect('faction','Faction',['Alliance','Horde','Neutral'])+field('size','Size');
-$('attributes').innerHTML=Object.entries(abilities).map(([k,[name,...ss]])=>'<div class="ability"><div class="ability-score"><label>'+name+'<strong id="mod-'+k+'">'+sign(am(k))+'</strong>'+input('scores.'+k,'number','min="1" max="30"')+'</label></div><div><div class="skill save"><span>Saving throw</span>'+profDot('saves.'+k,1)+'<span class="bonus-value" id="save-'+k+'">'+sign(saving(k))+'</span></div>'+ss.map(s=>'<div class="skill"><span>'+esc(s)+'</span>'+profDot('skills.'+s,2)+'<span class="bonus-value" data-ability="'+k+'" data-skill="'+esc(s)+'">'+sign(skill(k,s))+'</span></div>').join('')+'</div></div>').join('');
+renderAttributes();
 $('combatFields').innerHTML=field('baseAC','Armor base AC','number')+labeledSelect('acDex','Dexterity to AC',[['full','Full'],['medium','Max +2'],['none','None']])+field('acBonus','Other AC bonus','number')+field('speed','Speed (ft)','number')+field('initiativeBonus','Other initiative bonus','number')+field('passiveBonus','Passive perception bonus','number')+field('pbOverride','Proficiency override','number','placeholder="Automatic"')+field('sneakOverride','Sneak Attack dice override','number','min="0" placeholder="Automatic"');
 $('vitalFields').innerHTML=field('hp','Current HP','number','min="0"')+field('maxHP','Max HP','number','min="1"')+field('tempHP','Temporary HP','number','min="0"')+field('hitDice','Hit dice maximum','number','min="0"')+field('hitDiceSpent','Hit dice spent','number','min="0"')+labeledSelect('hitDie','Hit die',['d6','d8','d10','d12']);
 $('casting').innerHTML=labeledSelect('castingAbility','Spellcasting ability',abilityOptions)+field('castingBonus','Additional spell bonus','number');
